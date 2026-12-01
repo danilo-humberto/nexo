@@ -497,7 +497,9 @@ export class UserService {
   }
 
   async markEmailAsVerified(userId: string, queryRunner?: QueryRunner) {
-    const user = await this.findUserByIdOrThrow(userId);
+    const user = queryRunner
+      ? await queryRunner.manager.findOneByOrFail(UserEntity, { id: userId })
+      : await this.findUserByIdOrThrow(userId);
 
     user.isEmailVerified = true;
 
@@ -506,10 +508,14 @@ export class UserService {
       : await this.userRepository.save(user);
 
     if (!queryRunner) {
-      await this.coreEntityCacheService.invalidate('user', userId);
+      await this.invalidateUserCache(userId);
     }
 
     return savedUser;
+  }
+
+  async invalidateUserCache(userId: string) {
+    await this.coreEntityCacheService.invalidate('user', userId);
   }
 
   async updateEmailFromVerificationToken(userId: string, email: string) {

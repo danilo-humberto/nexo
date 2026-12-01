@@ -7,6 +7,7 @@ import { EnterpriseModule } from 'src/engine/core-modules/enterprise/enterprise.
 import { FileModule } from 'src/engine/core-modules/file/file.module';
 import { GettingStartedModule } from 'src/engine/core-modules/getting-started/getting-started.module';
 import { OnboardingModule } from 'src/engine/core-modules/onboarding/onboarding.module';
+import { SupportSectorModule } from 'src/engine/core-modules/support-sector/support-sector.module';
 import { ThrottlerModule } from 'src/engine/core-modules/throttler/throttler.module';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { WorkspaceInvitationService } from 'src/engine/core-modules/workspace-invitation/services/workspace-invitation.service';
@@ -23,6 +24,7 @@ import { RoleAssignmentModule } from 'src/engine/permissions/role-assignment/rol
     FileModule,
     GettingStartedModule,
     OnboardingModule,
+    SupportSectorModule,
     PermissionsModule,
     ThrottlerModule,
   ],

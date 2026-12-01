@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 
+import { createHash } from 'node:crypto';
 import { type Request } from 'express';
 import { type VerifyCallback } from 'passport-google-oauth20';
 import { Strategy } from 'passport-microsoft';
 import { type APP_LOCALES } from 'twenty-shared/translations';
-import { parseJson } from 'twenty-shared/utils';
+import { isNonEmptyString, parseJson } from 'twenty-shared/utils';
 
 import {
   AuthException,
@@ -27,6 +28,7 @@ export type MicrosoftRequest = Omit<
     picture: string | null;
     locale?: keyof typeof APP_LOCALES | null;
     workspaceInviteHash?: string;
+    workspacePersonalInviteDigest?: string;
     workspaceId?: string;
     billingCheckoutSessionState?: string;
     action: SocialSsoSignInUpActionType;
@@ -53,6 +55,9 @@ export class MicrosoftStrategy extends PassportStrategy(Strategy, 'microsoft') {
       ...options,
       state: JSON.stringify({
         workspaceInviteHash: req.query.workspaceInviteHash,
+        workspacePersonalInviteDigest: isNonEmptyString(req.query.inviteToken)
+          ? createHash('sha256').update(req.query.inviteToken).digest('hex')
+          : req.query.workspacePersonalInviteDigest,
         workspaceId: req.params.workspaceId,
         locale: req.query.locale,
         billingCheckoutSessionState: req.query.billingCheckoutSessionState,
@@ -90,6 +95,7 @@ export class MicrosoftStrategy extends PassportStrategy(Strategy, 'microsoft') {
       lastName: name?.familyName,
       picture: photos?.[0]?.value ?? null,
       workspaceInviteHash: state?.workspaceInviteHash,
+      workspacePersonalInviteDigest: state?.workspacePersonalInviteDigest,
       workspaceId: state?.workspaceId,
       billingCheckoutSessionState: state?.billingCheckoutSessionState,
       locale: state?.locale,

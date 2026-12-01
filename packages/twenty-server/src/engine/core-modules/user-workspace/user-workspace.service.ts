@@ -46,6 +46,7 @@ import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { type WorkspaceMemberWorkspaceEntity } from 'src/modules/workspace-member/standard-objects/workspace-member.workspace-entity';
+import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
 import { assert } from 'src/utils/assert';
 import { getDomainFromEmailOrThrow } from 'src/utils/get-domain-from-email-or-throw';
 
@@ -175,6 +176,7 @@ export class UserWorkspaceService {
       pictureUrl,
       applicationUniversalIdentifier,
       locale,
+      supportSectorId,
     }: {
       userId: string;
       workspaceId: string;
@@ -182,6 +184,7 @@ export class UserWorkspaceService {
       pictureUrl?: string;
       applicationUniversalIdentifier?: string;
       locale?: UserWorkspaceEntity['locale'];
+      supportSectorId?: string;
     },
     queryRunner?: QueryRunner,
   ): Promise<UserWorkspaceEntity> {
@@ -199,6 +202,7 @@ export class UserWorkspaceService {
       workspaceId,
       defaultAvatarUrl,
       locale: locale ?? SOURCE_LOCALE,
+      ...(isDefined(supportSectorId) ? { supportSectorId } : {}),
     });
 
     return queryRunner
@@ -212,14 +216,21 @@ export class UserWorkspaceService {
       UserEntity,
       'id' | 'firstName' | 'lastName' | 'email' | 'locale'
     >,
+    transaction?: {
+      queryRunner: QueryRunner;
+      afterCommit: WorkspaceTransactionScope['afterCommit'];
+    },
   ) {
     const authContext = buildSystemAuthContext(workspaceId);
 
-    await this.workspaceOrmManager.executeInWorkspaceContext(async () => {
-      const workspaceMemberRepository =
-        this.workspaceOrmManager.getRepositoryWithoutPermissionChecks<WorkspaceMemberWorkspaceEntity>(
-          'workspaceMember',
-        );
+    const createMember = async (
+      transactionScope?: WorkspaceTransactionScope,
+    ) => {
+      const workspaceMemberRepository = (
+        transactionScope ?? this.workspaceOrmManager
+      ).getRepositoryWithoutPermissionChecks<WorkspaceMemberWorkspaceEntity>(
+        'workspaceMember',
+      );
 
       const existingWorkspaceMembers = await workspaceMemberRepository.find({
         where: { userId: user.id },
@@ -229,7 +240,10 @@ export class UserWorkspaceService {
         return;
       }
 
-      const userWorkspace = await this.userWorkspaceRepository.findOneOrFail({
+      const userWorkspaceRepository = transaction
+        ? transaction.queryRunner.manager.getRepository(UserWorkspaceEntity)
+        : this.userWorkspaceRepository;
+      const userWorkspace = await userWorkspaceRepository.findOneOrFail({
         where: {
           userId: user.id,
           workspaceId,
@@ -260,7 +274,66 @@ export class UserWorkspaceService {
         workspaceMember?.length === 1,
         `Error while creating workspace member ${user.email} on workspace ${workspaceId}`,
       );
-    }, authContext);
+    };
+
+    if (transaction) {
+      await this.workspaceOrmManager.executeInExistingTransaction(
+        createMember,
+        authContext,
+        transaction.queryRunner,
+        transaction.afterCommit,
+      );
+    } else {
+      await this.workspaceOrmManager.executeInWorkspaceContext(
+        createMember,
+        authContext,
+      );
+    }
+  }
+
+  async joinWorkspaceFromSectorInvitation({
+    user,
+    workspace,
+    supportSectorId,
+    roleId,
+    queryRunner,
+    afterCommit,
+  }: {
+    user: UserEntity;
+    workspace: WorkspaceEntity;
+    supportSectorId: string;
+    roleId?: string;
+    queryRunner: QueryRunner;
+    afterCommit: WorkspaceTransactionScope['afterCommit'];
+  }) {
+    const resolvedRoleId = await this.resolveRoleIdForNewMember(
+      roleId,
+      workspace,
+    );
+    const userWorkspace = await this.create(
+      {
+        userId: user.id,
+        workspaceId: workspace.id,
+        isExistingUser: true,
+        locale: user.locale,
+        supportSectorId,
+      },
+      queryRunner,
+    );
+
+    await this.createWorkspaceMember(workspace.id, user, {
+      queryRunner,
+      afterCommit,
+    });
+    await this.roleAssignmentWriteService.assignRoleToNewUserWorkspace(
+      userWorkspace,
+      resolvedRoleId,
+      queryRunner.manager,
+    );
+    await this.onboardingService.setOnboardingCreateProfilePending(
+      { userId: user.id, workspaceId: workspace.id, value: true },
+      queryRunner,
+    );
   }
 
   async addUserToWorkspaceIfUserNotInWorkspace(

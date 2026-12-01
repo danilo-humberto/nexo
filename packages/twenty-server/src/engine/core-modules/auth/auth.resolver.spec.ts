@@ -4,7 +4,10 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 
 import { ApiKeyService } from 'src/engine/core-modules/api-key/services/api-key.service';
 import { AppTokenEntity } from 'src/engine/core-modules/app-token/app-token.entity';
-import { AuthExceptionCode } from 'src/engine/core-modules/auth/auth.exception';
+import {
+  AuthException,
+  AuthExceptionCode,
+} from 'src/engine/core-modules/auth/auth.exception';
 import { EventLogEmitterService } from 'src/engine/core-modules/event-logs/emit/event-log-emitter.service';
 import { ImpersonationAuthorizationService } from 'src/engine/core-modules/impersonation/services/impersonation-authorization.service';
 import { SignInUpService } from 'src/engine/core-modules/auth/services/sign-in-up.service';
@@ -56,6 +59,7 @@ describe('AuthResolver', () => {
   let appTokenRepository: { remove: jest.Mock };
   let authService: {
     checkAccessForSignIn: jest.Mock;
+    findPersonalInvitationForSignInUpOrThrow: jest.Mock;
     findWorkspaceForSignInUp: jest.Mock;
     formatUserDataPayload: jest.Mock;
     signInUp: jest.Mock;
@@ -102,6 +106,7 @@ describe('AuthResolver', () => {
           provide: AuthService,
           useValue: {
             checkAccessForSignIn: jest.fn(),
+            findPersonalInvitationForSignInUpOrThrow: jest.fn(),
             findWorkspaceForSignInUp: jest.fn(),
             formatUserDataPayload: jest.fn(),
             joinWorkspaceIfInvited: jest.fn(),
@@ -353,6 +358,27 @@ describe('AuthResolver', () => {
         workspace.id,
         AuthProviderEnum.Password,
       );
+    });
+
+    it('does not fall back to a general workspace invite when a personal invite is cancelled', async () => {
+      authService.findWorkspaceForSignInUp.mockResolvedValue(workspace);
+      authService.findPersonalInvitationForSignInUpOrThrow.mockRejectedValue(
+        new AuthException(
+          'Invalid invitation token',
+          AuthExceptionCode.FORBIDDEN_EXCEPTION,
+        ),
+      );
+
+      await expect(
+        resolver.signUpInWorkspace({
+          email: user.email,
+          password: 'password',
+          workspaceInviteHash: 'general-invite-hash',
+          workspacePersonalInviteToken: 'cancelled-personal-invitation',
+        }),
+      ).rejects.toMatchObject({ code: AuthExceptionCode.FORBIDDEN_EXCEPTION });
+
+      expect(authService.signInUp).not.toHaveBeenCalled();
     });
 
     it('rejects a missing provider before creating a new workspace', async () => {

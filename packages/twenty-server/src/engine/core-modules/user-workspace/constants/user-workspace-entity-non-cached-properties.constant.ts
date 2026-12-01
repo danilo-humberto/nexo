@@ -9,4 +9,6 @@ export const USER_WORKSPACE_ENTITY_NON_CACHED_PROPERTIES = [
   'twoFactorAuthenticationMethodSummary',
   'inboxNotificationLevel',
   'isInboxNotificationPreviewEnabled',
+  'supportSectorId',
+  'supportSector',
 ] as const satisfies ReadonlyArray<keyof UserWorkspaceEntity>;

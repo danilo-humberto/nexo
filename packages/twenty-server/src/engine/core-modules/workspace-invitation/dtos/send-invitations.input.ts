@@ -22,4 +22,9 @@ export class SendInvitationsInput {
   @IsOptional()
   @IsUUID()
   roleId?: string | null;
+
+  @Field(() => UUIDScalarType, { nullable: true })
+  @IsOptional()
+  @IsUUID()
+  supportSectorId?: string | null;
 }

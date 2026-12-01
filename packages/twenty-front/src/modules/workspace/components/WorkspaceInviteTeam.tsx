@@ -5,6 +5,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { type RoleWithPartialMembers } from '@/settings/roles/types/RoleWithPartialMembers';
+import { SupportSectorSelect } from '@/settings/support-sectors/components/SupportSectorSelect';
+import { useSupportSectors } from '@/settings/support-sectors/hooks/useSupportSectors';
 import { Select } from '@/ui/input/components/Select';
 import { SettingsTextInput } from '@/ui/input/components/SettingsTextInput';
 import { useCreateWorkspaceInvitation } from '@/workspace-invitation/hooks/useCreateWorkspaceInvitation';
@@ -88,11 +90,13 @@ const validationSchema = z.object({
     }
   }),
   roleId: z.string().optional(),
+  supportSectorId: z.string().optional(),
 });
 
 type FormInput = {
   emails: string;
   roleId?: string;
+  supportSectorId?: string;
 };
 
 type WorkspaceInviteTeamProps = {
@@ -105,6 +109,7 @@ export const WorkspaceInviteTeam = ({ roles }: WorkspaceInviteTeamProps) => {
 
   const { enqueueToast } = useToast();
   const { sendInvitation } = useCreateWorkspaceInvitation();
+  const { sectors } = useSupportSectors();
 
   const roleOptions: Array<{
     label: string;
@@ -131,16 +136,18 @@ export const WorkspaceInviteTeam = ({ roles }: WorkspaceInviteTeamProps) => {
       defaultValues: {
         emails: '',
         roleId: '',
+        supportSectorId: '',
       },
     },
   );
   const isEmailsEmpty = !watch('emails');
 
-  const submit = handleSubmit(async ({ emails, roleId }) => {
+  const submit = handleSubmit(async ({ emails, roleId, supportSectorId }) => {
     const emailsList = sanitizeEmailList(emails.split(','));
     const { data } = await sendInvitation({
       emails: emailsList,
       ...(roleId ? { roleId } : {}),
+      ...(supportSectorId ? { supportSectorId } : {}),
     });
     if (!isDefined(data)) {
       return;
@@ -217,10 +224,26 @@ export const WorkspaceInviteTeam = ({ roles }: WorkspaceInviteTeamProps) => {
             }}
           />
         </StyledRoleContainer>
+        {isDefined(sectors) && sectors.some((sector) => sector.isActive) && (
+          <StyledRoleContainer>
+            <Controller
+              name="supportSectorId"
+              control={control}
+              render={({ field: { value, onChange } }) => (
+                <SupportSectorSelect
+                  instanceId="workspace-invite-team-sector"
+                  sectors={sectors}
+                  sectorId={value}
+                  onChange={onChange}
+                />
+              )}
+            />
+          </StyledRoleContainer>
+        )}
         <Button
           startIcon={<IconSend />}
           type="submit"
-          disabled={isEmailsEmpty || !!errors.emails}
+          disabled={isEmailsEmpty || !!errors.emails || formState.isSubmitting}
           variant="solid"
           color="accent"
         >{t`Invite`}</Button>

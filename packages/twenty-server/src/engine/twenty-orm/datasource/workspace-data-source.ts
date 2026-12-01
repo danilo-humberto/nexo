@@ -4,7 +4,7 @@ import { type Pool } from 'pg';
 import { isDefined } from 'twenty-shared/utils';
 
 import { type ObjectRecord } from 'twenty-shared/types';
-import { type ObjectLiteral } from 'typeorm';
+import { type ObjectLiteral, type QueryRunner } from 'typeorm';
 
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
@@ -86,10 +86,15 @@ export class WorkspaceDataSource {
 
   async transaction<T>(
     work: (transactionScope: WorkspaceTransactionScope) => Promise<T>,
+    existingTransaction?: {
+      queryRunner: QueryRunner;
+      afterCommit: WorkspaceTransactionScope['afterCommit'];
+    },
   ): Promise<T> {
     const afterCommitCallbacks: Array<() => void | Promise<void>> = [];
-    const afterCommit: WorkspaceTransactionScope['afterCommit'] = (callback) =>
-      afterCommitCallbacks.push(callback);
+    const afterCommit: WorkspaceTransactionScope['afterCommit'] =
+      existingTransaction?.afterCommit ??
+      ((callback) => afterCommitCallbacks.push(callback));
     const transactionalInternalContext: WorkspaceInternalContext = {
       ...this.internalContext,
       eventEmitterService: {
@@ -122,7 +127,7 @@ export class WorkspaceDataSource {
         },
       },
     };
-    const result = await this.runInClientTransaction((executor) =>
+    const runWithExecutor = (executor: QueryExecutor) =>
       work({
         workspaceId: this.internalContext.workspaceId,
         getRepository: <T extends ObjectLiteral = ObjectRecord>(
@@ -156,8 +161,22 @@ export class WorkspaceDataSource {
         executeRawQuery: (sql, parameters = []) =>
           executor.execute({ text: sql, values: parameters }),
         afterCommit,
-      }),
-    );
+      });
+
+    if (existingTransaction) {
+      const { queryRunner } = existingTransaction;
+
+      return runWithExecutor(
+        new TwentyOrmQueryExecutor({
+          executor: {
+            execute: async ({ text, values }) =>
+              (await queryRunner.query(text, values, true)).records,
+          },
+        }),
+      );
+    }
+
+    const result = await this.runInClientTransaction(runWithExecutor);
 
     for (const callback of afterCommitCallbacks) {
       try {

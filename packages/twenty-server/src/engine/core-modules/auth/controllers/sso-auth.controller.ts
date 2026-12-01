@@ -248,17 +248,17 @@ export class SsoAuthController {
       existingUser,
     );
 
-    let invitation: AppTokenEntity | undefined;
+    let invitation: AppTokenEntity | undefined = isNonEmptyString(
+      workspacePersonalInviteToken,
+    )
+      ? await this.authService.findPersonalInvitationForSignInUpOrThrow(
+          currentWorkspace,
+          workspacePersonalInviteToken,
+          payload.email,
+        )
+      : undefined;
 
     if (isDefined(existingUser)) {
-      invitation = isNonEmptyString(workspacePersonalInviteToken)
-        ? await this.authService.findInvitationForSignInUp({
-            currentWorkspace,
-            workspacePersonalInviteToken,
-            email: payload.email,
-          })
-        : undefined;
-
       if (
         isDefined(invitation) &&
         (existingUser.canAccessFullAdminPanel || existingUser.canImpersonate)
@@ -293,7 +293,7 @@ export class SsoAuthController {
         );
       }
     } else {
-      invitation = await this.authService.findInvitationForSignInUp({
+      invitation ??= await this.authService.findInvitationForSignInUp({
         currentWorkspace,
         email: payload.email,
       });

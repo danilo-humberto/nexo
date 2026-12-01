@@ -16,6 +16,7 @@ import {
   MoreThan,
   Raw,
   Repository,
+  type QueryRunner,
 } from 'typeorm';
 
 import {
@@ -39,6 +40,7 @@ import { OnboardingService } from 'src/engine/core-modules/onboarding/onboarding
 import { ThrottlerService } from 'src/engine/core-modules/throttler/throttler.service';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
+import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
 import { truncateFullName } from 'src/engine/core-modules/user/utils/truncate-full-name.util';
 import { type SendInvitationsDTO } from 'src/engine/core-modules/workspace-invitation/dtos/send-invitations.dto';
 import { buildInvitationSendingThrottleKey } from 'src/engine/core-modules/workspace-invitation/utils/build-invitation-sending-throttle-key.util';
@@ -59,8 +61,6 @@ export class WorkspaceInvitationService {
   constructor(
     @InjectRepository(AppTokenEntity)
     private readonly appTokenRepository: Repository<AppTokenEntity>,
-    @InjectRepository(UserWorkspaceEntity)
-    private readonly userWorkspaceRepository: Repository<UserWorkspaceEntity>,
     private readonly roleAssignmentWriteService: RoleAssignmentWriteService,
     private readonly twentyConfigService: TwentyConfigService,
     private readonly emailService: EmailService,
@@ -71,6 +71,7 @@ export class WorkspaceInvitationService {
     private readonly fileUrlService: FileUrlService,
     private readonly gettingStartedService: GettingStartedService,
     private readonly enterprisePlanService: EnterprisePlanService,
+    private readonly supportSectorService: SupportSectorService,
   ) {}
 
   async validatePersonalInvitation({
@@ -81,15 +82,21 @@ export class WorkspaceInvitationService {
     email: string;
   }) {
     try {
+      if (!workspacePersonalInviteToken) {
+        throw new Error('Invalid invitation token');
+      }
+
       const appToken = await this.appTokenRepository.findOne({
         where: {
           value: workspacePersonalInviteToken,
           type: In(INVITATION_APP_TOKEN_TYPES),
+          deletedAt: IsNull(),
+          revokedAt: IsNull(),
         },
         relations: { workspace: true },
       });
 
-      if (!appToken) {
+      if (!appToken?.workspace) {
         throw new Error('Invalid invitation token');
       }
 
@@ -102,6 +109,13 @@ export class WorkspaceInvitationService {
 
       if (new Date(appToken.expiresAt) < new Date()) {
         throw new Error('Invitation expired');
+      }
+
+      if (isDefined(appToken.context.supportSectorId)) {
+        await this.supportSectorService.assertActiveSector(
+          appToken.workspace.id,
+          appToken.context.supportSectorId,
+        );
       }
 
       return { isValid: true, workspace: appToken.workspace };
@@ -130,8 +144,12 @@ export class WorkspaceInvitationService {
       .getMany();
   }
 
-  async getOneWorkspaceInvitation(workspaceId: string, email: string) {
-    return await this.appTokenRepository.findOne({
+  async getOneWorkspaceInvitation(
+    workspaceId: string,
+    email: string,
+    repository = this.appTokenRepository,
+  ) {
+    return await repository.findOne({
       where: {
         workspaceId,
         type: In(INVITATION_APP_TOKEN_TYPES),
@@ -178,15 +196,18 @@ export class WorkspaceInvitationService {
     return appTokens.map(castAppTokenToWorkspaceInvitationUtil);
   }
 
-  async createWorkspaceInvitation(
+  private async createWorkspaceInvitation(
+    repository: Repository<AppTokenEntity>,
     email: string,
     workspace: WorkspaceEntity,
     roleId?: string,
     isOnboardingInvitation = false,
+    supportSectorId?: string,
   ) {
     const maybeWorkspaceInvitation = await this.getOneWorkspaceInvitation(
       workspace.id,
       email,
+      repository,
     );
 
     if (maybeWorkspaceInvitation) {
@@ -196,17 +217,19 @@ export class WorkspaceInvitationService {
       );
     }
 
-    const isUserAlreadyInWorkspace = await this.userWorkspaceRepository.exists({
-      where: {
-        workspaceId: workspace.id,
-        user: {
-          email,
+    const isUserAlreadyInWorkspace = await repository.manager
+      .getRepository(UserWorkspaceEntity)
+      .exists({
+        where: {
+          workspaceId: workspace.id,
+          user: {
+            email,
+          },
         },
-      },
-      relations: {
-        user: true,
-      },
-    });
+        relations: {
+          user: true,
+        },
+      });
 
     if (isUserAlreadyInWorkspace) {
       throw new WorkspaceInvitationException(
@@ -215,7 +238,7 @@ export class WorkspaceInvitationService {
       );
     }
 
-    await this.appTokenRepository.delete({
+    await repository.delete({
       workspaceId: workspace.id,
       type: In(INVITATION_APP_TOKEN_TYPES),
       expiresAt: LessThanOrEqual(new Date()),
@@ -229,6 +252,8 @@ export class WorkspaceInvitationService {
       email,
       roleId,
       isOnboardingInvitation,
+      supportSectorId,
+      repository,
     );
   }
 
@@ -245,9 +270,9 @@ export class WorkspaceInvitationService {
       return 'error';
     }
 
-    await this.appTokenRepository.delete(appToken.id);
+    const result = await this.appTokenRepository.delete(appToken.id);
 
-    return 'success';
+    return result.affected ? 'success' : 'error';
   }
 
   async invalidateWorkspaceInvitation(workspaceId: string, email: string) {
@@ -264,6 +289,7 @@ export class WorkspaceInvitationService {
     appTokenId: string,
     workspace: WorkspaceEntity,
     sender: WorkspaceMemberWorkspaceEntity,
+    userWorkspaceId?: string,
   ) {
     const appToken = await this.appTokenRepository.findOne({
       where: {
@@ -280,11 +306,19 @@ export class WorkspaceInvitationService {
       );
     }
 
+    if (isDefined(appToken.context.supportSectorId)) {
+      await this.supportSectorService.assertCanManage(
+        workspace.id,
+        userWorkspaceId ?? '',
+      );
+    }
+
     return this.sendInvitations({
       emails: [appToken.context.email],
       workspace,
       sender,
       roleId: appToken.context.roleId,
+      supportSectorId: appToken.context.supportSectorId,
       isOnboardingInviteRewardOverride:
         appToken.type === AppTokenType.OnboardingInvitationToken,
       appTokenIdToInvalidate: appToken.id,
@@ -296,6 +330,7 @@ export class WorkspaceInvitationService {
     workspace,
     sender,
     roleId,
+    supportSectorId,
     isOnboardingInviteRewardOverride,
     appTokenIdToInvalidate,
   }: {
@@ -303,6 +338,7 @@ export class WorkspaceInvitationService {
     workspace: WorkspaceEntity;
     sender: WorkspaceMemberWorkspaceEntity;
     roleId?: string;
+    supportSectorId?: string;
     isOnboardingInviteRewardOverride?: boolean;
     appTokenIdToInvalidate?: string;
   }): Promise<SendInvitationsDTO> {
@@ -331,17 +367,49 @@ export class WorkspaceInvitationService {
 
     await this.throttleInvitationSending(workspace.id, emails, sender);
 
-    if (isDefined(appTokenIdToInvalidate)) {
-      await this.appTokenRepository.delete(appTokenIdToInvalidate);
-    }
-
     const invitationResults = await Promise.allSettled(
       emails.map(async (email) => {
-        const appToken = await this.createWorkspaceInvitation(
-          email,
-          workspace,
-          roleId,
-          isOnboardingInviteReward,
+        const appToken = await this.appTokenRepository.manager.transaction(
+          async (manager) => {
+            const repository = manager.getRepository(AppTokenEntity);
+
+            await manager.query(
+              'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+              [`workspace-invitation:${workspace.id}:${email.toLowerCase()}`],
+            );
+
+            if (isDefined(appTokenIdToInvalidate)) {
+              const result = await repository.delete({
+                id: appTokenIdToInvalidate,
+                workspaceId: workspace.id,
+                type: In(INVITATION_APP_TOKEN_TYPES),
+              });
+
+              if (!result.affected) {
+                throw new WorkspaceInvitationException(
+                  'Invalid invitation token',
+                  WorkspaceInvitationExceptionCode.INVALID_INVITATION,
+                );
+              }
+            }
+
+            if (isDefined(supportSectorId)) {
+              await this.supportSectorService.assertActiveSector(
+                workspace.id,
+                supportSectorId,
+                manager,
+              );
+            }
+
+            return this.createWorkspaceInvitation(
+              repository,
+              email,
+              workspace,
+              roleId,
+              isOnboardingInviteReward,
+              supportSectorId,
+            );
+          },
         );
 
         if (!appToken.context?.email) {
@@ -476,6 +544,8 @@ export class WorkspaceInvitationService {
     email: string,
     roleId?: string,
     isOnboardingInvitation = false,
+    supportSectorId?: string,
+    repository = this.appTokenRepository,
   ) {
     const expiresIn = this.twentyConfigService.get(
       'INVITATION_TOKEN_EXPIRES_IN',
@@ -490,7 +560,7 @@ export class WorkspaceInvitationService {
 
     const expiresAt = addMilliseconds(new Date().getTime(), ms(expiresIn));
 
-    const invitationToken = this.appTokenRepository.create({
+    const invitationToken = repository.create({
       workspaceId,
       expiresAt,
       type: isOnboardingInvitation
@@ -500,10 +570,57 @@ export class WorkspaceInvitationService {
       context: {
         email,
         ...(isDefined(roleId) ? { roleId } : {}),
+        ...(isDefined(supportSectorId) ? { supportSectorId } : {}),
       },
     });
 
-    return this.appTokenRepository.save(invitationToken);
+    return repository.save(invitationToken);
+  }
+
+  async consumeSectorInvitation(
+    invitation: AppTokenEntity,
+    workspaceId: string,
+    email: string,
+    queryRunner: QueryRunner,
+  ) {
+    const repository = queryRunner.manager.getRepository(AppTokenEntity);
+    const token = await repository.findOne({
+      where: {
+        id: invitation.id,
+        workspaceId,
+        value: invitation.value,
+        type: In(INVITATION_APP_TOKEN_TYPES),
+        deletedAt: IsNull(),
+        revokedAt: IsNull(),
+      },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    const context = token?.context;
+
+    if (
+      !token ||
+      !context?.supportSectorId ||
+      context.email?.toLowerCase() !== email.toLowerCase() ||
+      token.expiresAt <= new Date()
+    ) {
+      throw new AuthException(
+        'Invalid invitation token',
+        AuthExceptionCode.FORBIDDEN_EXCEPTION,
+        {
+          userFriendlyMessage: msg`This invitation is no longer valid. Ask your workspace administrator for a new invitation.`,
+        },
+      );
+    }
+
+    await this.supportSectorService.assertActiveSector(
+      workspaceId,
+      context.supportSectorId,
+      queryRunner.manager,
+    );
+    await repository.delete(token.id);
+
+    return { supportSectorId: context.supportSectorId, roleId: context.roleId };
   }
 
   private async throttleInvitationSending(

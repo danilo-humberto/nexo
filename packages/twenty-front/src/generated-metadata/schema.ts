@@ -2680,6 +2680,7 @@ export enum FeatureFlagKey {
   IS_RELATED_RECORD_PATHS_ENABLED = 'IS_RELATED_RECORD_PATHS_ENABLED',
   IS_REST_METADATA_API_NEW_FORMAT_DIRECT = 'IS_REST_METADATA_API_NEW_FORMAT_DIRECT',
   IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED = 'IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED',
+  IS_SUPPORT_CENTER_ENABLED = 'IS_SUPPORT_CENTER_ENABLED',
   IS_WIDGET_CONDITIONAL_AVAILABILITY_ENABLED = 'IS_WIDGET_CONDITIONAL_AVAILABILITY_ENABLED'
 }
 
@@ -3761,6 +3762,7 @@ export type Mutation = {
   assignAgentChatThread: Scalars['Boolean']['output'];
   assignRoleToAgent: Scalars['Boolean']['output'];
   assignRoleToApiKey: Scalars['Boolean']['output'];
+  assignSupportSector: SupportSectorMembership;
   attachRecordToInboxThread: Scalars['Boolean']['output'];
   authorizeApp: AuthorizeApp;
   cancelMessageCampaign: CancelMessageCampaignOutputDto;
@@ -3818,6 +3820,7 @@ export type Mutation = {
   createSAMLIdentityProvider: SetupSso;
   createSkill: Skill;
   createSubscriptionPaymentIntent: BillingPaymentIntent;
+  createSupportSector: SupportSector;
   createUnsubscribeTopic: UnsubscribeTopic;
   createUsageLimit: UsageLimit;
   createValidationRule: ValidationRule;
@@ -4130,6 +4133,12 @@ export type MutationAssignRoleToApiKeyArgs = {
 };
 
 
+export type MutationAssignSupportSectorArgs = {
+  sectorId?: InputMaybe<Scalars['UUID']['input']>;
+  userId: Scalars['UUID']['input'];
+};
+
+
 export type MutationAttachRecordToInboxThreadArgs = {
   input: InboxThreadRecordInput;
 };
@@ -4415,6 +4424,12 @@ export type MutationCreateSubscriptionPaymentIntentArgs = {
   recurringInterval: SubscriptionInterval;
   requirePaymentMethod?: Scalars['Boolean']['input'];
   successUrlPath?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationCreateSupportSectorArgs = {
+  acceptsExternalRequests: Scalars['Boolean']['input'];
+  name: Scalars['String']['input'];
 };
 
 
@@ -5072,6 +5087,7 @@ export type MutationSendInboxMessageArgs = {
 export type MutationSendInvitationsArgs = {
   emails: Array<Scalars['String']['input']>;
   roleId?: InputMaybe<Scalars['UUID']['input']>;
+  supportSectorId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 
@@ -6400,6 +6416,8 @@ export type Query = {
   relatedRecordPaths: Array<RelatedRecordPath>;
   skill?: Maybe<Skill>;
   skills: Array<Skill>;
+  supportSectorMemberships: Array<SupportSectorMembership>;
+  supportSectors?: Maybe<Array<SupportSector>>;
   timelineActivityTypes: Array<TimelineActivityType>;
   twoFactorAuthenticationBackupCodeStatus: TwoFactorAuthenticationBackupCodeStatus;
   twoFactorAuthenticationRecoveryStatus: TwoFactorAuthenticationRecoveryStatus;
@@ -6941,6 +6959,11 @@ export type QueryRecordSharingArgs = {
 
 export type QuerySkillArgs = {
   id: Scalars['UUID']['input'];
+};
+
+
+export type QuerySupportSectorMembershipsArgs = {
+  userIds: Array<Scalars['UUID']['input']>;
 };
 
 
@@ -7675,6 +7698,20 @@ export enum SupportDriver {
   FRONT = 'FRONT',
   NONE = 'NONE'
 }
+
+export type SupportSector = {
+  __typename?: 'SupportSector';
+  acceptsExternalRequests: Scalars['Boolean']['output'];
+  id: Scalars['UUID']['output'];
+  isActive: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type SupportSectorMembership = {
+  __typename?: 'SupportSectorMembership';
+  supportSectorId?: Maybe<Scalars['UUID']['output']>;
+  userId: Scalars['UUID']['output'];
+};
 
 export type SyncAppMessageFoldersInput = {
   folders: Array<AppMessageFolderInput>;

@@ -24,7 +24,9 @@ import {
 } from 'typeorm';
 
 import { ADD_USER_WORKSPACE_INBOX_NOTIFICATION_SETTINGS_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-61/add-user-workspace-inbox-notification-settings-upgrade-command-name.constant';
+import { CREATE_SUPPORT_SECTOR_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-63/create-support-sector-upgrade-command-name.constant';
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
+import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
 import { TwoFactorAuthenticationMethodSummaryDTO } from 'src/engine/core-modules/two-factor-authentication/dto/two-factor-authentication-method.dto';
 import { TwoFactorAuthenticationMethodEntity } from 'src/engine/core-modules/two-factor-authentication/entities/two-factor-authentication-method.entity';
 import { WasIntroducedInUpgrade } from 'src/engine/core-modules/upgrade/decorators/was-introduced-in-upgrade.decorator';
@@ -67,6 +69,23 @@ export class UserWorkspaceEntity extends WorkspaceRelatedEntity {
   @Field(() => UUIDScalarType, { nullable: false })
   @Column()
   userId: string;
+
+  @WasIntroducedInUpgrade({
+    upgradeCommandName: CREATE_SUPPORT_SECTOR_UPGRADE_COMMAND_NAME,
+  })
+  @Column({ type: 'uuid', nullable: true })
+  supportSectorId: string | null;
+
+  @ManyToOne(() => SupportSectorEntity, { onDelete: 'NO ACTION' })
+  @JoinColumn([
+    {
+      name: 'workspaceId',
+      referencedColumnName: 'workspaceId',
+      foreignKeyConstraintName: 'FK_USER_WORKSPACE_SUPPORT_SECTOR',
+    },
+    { name: 'supportSectorId', referencedColumnName: 'id' },
+  ])
+  supportSector: Relation<SupportSectorEntity> | null;
 
   @Column({ nullable: true })
   defaultAvatarUrl: string;

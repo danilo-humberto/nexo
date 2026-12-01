@@ -15,7 +15,9 @@ import { SendInvitationsDTO } from 'src/engine/core-modules/workspace-invitation
 import { WorkspaceInvitation } from 'src/engine/core-modules/workspace-invitation/dtos/workspace-invitation.dto';
 import { WorkspaceInvitationService } from 'src/engine/core-modules/workspace-invitation/services/workspace-invitation.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
+import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
 import { AuthUser } from 'src/engine/decorators/auth/auth-user.decorator';
+import { AuthUserWorkspaceId } from 'src/engine/decorators/auth/auth-user-workspace-id.decorator';
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
 import { AllowSuspendedWorkspace } from 'src/engine/decorators/auth/allow-suspended-workspace.decorator';
 import {
@@ -60,6 +62,7 @@ export class WorkspaceInvitationResolver {
     private readonly workspaceOrmManager: WorkspaceOrmManager,
     private readonly workspaceInvitationService: WorkspaceInvitationService,
     private readonly settingPermissionsService: SettingPermissionsService,
+    private readonly supportSectorService: SupportSectorService,
   ) {}
 
   @Mutation(() => String)
@@ -95,6 +98,7 @@ export class WorkspaceInvitationResolver {
     @Args('appTokenId') appTokenId: string,
     @AuthWorkspace() workspace: WorkspaceEntity,
     @AuthUser() user: AuthContextUser,
+    @AuthUserWorkspaceId({ allowUndefined: true }) userWorkspaceId?: string,
   ) {
     const authContext = buildSystemAuthContext(workspace.id);
 
@@ -116,6 +120,7 @@ export class WorkspaceInvitationResolver {
       appTokenId,
       workspace,
       workspaceMember,
+      userWorkspaceId,
     );
   }
 
@@ -147,7 +152,15 @@ export class WorkspaceInvitationResolver {
     @Args() sendInviteLinkInput: SendInvitationsInput,
     @AuthUser() user: AuthContextUser,
     @AuthWorkspace() workspace: WorkspaceEntity,
+    @AuthUserWorkspaceId({ allowUndefined: true }) userWorkspaceId?: string,
   ): Promise<SendInvitationsDTO> {
+    if (isDefined(sendInviteLinkInput.supportSectorId)) {
+      await this.supportSectorService.assertCanManage(
+        workspace.id,
+        userWorkspaceId ?? '',
+      );
+    }
+
     if (isDefined(sendInviteLinkInput.roleId)) {
       const canAssignRoles =
         await this.settingPermissionsService.hasPermissionFlag({
@@ -187,6 +200,7 @@ export class WorkspaceInvitationResolver {
       workspace,
       sender: workspaceMember,
       roleId: sendInviteLinkInput.roleId ?? undefined,
+      supportSectorId: sendInviteLinkInput.supportSectorId ?? undefined,
     });
   }
 }

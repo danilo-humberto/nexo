@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { msg } from '@lingui/core/macro';
 import { isDefined } from 'twenty-shared/utils';
-import { In, Repository } from 'typeorm';
+import { type EntityManager, In, Repository } from 'typeorm';
 
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import {
@@ -185,6 +185,19 @@ export class RoleAssignmentWriteService {
         { userFriendlyMessage: entitlementError.userFriendlyMessage },
       );
     }
+  }
+
+  async assignRoleToNewUserWorkspace(
+    userWorkspace: UserWorkspaceEntity,
+    roleId: string,
+    manager: EntityManager,
+  ) {
+    await this.roleTargetService.createForNewUserWorkspace({
+      workspaceId: userWorkspace.workspaceId,
+      userWorkspaceId: userWorkspace.id,
+      roleId,
+      manager,
+    });
   }
 
   private validateNotSelfAssignmentOrThrow({

@@ -104,6 +104,7 @@ export class AppTokenEntity {
   context: {
     email?: string;
     roleId?: string;
+    supportSectorId?: string;
     redirectUri?: string;
     clientId?: string;
     codeChallenge?: string;

@@ -5,6 +5,7 @@ import { MemberEmailField } from '@/settings/members/components/MemberEmailField
 import { MemberNameFields } from '@/settings/members/components/MemberNameFields';
 import { MemberTwoFactorAuthenticationRecoverySection } from '@/settings/members/components/MemberTwoFactorAuthenticationRecoverySection';
 import { WorkspaceMemberPictureUploader } from '@/settings/workspace-member/components/WorkspaceMemberPictureUploader';
+import { MemberSupportSectorSection } from '@/settings/support-sectors/components/MemberSupportSectorSection';
 import { type WorkspaceMember } from '@/workspace-member/types/WorkspaceMember';
 import { isDefined } from 'twenty-shared/utils';
 import { Section } from 'twenty-ui/components/layout';
@@ -86,6 +87,10 @@ export const MemberInfosTab = ({
         />
         <MemberEmailField email={member.userEmail} />
       </Section.Root>
+
+      {isDefined(member.userId) && (
+        <MemberSupportSectorSection userId={member.userId} />
+      )}
 
       {isDefined(twoFactorAuthenticationRecoveryUserId) && (
         <MemberTwoFactorAuthenticationRecoverySection

@@ -1,7 +1,7 @@
 import { isValidationRuleEnforcementEnabled } from 'src/engine/twenty-orm/utils/is-validation-rule-enforcement-enabled.util';
 import { Injectable, type Type } from '@nestjs/common';
 
-import { type ObjectLiteral } from 'typeorm';
+import { type ObjectLiteral, type QueryRunner } from 'typeorm';
 
 import { type ObjectRecord } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
@@ -112,6 +112,19 @@ export class WorkspaceOrmManager {
       () => this.runInWorkspaceTransaction(work),
       authContext,
       options,
+    );
+  }
+
+  async executeInExistingTransaction<TResult>(
+    work: (transactionScope: WorkspaceTransactionScope) => Promise<TResult>,
+    authContext: WorkspaceAuthContext,
+    queryRunner: QueryRunner,
+    afterCommit: WorkspaceTransactionScope['afterCommit'],
+  ): Promise<TResult> {
+    return this.executeInWorkspaceContext(
+      () =>
+        this.getDataSource().transaction(work, { queryRunner, afterCommit }),
+      authContext,
     );
   }
 

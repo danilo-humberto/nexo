@@ -3,6 +3,7 @@ import { DropdownContent } from '@/ui/layout/dropdown/components/DropdownContent
 import { DROPDOWN_OFFSET_Y } from '@/ui/layout/dropdown/constants/DropdownOffsetY';
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { useFindManyRecords } from '@/object-record/hooks/useFindManyRecords';
+import { useSupportSectors } from '@/settings/support-sectors/hooks/useSupportSectors';
 import { Table } from '@/ui/layout/table/components/Table';
 import { TableCell } from '@/ui/layout/table/components/TableCell';
 import { TableHeader } from '@/ui/layout/table/components/TableHeader';
@@ -11,6 +12,7 @@ import { TooltipDelay } from '@/ui/layout/tooltip/constants/TooltipDelay';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { type WorkspaceMember } from '@/workspace-member/types/WorkspaceMember';
 import { styled } from '@linaria/react';
+import { useQuery } from '@apollo/client/react';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useMemo, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
@@ -19,7 +21,10 @@ import {
   StandardObjectNameSingular,
   SettingsPath,
 } from 'twenty-shared/types';
-import { generateILikeFiltersForCompositeFields } from 'twenty-shared/utils';
+import {
+  generateILikeFiltersForCompositeFields,
+  isDefined,
+} from 'twenty-shared/utils';
 import { SearchInput } from 'twenty-ui/components/input';
 import { Section } from 'twenty-ui/components/layout';
 import { Dropdown } from 'twenty-ui/components/navigation';
@@ -38,6 +43,7 @@ import { useNavigateApp } from '~/hooks/useNavigateApp';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
 import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
 import { normalizeSearchText } from 'twenty-ui/utilities';
+import { GetSupportSectorMembershipsDocument } from '~/generated-metadata/graphql';
 
 const StyledTableContainer = styled.div<{ hasMoreRows?: boolean }>`
   > div {
@@ -58,6 +64,15 @@ const StyledTextContainerWithEllipsis = styled.div`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+`;
+
+const StyledMemberEmailAndSector = styled.div`
+  min-width: 0;
+`;
+
+const StyledSectorName = styled(StyledTextContainerWithEllipsis)`
+  color: ${themeCssVariables.font.color.tertiary};
+  font-size: ${themeCssVariables.font.size.xs};
 `;
 
 const StyledSearchContainer = styled.div`
@@ -120,6 +135,28 @@ export const SettingsWorkspaceMembersTeamTab = () => {
     objectNameSingular: StandardObjectNameSingular.WorkspaceMember,
     filter: searchServerFilter,
   });
+  const { sectors } = useSupportSectors();
+  const userIds = workspaceMembers
+    .map((member) => member.userId)
+    .filter(isDefined);
+  const { data: sectorMembershipData } = useQuery(
+    GetSupportSectorMembershipsDocument,
+    {
+      variables: { userIds },
+      skip: !isDefined(sectors) || userIds.length === 0,
+    },
+  );
+  const sectorNameById = new Map(
+    sectors?.map((sector) => [sector.id, sector.name]),
+  );
+  const sectorNameByUserId = new Map(
+    sectorMembershipData?.supportSectorMemberships.map(
+      ({ userId, supportSectorId }) => [
+        userId,
+        sectorNameById.get(supportSectorId ?? ''),
+      ],
+    ),
+  );
 
   const handleSearchChange = (text: string) => {
     setSearchFilter(text);
@@ -263,9 +300,16 @@ export const SettingsWorkspaceMembersTeamTab = () => {
                     </Tooltip>
                   </TableCell>
                   <TableCell>
-                    <StyledTextContainerWithEllipsis>
-                      {workspaceMember.userEmail}
-                    </StyledTextContainerWithEllipsis>
+                    <StyledMemberEmailAndSector>
+                      <StyledTextContainerWithEllipsis>
+                        {workspaceMember.userEmail}
+                      </StyledTextContainerWithEllipsis>
+                      {isDefined(sectors) && (
+                        <StyledSectorName>
+                          {sectorNameByUserId.get(workspaceMember.userId)}
+                        </StyledSectorName>
+                      )}
+                    </StyledMemberEmailAndSector>
                   </TableCell>
                   <TableCell align="right">
                     <StyledChevronWrapper>

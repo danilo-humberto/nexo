@@ -1,9 +1,10 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { SettingsPath } from 'twenty-shared/types';
-import { getSettingsPath } from 'twenty-shared/utils';
+import { getSettingsPath, isDefined } from 'twenty-shared/utils';
 import { Section } from 'twenty-ui/components/layout';
 import {
   IconLock,
+  IconHierarchy,
   IconSparkle2,
   IconUserPlus,
   IconUsers,
@@ -15,18 +16,21 @@ import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLay
 import { SettingsTabBar } from '@/settings/components/layout/SettingsTabBar';
 import { useSettingsActiveTabId } from '@/settings/components/layout/useSettingsActiveTabId';
 import { useHasPermissionFlag } from '@/settings/roles/hooks/useHasPermissionFlag';
+import { useSupportSectors } from '@/settings/support-sectors/hooks/useSupportSectors';
 import { PermissionFlagType } from '~/generated-metadata/graphql';
 import coverDark from '~/pages/settings/members/assets/cover-dark.png';
 import coverLight from '~/pages/settings/members/assets/cover-light.png';
 import { SettingsWorkspaceMembersInviteTab } from '~/pages/settings/members/tabs/SettingsWorkspaceMembersInviteTab';
 import { SettingsWorkspaceMembersRolesTab } from '~/pages/settings/members/tabs/SettingsWorkspaceMembersRolesTab';
 import { SettingsWorkspaceMembersTeamTab } from '~/pages/settings/members/tabs/SettingsWorkspaceMembersTeamTab';
+import { SettingsSupportSectorsTab } from '~/pages/settings/members/tabs/SettingsSupportSectorsTab';
 
 const MEMBERS_TAB_LIST_ID = 'members-tab-list';
 
 const MEMBERS_TAB_TEAM_ID = 'team';
 const MEMBERS_TAB_INVITE_ID = 'invite';
 const MEMBERS_TAB_ROLES_ID = 'roles';
+const MEMBERS_TAB_SECTORS_ID = 'sectors';
 
 const SETTINGS_MEMBERS_HERO_INSTANCE_ID_PREFIX = 'settings-members-hero';
 
@@ -34,10 +38,14 @@ export const SettingsWorkspaceMembers = () => {
   const { t } = useLingui();
 
   const hasRolesPermission = useHasPermissionFlag(PermissionFlagType.ROLES);
+  const { sectors } = useSupportSectors();
 
   const tabs = [
     { id: MEMBERS_TAB_TEAM_ID, title: t`Team`, Icon: IconUsers },
     { id: MEMBERS_TAB_INVITE_ID, title: t`Invite`, Icon: IconUserPlus },
+    ...(isDefined(sectors)
+      ? [{ id: MEMBERS_TAB_SECTORS_ID, title: t`Setores`, Icon: IconHierarchy }]
+      : []),
     ...(hasRolesPermission
       ? [{ id: MEMBERS_TAB_ROLES_ID, title: t`Roles`, Icon: IconLock }]
       : []),
@@ -52,6 +60,10 @@ export const SettingsWorkspaceMembers = () => {
     switch (activeTabId) {
       case MEMBERS_TAB_INVITE_ID:
         return <SettingsWorkspaceMembersInviteTab />;
+      case MEMBERS_TAB_SECTORS_ID:
+        return isDefined(sectors) ? (
+          <SettingsSupportSectorsTab sectors={sectors} />
+        ) : null;
       case MEMBERS_TAB_ROLES_ID:
         return hasRolesPermission ? (
           <SettingsWorkspaceMembersRolesTab />

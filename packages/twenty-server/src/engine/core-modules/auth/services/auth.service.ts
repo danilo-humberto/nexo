@@ -75,9 +75,7 @@ import { UserWorkspaceService } from 'src/engine/core-modules/user-workspace/use
 import { UserService } from 'src/engine/core-modules/user/services/user.service';
 import { UserEntity } from 'src/engine/core-modules/user/user.entity';
 import { INVITATION_APP_TOKEN_TYPES } from 'src/engine/core-modules/workspace-invitation/constants/invitation-app-token-types';
-import { type WorkspaceInvitation } from 'src/engine/core-modules/workspace-invitation/dtos/workspace-invitation.dto';
 import { WorkspaceInvitationService } from 'src/engine/core-modules/workspace-invitation/services/workspace-invitation.service';
-import { castAppTokenToWorkspaceInvitationUtil } from 'src/engine/core-modules/workspace-invitation/utils/cast-app-token-to-workspace-invitation.util';
 import { AuthProviderEnum } from 'src/engine/core-modules/workspace/types/workspace.type';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { workspaceValidator } from 'src/engine/core-modules/workspace/workspace.validate';
@@ -157,7 +155,7 @@ export class AuthService {
   private async getValidWorkspaceInvitationOrThrow(
     workspace: WorkspaceEntity,
     user: UserEntity,
-  ): Promise<WorkspaceInvitation> {
+  ) {
     const invitation =
       await this.workspaceInvitationService.getOneWorkspaceInvitation(
         workspace.id,
@@ -179,7 +177,7 @@ export class AuthService {
       email: user.email,
     });
 
-    return castAppTokenToWorkspaceInvitationUtil(invitation);
+    return invitation;
   }
 
   private async validatePasswordCredentialsOrThrow(
@@ -229,10 +227,10 @@ export class AuthService {
 
     await this.checkIsEmailVerified(user.isEmailVerified);
 
-    await this.userWorkspaceService.addUserToWorkspaceIfUserNotInWorkspace(
+    await this.joinWorkspaceFromInvitation(
       user,
       workspace,
-      workspaceInvitation.roleId,
+      workspaceInvitation,
     );
 
     return user;
@@ -255,10 +253,27 @@ export class AuthService {
       return;
     }
 
+    await this.joinWorkspaceFromInvitation(user, workspace, invitation);
+  }
+
+  private async joinWorkspaceFromInvitation(
+    user: UserEntity,
+    workspace: WorkspaceEntity,
+    invitation: AppTokenEntity,
+  ) {
+    if (isDefined(invitation.context?.supportSectorId)) {
+      await this.signInUpService.signInUpWithPersonalInvitation({
+        userData: { type: 'existingUser', existingUser: user },
+        invitation,
+      });
+
+      return;
+    }
+
     await this.userWorkspaceService.addUserToWorkspaceIfUserNotInWorkspace(
       user,
       workspace,
-      castAppTokenToWorkspaceInvitationUtil(invitation).roleId,
+      invitation.context?.roleId,
     );
   }
 
@@ -895,10 +910,43 @@ export class AuthService {
     return url.toString();
   }
 
+  async findPersonalInvitationForSignInUpOrThrow(
+    currentWorkspace: WorkspaceEntity | null | undefined,
+    workspacePersonalInviteToken: string,
+    email?: string,
+  ) {
+    const invitation = currentWorkspace
+      ? await this.findInvitationForSignInUp({
+          currentWorkspace,
+          workspacePersonalInviteToken,
+          ...(isDefined(email) ? { email } : {}),
+        })
+      : undefined;
+
+    if (!invitation) {
+      throw this.buildInvalidPersonalInvitationException();
+    }
+
+    return invitation;
+  }
+
+  private buildInvalidPersonalInvitationException() {
+    return new AuthException(
+      'Invalid invitation token',
+      AuthExceptionCode.FORBIDDEN_EXCEPTION,
+      {
+        userFriendlyMessage: msg`This invitation is no longer valid. Ask your workspace administrator for a new invitation.`,
+      },
+    );
+  }
+
   async findInvitationForSignInUp(
     params: {
       currentWorkspace: WorkspaceEntity;
-    } & ({ workspacePersonalInviteToken: string } | { email: string }),
+    } & (
+      | { workspacePersonalInviteToken: string; email?: string }
+      | { email: string; workspacePersonalInviteDigest?: string }
+    ),
   ) {
     const qr = this.appTokenRepository
       .createQueryBuilder('appToken')
@@ -909,6 +957,7 @@ export class AuthService {
         types: INVITATION_APP_TOKEN_TYPES,
       })
       .andWhere('"appToken"."deletedAt" IS NULL')
+      .andWhere('"appToken"."revokedAt" IS NULL')
       .andWhere('"appToken"."expiresAt" > :now', {
         now: new Date(),
       });
@@ -919,7 +968,17 @@ export class AuthService {
       });
     }
 
-    if ('email' in params) {
+    if (
+      'workspacePersonalInviteDigest' in params &&
+      isDefined(params.workspacePersonalInviteDigest)
+    ) {
+      qr.andWhere(
+        `encode(sha256(convert_to("appToken".value, 'UTF8')), 'hex') = :personalInviteDigest`,
+        { personalInviteDigest: params.workspacePersonalInviteDigest },
+      );
+    }
+
+    if (isDefined(params.email)) {
       qr.andWhere('lower("appToken".context->>\'email\') = lower(:email)', {
         email: params.email,
       });
@@ -1068,6 +1127,7 @@ export class AuthService {
       email: rawEmail,
       picture,
       workspaceInviteHash,
+      workspacePersonalInviteDigest,
       workspaceId,
       billingCheckoutSessionState,
       locale,
@@ -1080,7 +1140,11 @@ export class AuthService {
     const existingUser =
       await this.userService.findUserByEmailWithWorkspaces(email);
 
-    if (!workspaceId && !workspaceInviteHash) {
+    if (
+      !workspaceId &&
+      !workspaceInviteHash &&
+      !workspacePersonalInviteDigest
+    ) {
       const user =
         existingUser ??
         (await this.signInUpService.signUpWithoutWorkspace(
@@ -1130,8 +1194,13 @@ export class AuthService {
           ? await this.findInvitationForSignInUp({
               currentWorkspace,
               email,
+              workspacePersonalInviteDigest,
             })
           : undefined;
+
+      if (isDefined(workspacePersonalInviteDigest) && !invitation) {
+        throw this.buildInvalidPersonalInvitationException();
+      }
 
       const { userData } = this.formatUserDataPayload(
         {

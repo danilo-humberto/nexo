@@ -8,6 +8,10 @@ export const SETTINGS_ADMIN_FEATURE_FLAG_METADATA: Record<
   FeatureFlagKey,
   { label: MessageDescriptor; description: MessageDescriptor }
 > = {
+  [FeatureFlagKey.IS_SUPPORT_CENTER_ENABLED]: {
+    label: msg`Central de chamados`,
+    description: msg`Habilita o cadastro de setores e a vinculação de membros e convites.`,
+  },
   [FeatureFlagKey.IS_CONFIGURABLE_SEARCH_FIELDS_ENABLED]: {
     label: msg`Configurable search fields`,
     description: msg`Choose which fields are used when searching for records.`,

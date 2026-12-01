@@ -180,7 +180,7 @@ export class SignInUpService {
     return await hashPassword(password);
   }
 
-  private async signInUpWithPersonalInvitation(
+  async signInUpWithPersonalInvitation(
     params: {
       invitation: AppTokenEntity;
     } & ExistingUserOrPartialUserWithPicture,
@@ -222,11 +222,18 @@ export class SignInUpService {
       );
     }
 
-    const updatedUser = await this.signInUpOnExistingWorkspace({
-      workspace: invitationValidation.workspace,
-      userData: params.userData,
-      roleId: params.invitation.context?.roleId,
-    });
+    const hasSector = isDefined(params.invitation.context?.supportSectorId);
+    const updatedUser = hasSector
+      ? await this.signInUpWithSectorInvitation(
+          params,
+          invitationValidation.workspace,
+          email,
+        )
+      : await this.signInUpOnExistingWorkspace({
+          workspace: invitationValidation.workspace,
+          userData: params.userData,
+          roleId: params.invitation.context?.roleId,
+        });
 
     if (
       params.invitation.type === AppTokenType.OnboardingInvitationToken &&
@@ -238,14 +245,112 @@ export class SignInUpService {
       });
     }
 
-    await this.workspaceInvitationService.invalidateWorkspaceInvitation(
-      invitationValidation.workspace.id,
-      email,
-    );
+    if (!hasSector) {
+      await this.workspaceInvitationService.invalidateWorkspaceInvitation(
+        invitationValidation.workspace.id,
+        email,
+      );
 
-    await this.userService.markEmailAsVerified(updatedUser.id);
+      await this.userService.markEmailAsVerified(updatedUser.id);
+    }
 
     return updatedUser;
+  }
+
+  private async signInUpWithSectorInvitation(
+    params: {
+      invitation: AppTokenEntity;
+    } & ExistingUserOrPartialUserWithPicture,
+    workspace: WorkspaceEntity,
+    email: string,
+  ) {
+    await this.throwIfWorkspaceIsNotReadyForSignInUp(workspace, params);
+
+    const committedCallbacks: Array<() => void | Promise<void>> = [];
+    const afterCommit = (callback: () => void | Promise<void>) =>
+      committedCallbacks.push(callback);
+
+    let user: UserEntity;
+
+    try {
+      user = await this.billingSeatService.addMemberWithinSeatLimit({
+        workspaceId: workspace.id,
+        addMember: () =>
+          this.dataSource.transaction(async (manager) => {
+            const queryRunner = manager.queryRunner as QueryRunner;
+            const { roleId, supportSectorId } =
+              await this.workspaceInvitationService.consumeSectorInvitation(
+                params.invitation,
+                workspace.id,
+                email,
+                queryRunner,
+              );
+            const joinedUser =
+              params.userData.type === 'newUserWithPicture'
+                ? await this.saveNewUser(
+                    params.userData.newUserWithPicture,
+                    {
+                      canAccessFullAdminPanel: false,
+                      canImpersonate: false,
+                    },
+                    queryRunner,
+                    afterCommit,
+                  )
+                : params.userData.existingUser;
+
+            await this.userWorkspaceService.joinWorkspaceFromSectorInvitation({
+              user: joinedUser,
+              workspace,
+              supportSectorId,
+              roleId,
+              queryRunner,
+              afterCommit,
+            });
+
+            if (params.userData.type === 'newUserWithPicture') {
+              await this.onboardingService.setOnboardingConnectAccountPending(
+                {
+                  userId: joinedUser.id,
+                  workspaceId: workspace.id,
+                  value: true,
+                },
+                queryRunner,
+              );
+            }
+
+            return this.userService.markEmailAsVerified(
+              joinedUser.id,
+              queryRunner,
+            );
+          }),
+      });
+    } catch (error) {
+      if (
+        error instanceof BillingException &&
+        error.code === BillingExceptionCode.BILLING_SEAT_LIMIT_REACHED
+      ) {
+        throw this.buildSeatLimitReachedException();
+      }
+
+      throw error;
+    }
+
+    await this.workspaceCacheService.invalidateAndRecompute(workspace.id, [
+      'flatWorkspaceMemberMaps',
+      'flatRoleTargetMaps',
+      'rolesPermissions',
+      'rlsWorkspaceMemberRelationValueMaps',
+    ]);
+    await this.userService.invalidateUserCache(user.id);
+    for (const callback of committedCallbacks) {
+      try {
+        await callback();
+      } catch (error) {
+        this.logger.error('Post-commit invitation callback failed', error);
+      }
+    }
+
+    return user;
   }
 
   private async throwIfWorkspaceIsNotReadyForSignInUp(
@@ -426,6 +531,7 @@ export class SignInUpService {
       canAccessFullAdminPanel: boolean;
     },
     queryRunner?: QueryRunner,
+    afterCommit?: (callback: () => void) => void,
   ) {
     const userCreated = this.userRepository.create({
       ...newUserWithPicture,
@@ -437,35 +543,43 @@ export class SignInUpService {
       ? await queryRunner.manager.save(UserEntity, userCreated)
       : await this.userRepository.save(userCreated);
 
-    this.workspaceEventEmitter.emitCustomBatchEvent<TelemetryEventType>(
-      USER_SIGNUP_EVENT_NAME,
-      [
-        {
+    const emitSignupEvent = () => {
+      this.workspaceEventEmitter.emitCustomBatchEvent<TelemetryEventType>(
+        USER_SIGNUP_EVENT_NAME,
+        [
+          {
+            workspaceId: savedUser.currentWorkspace?.id,
+            userWorkspaceId: savedUser.currentUserWorkspace?.id,
+            userId: savedUser.id,
+            userEmail: newUserWithPicture.email,
+            userFirstName: newUserWithPicture.firstName,
+            userLastName: newUserWithPicture.lastName,
+            locale: newUserWithPicture.locale,
+            serverUrl: this.twentyConfigService.get('SERVER_URL'),
+            serverId: this.twentyConfigService.get('SERVER_ID'),
+          },
+        ],
+        undefined,
+      );
+
+      void this.eventLogEmitterService
+        .createContext({
           workspaceId: savedUser.currentWorkspace?.id,
-          userWorkspaceId: savedUser.currentUserWorkspace?.id,
           userId: savedUser.id,
-          userEmail: newUserWithPicture.email,
-          userFirstName: newUserWithPicture.firstName,
-          userLastName: newUserWithPicture.lastName,
-          locale: newUserWithPicture.locale,
-          serverUrl: this.twentyConfigService.get('SERVER_URL'),
-          serverId: this.twentyConfigService.get('SERVER_ID'),
-        },
-      ],
-      undefined,
-    );
+        })
+        .insertWorkspaceEvent(USER_SIGNUP_EVENT, {});
 
-    void this.eventLogEmitterService
-      .createContext({
-        workspaceId: savedUser.currentWorkspace?.id,
-        userId: savedUser.id,
-      })
-      .insertWorkspaceEvent(USER_SIGNUP_EVENT, {});
+      void this.metricsService.incrementCounterForEvent({
+        key: MetricsKeys.SignUpSuccess,
+        shouldStoreInCache: false,
+      });
+    };
 
-    void this.metricsService.incrementCounterForEvent({
-      key: MetricsKeys.SignUpSuccess,
-      shouldStoreInCache: false,
-    });
+    if (afterCommit) {
+      afterCommit(emitSignupEvent);
+    } else {
+      emitSignupEvent();
+    }
 
     return savedUser;
   }

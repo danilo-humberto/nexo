@@ -1,0 +1,98 @@
+import { UseFilters, UseGuards } from '@nestjs/common';
+import { Args, Field, Mutation, ObjectType, Query } from '@nestjs/graphql';
+
+import { PermissionFlagType } from 'twenty-shared/constants';
+
+import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorators/metadata-resolver.decorator';
+import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
+import { PreventNestToAutoLogGraphqlErrorsFilter } from 'src/engine/core-modules/graphql/filters/prevent-nest-to-auto-log-graphql-errors.filter';
+import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
+import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
+import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
+import { AuthUserWorkspaceId } from 'src/engine/decorators/auth/auth-user-workspace-id.decorator';
+import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
+import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
+import { PermissionsGraphqlApiExceptionFilter } from 'src/engine/permissions/utils/permissions-graphql-api-exception.filter';
+
+@ObjectType()
+class SupportSectorMembership {
+  @Field(() => UUIDScalarType)
+  userId: string;
+
+  @Field(() => UUIDScalarType, { nullable: true })
+  supportSectorId: string | null;
+}
+
+@UseGuards(
+  AccessPolicyGuard({
+    authPrincipals: {
+      userSession: {
+        standard: true,
+        impersonated: false,
+        playground: false,
+        workspaceAgnostic: false,
+      },
+      apiKey: false,
+      oauthClient: false,
+      application: false,
+    },
+    requiredPermissionFlags: [PermissionFlagType.WORKSPACE_MEMBERS],
+  }),
+)
+@UseFilters(
+  PermissionsGraphqlApiExceptionFilter,
+  PreventNestToAutoLogGraphqlErrorsFilter,
+)
+@MetadataResolver()
+export class SupportSectorResolver {
+  constructor(private readonly supportSectorService: SupportSectorService) {}
+
+  @Query(() => [SupportSectorEntity], { nullable: true })
+  async supportSectors(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+  ) {
+    if (!(await this.supportSectorService.canManage(id, userWorkspaceId))) {
+      return null;
+    }
+
+    return this.supportSectorService.list(id);
+  }
+
+  @Query(() => [SupportSectorMembership])
+  async supportSectorMemberships(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('userIds', { type: () => [UUIDScalarType] }) userIds: string[],
+  ) {
+    await this.supportSectorService.assertCanManage(id, userWorkspaceId);
+
+    return this.supportSectorService.listMemberships(id, userIds);
+  }
+
+  @Mutation(() => SupportSectorEntity)
+  async createSupportSector(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('name', { type: () => String }) name: string,
+    @Args('acceptsExternalRequests', { type: () => Boolean })
+    acceptsExternalRequests: boolean,
+  ) {
+    await this.supportSectorService.assertCanManage(id, userWorkspaceId);
+
+    return this.supportSectorService.create(id, name, acceptsExternalRequests);
+  }
+
+  @Mutation(() => SupportSectorMembership)
+  async assignSupportSector(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('userId', { type: () => UUIDScalarType }) userId: string,
+    @Args('sectorId', { type: () => UUIDScalarType, nullable: true })
+    sectorId?: string | null,
+  ) {
+    await this.supportSectorService.assertCanManage(id, userWorkspaceId);
+
+    return this.supportSectorService.assign(id, userId, sectorId ?? null);
+  }
+}

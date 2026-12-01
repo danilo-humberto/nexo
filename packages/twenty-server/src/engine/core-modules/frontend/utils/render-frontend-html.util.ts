@@ -23,10 +23,8 @@ export const renderFrontendHtml = ({
       : socialImagePath;
 
   return template
-    .replaceAll(
-      `content="${socialImagePath}"`,
-      () => `content="${socialImageUrl}"`,
-    )
+    .split(`content="${socialImagePath}"`)
+    .join(`content="${socialImageUrl}"`)
     .replace(
       /<!-- BEGIN: Twenty Config -->[\s\S]*?<!-- END: Twenty Config -->/,
       '<script id="twenty-env-config">window._env_ = {};</script>',

@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
 import { isDefined } from 'twenty-shared/utils';
+import { type EntityManager } from 'typeorm';
 
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
 import { findFlatEntityByIdInFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps-or-throw.util';
 import { FlatRoleTarget } from 'src/engine/metadata-modules/flat-role-target/types/flat-role-target.type';
 import { CreateRoleTargetInput } from 'src/engine/metadata-modules/role-target/types/create-role-target.input';
+import { RoleTargetEntity } from 'src/engine/metadata-modules/role-target/role-target.entity';
 import { fromCreateRoleTargetInputToFlatRoleTargetToCreate } from 'src/engine/metadata-modules/role-target/utils/from-create-role-target-input-to-flat-role-target-to-create.util';
 import { WorkspaceMigrationBuilderException } from 'src/engine/workspace-manager/workspace-migration/exceptions/workspace-migration-builder-exception';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
@@ -133,6 +135,58 @@ export class RoleTargetService {
         flatEntityMaps: recomputedFlatRoleTargetMaps,
       }),
     );
+  }
+
+  async createForNewUserWorkspace({
+    workspaceId,
+    userWorkspaceId,
+    roleId,
+    manager,
+  }: {
+    workspaceId: string;
+    userWorkspaceId: string;
+    roleId: string;
+    manager: EntityManager;
+  }) {
+    const maps =
+      await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
+        {
+          workspaceId,
+          flatMapsKeys: [
+            'flatRoleTargetMaps',
+            'flatRoleMaps',
+            'flatAgentMaps',
+            'flatWebhookMaps',
+          ],
+        },
+      );
+
+    const { workspaceCustomFlatApplication } =
+      await this.applicationService.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
+        { workspaceId },
+      );
+
+    const { flatRoleTargetToCreate } =
+      fromCreateRoleTargetInputToFlatRoleTargetToCreate({
+        ...maps,
+        workspaceId,
+        flatApplication: workspaceCustomFlatApplication,
+        createRoleTargetInput: {
+          roleId,
+          targetId: userWorkspaceId,
+          targetMetadataForeignKey: 'userWorkspaceId',
+        },
+      });
+
+    await manager.insert(RoleTargetEntity, {
+      id: flatRoleTargetToCreate.id,
+      workspaceId,
+      userWorkspaceId,
+      roleId,
+      applicationId: flatRoleTargetToCreate.applicationId,
+      universalIdentifier: flatRoleTargetToCreate.universalIdentifier,
+      isSystemSideEffect: flatRoleTargetToCreate.isSystemSideEffect,
+    });
   }
 
   async delete({

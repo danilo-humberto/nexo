@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 
+import { createHash } from 'node:crypto';
 import { type Request } from 'express';
 import {
   type AuthenticateOptionsGoogle,
@@ -9,7 +10,7 @@ import {
   type VerifyCallback,
 } from 'passport-google-oauth20';
 import { type APP_LOCALES } from 'twenty-shared/translations';
-import { parseJson } from 'twenty-shared/utils';
+import { isNonEmptyString, parseJson } from 'twenty-shared/utils';
 
 import {
   AuthException,
@@ -30,6 +31,7 @@ export type GoogleRequest = Omit<
     picture: string | null;
     locale?: keyof typeof APP_LOCALES | null;
     workspaceInviteHash?: string;
+    workspacePersonalInviteDigest?: string;
     action: SocialSsoSignInUpActionType;
     workspaceId?: string;
     billingCheckoutSessionState?: string;
@@ -54,6 +56,9 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       ...options,
       state: JSON.stringify({
         workspaceInviteHash: req.query.workspaceInviteHash,
+        workspacePersonalInviteDigest: isNonEmptyString(req.query.inviteToken)
+          ? createHash('sha256').update(req.query.inviteToken).digest('hex')
+          : undefined,
         workspaceId: req.params.workspaceId,
         billingCheckoutSessionState: req.query.billingCheckoutSessionState,
         action: req.query.action,
@@ -92,6 +97,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       lastName: name?.familyName,
       picture: photos?.[0]?.value ?? null,
       workspaceInviteHash: state?.workspaceInviteHash,
+      workspacePersonalInviteDigest: state?.workspacePersonalInviteDigest,
       workspaceId: state?.workspaceId,
       billingCheckoutSessionState: state?.billingCheckoutSessionState,
       action: state?.action ?? 'list-available-workspaces',
