@@ -3833,6 +3833,7 @@ export type Mutation = {
   createViewSort: ViewSort;
   createWebhook: Webhook;
   deactivateSkill: Skill;
+  deactivateSupportSector: SupportSector;
   deleteAgentChatChannel: Scalars['Boolean']['output'];
   deleteAppKeyValue: Scalars['Boolean']['output'];
   deleteAppMessageChannel: MessageChannel;
@@ -3896,6 +3897,7 @@ export type Mutation = {
   enqueueJobs: EnqueueJobsResult;
   enrichWorkspaceCompany: WorkspaceCompanyEnrichmentResult;
   executeOneLogicFunction: LogicFunctionExecutionResult;
+  forwardSupportTicket: SupportTicketDetail;
   generate: GenerateResult;
   generateApiKeyToken: ApiKeyToken;
   generateFrontComponentApplicationTokenPair: ApplicationTokenPair;
@@ -3922,6 +3924,7 @@ export type Mutation = {
   markAppChannelThreadAsRead: Scalars['Boolean']['output'];
   moveAgentChatThreadToChannel: Scalars['Boolean']['output'];
   openDirectMessage: Scalars['UUID']['output'];
+  openSupportTicket: SupportTicketDetail;
   prepareGettingStartedWorkflow: GettingStartedWorkflow;
   refreshEnterpriseValidityToken: Scalars['Boolean']['output'];
   releaseEnterpriseServerBinding: EnterpriseLicenseInfoDto;
@@ -3932,6 +3935,7 @@ export type Mutation = {
   renewApplicationToken: ApplicationTokenPair;
   renewToken: AuthTokens;
   reopenAgentChatThreadInChannel: Scalars['Boolean']['output'];
+  replyToSupportTicket: SupportTicketDetail;
   reportAppConnectionAuthFailure: Scalars['Boolean']['output'];
   resendEmailVerificationToken: ResendEmailVerificationToken;
   resendWorkspaceInvitation: SendInvitations;
@@ -3966,6 +3970,7 @@ export type Mutation = {
   setRecordPrivate: RecordSharingDto;
   setRecordShare: RecordSharingDto;
   setResourceCreditSubscriptionPrice: BillingUpdate;
+  setSupportTicketAssignee: SupportTicketAssignmentResult;
   signIn: AvailableWorkspacesAndAccessTokens;
   signOut: Scalars['Boolean']['output'];
   signUp: AvailableWorkspacesAndAccessTokens;
@@ -3986,6 +3991,7 @@ export type Mutation = {
   syncMcpServerTools: McpServer;
   trackAnalytics: Analytics;
   transferApplicationRegistrationOwnership: ApplicationRegistration;
+  transitionSupportTicket: SupportTicketDetail;
   triggerAddPeopleToMessageListJob: TriggerAddPeopleToMessageListJobResult;
   triggerInstallApplication: TriggerInstallApplicationResult;
   /** @deprecated Use triggerInstallApplication instead */
@@ -4493,6 +4499,11 @@ export type MutationDeactivateSkillArgs = {
 };
 
 
+export type MutationDeactivateSupportSectorArgs = {
+  sectorId: Scalars['UUID']['input'];
+};
+
+
 export type MutationDeleteAgentChatChannelArgs = {
   channelId: Scalars['UUID']['input'];
   destinationChannelId?: InputMaybe<Scalars['UUID']['input']>;
@@ -4787,6 +4798,12 @@ export type MutationExecuteOneLogicFunctionArgs = {
 };
 
 
+export type MutationForwardSupportTicketArgs = {
+  sectorId: Scalars['UUID']['input'];
+  ticketId: Scalars['UUID']['input'];
+};
+
+
 export type MutationGenerateArgs = {
   input: GenerateInput;
 };
@@ -4911,6 +4928,13 @@ export type MutationOpenDirectMessageArgs = {
 };
 
 
+export type MutationOpenSupportTicketArgs = {
+  description: Scalars['String']['input'];
+  sectorId: Scalars['UUID']['input'];
+  subject: Scalars['String']['input'];
+};
+
+
 export type MutationPrepareGettingStartedWorkflowArgs = {
   stepActionKey: GettingStartedStepActionKey;
 };
@@ -4950,6 +4974,12 @@ export type MutationRenewTokenArgs = {
 
 export type MutationReopenAgentChatThreadInChannelArgs = {
   threadId: Scalars['UUID']['input'];
+};
+
+
+export type MutationReplyToSupportTicketArgs = {
+  body: Scalars['String']['input'];
+  ticketId: Scalars['UUID']['input'];
 };
 
 
@@ -5134,6 +5164,14 @@ export type MutationSetResourceCreditSubscriptionPriceArgs = {
 };
 
 
+export type MutationSetSupportTicketAssigneeArgs = {
+  assigned: Scalars['Boolean']['input'];
+  assigneeUserWorkspaceId: Scalars['UUID']['input'];
+  expectedRevision: Scalars['Int']['input'];
+  ticketId: Scalars['UUID']['input'];
+};
+
+
 export type MutationSignInArgs = {
   captchaToken?: InputMaybe<Scalars['String']['input']>;
   email: Scalars['String']['input'];
@@ -5240,6 +5278,12 @@ export type MutationTrackAnalyticsArgs = {
 export type MutationTransferApplicationRegistrationOwnershipArgs = {
   applicationRegistrationId: Scalars['String']['input'];
   targetWorkspaceSubdomain: Scalars['String']['input'];
+};
+
+
+export type MutationTransitionSupportTicketArgs = {
+  action: SupportTicketTransition;
+  ticketId: Scalars['UUID']['input'];
 };
 
 
@@ -6399,6 +6443,7 @@ export type Query = {
   myConnectedAccounts: Array<ConnectedAccountPublicDto>;
   myMessageChannels: Array<MessageChannel>;
   myMessageFolders: Array<MessageFolder>;
+  mySupportTickets: Array<SupportTicket>;
   myUserApplicationVariables: Array<WorkspaceMemberApplicationVariables>;
   navigationMenuItem?: Maybe<NavigationMenuItem>;
   navigationMenuItems: Array<NavigationMenuItem>;
@@ -6418,6 +6463,10 @@ export type Query = {
   skills: Array<Skill>;
   supportSectorMemberships: Array<SupportSectorMembership>;
   supportSectors?: Maybe<Array<SupportSector>>;
+  supportTicket: SupportTicketDetail;
+  supportTicketAssigneeCandidates: Array<SupportTicketAssigneeCandidate>;
+  supportTicketDestinations: Array<SupportSector>;
+  supportTicketQueue: Array<SupportTicket>;
   timelineActivityTypes: Array<TimelineActivityType>;
   twoFactorAuthenticationBackupCodeStatus: TwoFactorAuthenticationBackupCodeStatus;
   twoFactorAuthenticationRecoveryStatus: TwoFactorAuthenticationRecoveryStatus;
@@ -6911,6 +6960,12 @@ export type QueryMyMessageFoldersArgs = {
 };
 
 
+export type QueryMySupportTicketsArgs = {
+  limit?: Scalars['Int']['input'];
+  offset?: Scalars['Int']['input'];
+};
+
+
 export type QueryNavigationMenuItemArgs = {
   id: Scalars['UUID']['input'];
 };
@@ -6964,6 +7019,25 @@ export type QuerySkillArgs = {
 
 export type QuerySupportSectorMembershipsArgs = {
   userIds: Array<Scalars['UUID']['input']>;
+};
+
+
+export type QuerySupportTicketArgs = {
+  ticketId: Scalars['UUID']['input'];
+};
+
+
+export type QuerySupportTicketAssigneeCandidatesArgs = {
+  ticketId: Scalars['UUID']['input'];
+};
+
+
+export type QuerySupportTicketQueueArgs = {
+  assignedToMe?: Scalars['Boolean']['input'];
+  limit?: Scalars['Int']['input'];
+  offset?: Scalars['Int']['input'];
+  sectorId?: InputMaybe<Scalars['UUID']['input']>;
+  status?: InputMaybe<SupportTicketStatus>;
 };
 
 
@@ -7712,6 +7786,78 @@ export type SupportSectorMembership = {
   supportSectorId?: Maybe<Scalars['UUID']['output']>;
   userId: Scalars['UUID']['output'];
 };
+
+export type SupportTicket = {
+  __typename?: 'SupportTicket';
+  createdAt: Scalars['DateTime']['output'];
+  description: Scalars['String']['output'];
+  id: Scalars['UUID']['output'];
+  requesterUserId?: Maybe<Scalars['UUID']['output']>;
+  revision: Scalars['Int']['output'];
+  sectorId: Scalars['UUID']['output'];
+  status: SupportTicketStatus;
+  subject: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type SupportTicketAssigneeCandidate = {
+  __typename?: 'SupportTicketAssigneeCandidate';
+  userId: Scalars['UUID']['output'];
+  userWorkspaceId: Scalars['UUID']['output'];
+};
+
+export type SupportTicketAssignmentResult = {
+  __typename?: 'SupportTicketAssignmentResult';
+  applied: Scalars['Boolean']['output'];
+  detail: SupportTicketDetail;
+};
+
+export type SupportTicketDetail = {
+  __typename?: 'SupportTicketDetail';
+  assigneeUserWorkspaceIds: Array<Scalars['UUID']['output']>;
+  events: Array<SupportTicketEvent>;
+  ticket: SupportTicket;
+};
+
+export type SupportTicketEvent = {
+  __typename?: 'SupportTicketEvent';
+  actorUserWorkspaceId?: Maybe<Scalars['UUID']['output']>;
+  assigneeUserWorkspaceId?: Maybe<Scalars['UUID']['output']>;
+  body?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  kind: SupportTicketEventKind;
+  previousSectorId?: Maybe<Scalars['UUID']['output']>;
+  previousStatus?: Maybe<SupportTicketStatus>;
+  revision: Scalars['Int']['output'];
+  sectorId: Scalars['UUID']['output'];
+  status: SupportTicketStatus;
+};
+
+export enum SupportTicketEventKind {
+  ASSIGNED = 'ASSIGNED',
+  FORWARDED = 'FORWARDED',
+  OPENED = 'OPENED',
+  REQUESTER_REPLIED = 'REQUESTER_REPLIED',
+  STATUS_CHANGED = 'STATUS_CHANGED',
+  TEAM_REPLIED = 'TEAM_REPLIED',
+  UNASSIGNED = 'UNASSIGNED'
+}
+
+export enum SupportTicketStatus {
+  CLOSED = 'CLOSED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  OPEN = 'OPEN',
+  RESOLVED = 'RESOLVED',
+  WAITING_FOR_REQUESTER = 'WAITING_FOR_REQUESTER'
+}
+
+export enum SupportTicketTransition {
+  CLOSE = 'CLOSE',
+  REOPEN = 'REOPEN',
+  RESOLVE = 'RESOLVE',
+  START = 'START',
+  WAIT_FOR_REQUESTER = 'WAIT_FOR_REQUESTER'
+}
 
 export type SyncAppMessageFoldersInput = {
   folders: Array<AppMessageFolderInput>;

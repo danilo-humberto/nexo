@@ -1,0 +1,501 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+
+import { DataSource, type EntityManager, IsNull } from 'typeorm';
+
+import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
+import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
+import { lockSupportCenterWorkspace } from 'src/engine/core-modules/support-ticket/lock-support-center-workspace.util';
+import { recordSupportTicketEvent } from 'src/engine/core-modules/support-ticket/record-support-ticket-event.util';
+import { SupportTicketAssignmentEntity } from 'src/engine/core-modules/support-ticket/support-ticket-assignment.entity';
+import { SupportTicketEventEntity } from 'src/engine/core-modules/support-ticket/support-ticket-event.entity';
+import { SupportTicketEntity } from 'src/engine/core-modules/support-ticket/support-ticket.entity';
+import {
+  SupportTicketEventKind,
+  SupportTicketStatus,
+  type SupportTicketTransition,
+} from 'src/engine/core-modules/support-ticket/support-ticket.enums';
+import {
+  assertSupportTicketIsMutable,
+  getNextSupportTicketStatus,
+} from 'src/engine/core-modules/support-ticket/support-ticket-workflow';
+import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
+
+export type SupportTicketSession = {
+  workspaceId: string;
+  userWorkspaceId: string;
+};
+type SupportTicketActor = { member: UserWorkspaceEntity; isAdmin: boolean };
+type TicketPage = { offset: number; limit: number };
+
+const requiredText = (value: string, limit: number) => {
+  const text = value.trim();
+
+  if (!text || text.length > limit || text.includes(String.fromCharCode(0))) {
+    throw new BadRequestException(
+      `Enter text between 1 and ${limit} characters.`,
+    );
+  }
+
+  return text;
+};
+
+@Injectable()
+export class SupportTicketService {
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly supportSectorService: SupportSectorService,
+  ) {}
+
+  listDestinations(session: SupportTicketSession) {
+    return this.withActor(session, false, (manager) =>
+      manager.find(SupportSectorEntity, {
+        where: { workspaceId: session.workspaceId, isActive: true },
+        order: { name: 'ASC', id: 'ASC' },
+      }),
+    );
+  }
+
+  listMine(session: SupportTicketSession, page: TicketPage) {
+    return this.withActor(session, false, (manager, { member }) =>
+      manager.find(SupportTicketEntity, {
+        where: {
+          workspaceId: member.workspaceId,
+          requesterUserId: member.userId,
+        },
+        ...this.pageOptions(page),
+      }),
+    );
+  }
+
+  listQueue(
+    session: SupportTicketSession,
+    options: TicketPage & {
+      sectorId?: string;
+      assignedToMe: boolean;
+      status?: SupportTicketStatus;
+    },
+  ) {
+    return this.withActor(session, false, (manager, actor) => {
+      const sectorId =
+        options.sectorId?.toLowerCase() ??
+        (actor.isAdmin ? undefined : actor.member.supportSectorId);
+
+      if (
+        !actor.isAdmin &&
+        (!sectorId || sectorId !== actor.member.supportSectorId)
+      ) {
+        throw new ForbiddenException('You cannot access this support queue.');
+      }
+
+      const page = this.pageOptions(options);
+      const query = manager
+        .createQueryBuilder(SupportTicketEntity, 'ticket')
+        .where('ticket."workspaceId" = :workspaceId', {
+          workspaceId: session.workspaceId,
+        })
+        .andWhere(
+          options.status
+            ? 'ticket.status = :status'
+            : 'ticket.status != :status',
+          {
+            status: options.status ?? SupportTicketStatus.CLOSED,
+          },
+        );
+
+      if (sectorId) {
+        query.andWhere('ticket."sectorId" = :sectorId', { sectorId });
+      }
+
+      if (options.assignedToMe) {
+        const assignments = query
+          .subQuery()
+          .select('1')
+          .from(SupportTicketAssignmentEntity, 'assignment')
+          .where('assignment."workspaceId" = ticket."workspaceId"')
+          .andWhere('assignment."ticketId" = ticket.id')
+          .andWhere('assignment."userWorkspaceId" = :userWorkspaceId')
+          .getQuery();
+
+        query.andWhere(`EXISTS ${assignments}`, {
+          userWorkspaceId: actor.member.id,
+        });
+      }
+
+      return query
+        .orderBy('ticket.updatedAt', 'DESC')
+        .addOrderBy('ticket.id', 'ASC')
+        .skip(page.skip)
+        .take(page.take)
+        .getMany();
+    });
+  }
+
+  detail(session: SupportTicketSession, ticketId: string) {
+    return this.withActor(session, false, async (manager, actor) => {
+      const { ticket } = await this.loadTicket(manager, actor, ticketId);
+
+      return this.loadDetail(manager, ticket);
+    });
+  }
+
+  listAssigneeCandidates(session: SupportTicketSession, ticketId: string) {
+    return this.withActor(session, false, async (manager, actor) => {
+      const { ticket, canAttend } = await this.loadTicket(
+        manager,
+        actor,
+        ticketId,
+      );
+
+      this.assertCanAttend(canAttend);
+      assertSupportTicketIsMutable(ticket.status);
+
+      const members = await manager.find(UserWorkspaceEntity, {
+        where: {
+          workspaceId: ticket.workspaceId,
+          supportSectorId: ticket.sectorId,
+          deletedAt: IsNull(),
+        },
+        select: { id: true, userId: true },
+        order: { id: 'ASC' },
+      });
+
+      return members.map(({ id, userId }) => ({ userWorkspaceId: id, userId }));
+    });
+  }
+
+  open(
+    session: SupportTicketSession,
+    input: { sectorId: string; subject: string; description: string },
+  ) {
+    return this.withActor(session, true, async (manager, { member }) => {
+      await this.supportSectorService.assertActiveSector(
+        member.workspaceId,
+        input.sectorId,
+        manager,
+      );
+
+      const ticket = await manager.save(SupportTicketEntity, {
+        workspaceId: member.workspaceId,
+        requesterUserId: member.userId,
+        sectorId: input.sectorId,
+        subject: requiredText(input.subject, 160),
+        description: requiredText(input.description, 20000),
+      });
+
+      await recordSupportTicketEvent(
+        manager,
+        ticket,
+        null,
+        member.id,
+        SupportTicketEventKind.OPENED,
+      );
+
+      return this.loadDetail(manager, ticket);
+    });
+  }
+
+  reply(session: SupportTicketSession, ticketId: string, body: string) {
+    return this.withActor(session, true, async (manager, actor) => {
+      const { ticket, isRequester } = await this.loadTicket(
+        manager,
+        actor,
+        ticketId,
+      );
+      const previous = { ...ticket };
+
+      assertSupportTicketIsMutable(ticket.status);
+
+      if (
+        isRequester &&
+        ticket.status === SupportTicketStatus.WAITING_FOR_REQUESTER
+      ) {
+        ticket.status = SupportTicketStatus.IN_PROGRESS;
+      }
+
+      await recordSupportTicketEvent(
+        manager,
+        ticket,
+        previous,
+        actor.member.id,
+        isRequester
+          ? SupportTicketEventKind.REQUESTER_REPLIED
+          : SupportTicketEventKind.TEAM_REPLIED,
+        {
+          body: requiredText(body, 20000),
+        },
+      );
+
+      return this.loadDetail(manager, ticket);
+    });
+  }
+
+  transition(
+    session: SupportTicketSession,
+    ticketId: string,
+    action: SupportTicketTransition,
+  ) {
+    return this.withActor(session, true, async (manager, actor) => {
+      const { ticket, canAttend, isRequester } = await this.loadTicket(
+        manager,
+        actor,
+        ticketId,
+      );
+      const previous = { ...ticket };
+
+      ticket.status = getNextSupportTicketStatus(ticket.status, action, {
+        canAttend,
+        isRequester,
+      });
+      await recordSupportTicketEvent(
+        manager,
+        ticket,
+        previous,
+        actor.member.id,
+        SupportTicketEventKind.STATUS_CHANGED,
+      );
+
+      return this.loadDetail(manager, ticket);
+    });
+  }
+
+  forward(session: SupportTicketSession, ticketId: string, sectorId: string) {
+    return this.withActor(session, true, async (manager, actor) => {
+      const { ticket, canAttend } = await this.loadTicket(
+        manager,
+        actor,
+        ticketId,
+      );
+      const previous = { ...ticket };
+
+      this.assertCanAttend(canAttend);
+      assertSupportTicketIsMutable(ticket.status);
+
+      const destination = await this.supportSectorService.assertActiveSector(
+        ticket.workspaceId,
+        sectorId,
+        manager,
+      );
+
+      if (ticket.sectorId === destination.id) {
+        throw new BadRequestException('Choose a different destination sector.');
+      }
+
+      await manager.delete(SupportTicketAssignmentEntity, {
+        workspaceId: ticket.workspaceId,
+        ticketId,
+      });
+      ticket.sectorId = destination.id;
+      ticket.status = SupportTicketStatus.OPEN;
+      await recordSupportTicketEvent(
+        manager,
+        ticket,
+        previous,
+        actor.member.id,
+        SupportTicketEventKind.FORWARDED,
+      );
+
+      return this.loadDetail(manager, ticket);
+    });
+  }
+
+  setAssignee(
+    session: SupportTicketSession,
+    options: {
+      ticketId: string;
+      assigneeUserWorkspaceId: string;
+      assigned: boolean;
+      expectedRevision: number;
+    },
+  ) {
+    return this.withActor(session, true, async (manager, actor) => {
+      const { ticket, canAttend } = await this.loadTicket(
+        manager,
+        actor,
+        options.ticketId,
+      );
+
+      this.assertCanAttend(canAttend);
+      assertSupportTicketIsMutable(ticket.status);
+
+      if (ticket.revision !== options.expectedRevision) {
+        return {
+          applied: false,
+          detail: await this.loadDetail(manager, ticket),
+        };
+      }
+
+      const assignment = {
+        workspaceId: ticket.workspaceId,
+        ticketId: ticket.id,
+        userWorkspaceId: options.assigneeUserWorkspaceId,
+      };
+      const exists = await manager.existsBy(
+        SupportTicketAssignmentEntity,
+        assignment,
+      );
+
+      if (options.assigned && !exists) {
+        const eligible = await manager.existsBy(UserWorkspaceEntity, {
+          id: assignment.userWorkspaceId,
+          workspaceId: ticket.workspaceId,
+          supportSectorId: ticket.sectorId,
+          deletedAt: IsNull(),
+        });
+
+        if (!eligible) {
+          throw new BadRequestException(
+            'The assignee must belong to the sector handling this ticket.',
+          );
+        }
+
+        await manager.insert(SupportTicketAssignmentEntity, assignment);
+      }
+
+      if (!options.assigned && exists) {
+        await manager.delete(SupportTicketAssignmentEntity, assignment);
+      }
+
+      if (options.assigned !== exists) {
+        await recordSupportTicketEvent(
+          manager,
+          ticket,
+          { ...ticket },
+          actor.member.id,
+          options.assigned
+            ? SupportTicketEventKind.ASSIGNED
+            : SupportTicketEventKind.UNASSIGNED,
+          { assigneeUserWorkspaceId: assignment.userWorkspaceId },
+        );
+      }
+
+      return { applied: true, detail: await this.loadDetail(manager, ticket) };
+    });
+  }
+
+  private async withActor<TResult>(
+    session: SupportTicketSession,
+    write: boolean,
+    operation: (
+      manager: EntityManager,
+      actor: SupportTicketActor,
+    ) => Promise<TResult>,
+  ) {
+    await this.supportSectorService.assertEnabled(session.workspaceId);
+
+    return this.dataSource.transaction(
+      write ? 'READ COMMITTED' : 'REPEATABLE READ',
+      async (manager) => {
+        if (write) {
+          await lockSupportCenterWorkspace(manager, session.workspaceId);
+        }
+
+        const member = await manager.findOneBy(UserWorkspaceEntity, {
+          id: session.userWorkspaceId,
+          workspaceId: session.workspaceId,
+          deletedAt: IsNull(),
+        });
+
+        if (!member) {
+          throw new ForbiddenException('Workspace membership is required.');
+        }
+
+        const isAdmin = await this.supportSectorService.isWorkspaceAdmin(
+          session.workspaceId,
+          member.id,
+          manager,
+        );
+
+        return operation(manager, { member, isAdmin });
+      },
+    );
+  }
+
+  private async loadTicket(
+    manager: EntityManager,
+    actor: SupportTicketActor,
+    ticketId: string,
+  ) {
+    const ticket = await manager.findOneBy(SupportTicketEntity, {
+      workspaceId: actor.member.workspaceId,
+      id: ticketId,
+    });
+
+    if (!ticket) {
+      throw new NotFoundException('Support ticket not found.');
+    }
+
+    const canAttend =
+      actor.isAdmin || actor.member.supportSectorId === ticket.sectorId;
+    const isRequester = ticket.requesterUserId === actor.member.userId;
+
+    if (!canAttend && !isRequester) {
+      throw new NotFoundException('Support ticket not found.');
+    }
+
+    return { ticket, canAttend, isRequester };
+  }
+
+  private async loadDetail(
+    manager: EntityManager,
+    ticket: SupportTicketEntity,
+  ) {
+    const { workspaceId, id: ticketId } = ticket;
+    const current = await manager.findOneByOrFail(SupportTicketEntity, {
+      workspaceId,
+      id: ticketId,
+    });
+    const assignments = await manager
+      .createQueryBuilder(SupportTicketAssignmentEntity, 'assignment')
+      .innerJoin(
+        'assignment.userWorkspace',
+        'member',
+        'member."workspaceId" = assignment."workspaceId" AND member."deletedAt" IS NULL',
+      )
+      .where(
+        'assignment."workspaceId" = :workspaceId AND assignment."ticketId" = :ticketId',
+        { workspaceId, ticketId },
+      )
+      .orderBy('assignment.userWorkspaceId', 'ASC')
+      .getMany();
+    const events = await manager.find(SupportTicketEventEntity, {
+      where: { workspaceId, ticketId },
+      order: { revision: 'ASC' },
+    });
+
+    return {
+      ticket: current,
+      assigneeUserWorkspaceIds: assignments.map(
+        ({ userWorkspaceId }) => userWorkspaceId,
+      ),
+      events,
+    };
+  }
+
+  private assertCanAttend(canAttend: boolean) {
+    if (!canAttend) {
+      throw new ForbiddenException(
+        'Only the team handling this ticket can perform this action.',
+      );
+    }
+  }
+
+  private pageOptions({ offset, limit }: TicketPage) {
+    if (offset < 0 || limit < 1 || limit > 100) {
+      throw new BadRequestException(
+        'Use a non-negative offset and a limit between 1 and 100.',
+      );
+    }
+
+    return {
+      skip: offset,
+      take: limit,
+      order: { updatedAt: 'DESC', id: 'ASC' } as const,
+    };
+  }
+}

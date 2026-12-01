@@ -93,6 +93,22 @@ export class SupportSectorResolver {
   ) {
     await this.supportSectorService.assertCanManage(id, userWorkspaceId);
 
-    return this.supportSectorService.assign(id, userId, sectorId ?? null);
+    return this.supportSectorService.assign(
+      id,
+      userId,
+      sectorId ?? null,
+      userWorkspaceId,
+    );
+  }
+
+  @Mutation(() => SupportSectorEntity)
+  async deactivateSupportSector(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('sectorId', { type: () => UUIDScalarType }) sectorId: string,
+  ) {
+    await this.supportSectorService.assertCanManage(id, userWorkspaceId);
+
+    return this.supportSectorService.deactivate(id, sectorId);
   }
 }

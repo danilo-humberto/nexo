@@ -9,6 +9,14 @@ import { type DataSource, type EntityManager } from 'typeorm';
 
 import { type SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
 import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
+import { AppTokenEntity } from 'src/engine/core-modules/app-token/app-token.entity';
+import { SupportTicketAssignmentEntity } from 'src/engine/core-modules/support-ticket/support-ticket-assignment.entity';
+import { SupportTicketEntity } from 'src/engine/core-modules/support-ticket/support-ticket.entity';
+import { SupportTicketEventEntity } from 'src/engine/core-modules/support-ticket/support-ticket-event.entity';
+import {
+  SupportTicketEventKind,
+  SupportTicketStatus,
+} from 'src/engine/core-modules/support-ticket/support-ticket.enums';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { RoleTargetEntity } from 'src/engine/metadata-modules/role-target/role-target.entity';
 import { type WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
@@ -24,6 +32,12 @@ describe('SupportSectorService', () => {
   const update = jest.fn();
   const exists = jest.fn();
   const findOne = jest.fn();
+  const findMemberOrSector = jest.fn();
+  const find = jest.fn();
+  const deleteAssignments = jest.fn();
+  const insert = jest.fn();
+  const existsBy = jest.fn();
+  const query = jest.fn();
   const transaction = jest.fn();
   const service = new SupportSectorService(
     {
@@ -39,11 +53,22 @@ describe('SupportSectorService', () => {
       (callback: (manager: EntityManager) => unknown) =>
         callback({
           update,
+          findOne: findMemberOrSector,
+          find,
+          delete: deleteAssignments,
+          insert,
+          existsBy,
+          query,
         } as unknown as EntityManager),
     );
     getOrRecompute.mockResolvedValue({
       featureFlagsMap: { [FeatureFlagKey.IS_SUPPORT_CENTER_ENABLED]: true },
     });
+    findMemberOrSector.mockResolvedValue({
+      id: userWorkspaceId,
+      supportSectorId: null,
+    });
+    find.mockResolvedValue([]);
   });
 
   it('requires the standard admin role in the same workspace', async () => {
@@ -78,10 +103,8 @@ describe('SupportSectorService', () => {
 
   it('updates the single sector on an existing active membership', async () => {
     findOne.mockResolvedValue({ id: sectorId });
-    update.mockResolvedValue({ affected: 1 });
-
     await expect(
-      service.assign(workspaceId, userId, sectorId),
+      service.assign(workspaceId, userId, sectorId, userWorkspaceId),
     ).resolves.toEqual({
       userId,
       supportSectorId: sectorId,
@@ -92,7 +115,7 @@ describe('SupportSectorService', () => {
     });
     expect(update).toHaveBeenCalledWith(
       UserWorkspaceEntity,
-      { workspaceId, userId, deletedAt: expect.anything() },
+      { workspaceId, id: userWorkspaceId },
       { supportSectorId: sectorId },
     );
   });
@@ -101,16 +124,99 @@ describe('SupportSectorService', () => {
     findOne.mockResolvedValue(null);
 
     await expect(
-      service.assign(workspaceId, userId, sectorId),
+      service.assign(workspaceId, userId, sectorId, userWorkspaceId),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(update).not.toHaveBeenCalled();
   });
 
-  it('rejects assignments to a missing membership', async () => {
-    update.mockResolvedValue({ affected: 0 });
+  it('preserves assignments when the sector UUID is written in uppercase', async () => {
+    const sectorUuid = 'b0e0ca57-60ed-4344-8305-a195ca93e1ea';
+
+    findOne.mockResolvedValue({ id: sectorUuid });
+    findMemberOrSector.mockResolvedValue({
+      id: userWorkspaceId,
+      supportSectorId: sectorUuid,
+    });
 
     await expect(
-      service.assign(workspaceId, userId, null),
+      service.assign(
+        workspaceId,
+        userId,
+        sectorUuid.toUpperCase(),
+        userWorkspaceId,
+      ),
+    ).resolves.toEqual({ userId, supportSectorId: sectorUuid });
+    expect(deleteAssignments).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('rejects assignments to a missing membership', async () => {
+    findMemberOrSector.mockResolvedValue(null);
+
+    await expect(
+      service.assign(workspaceId, userId, null, userWorkspaceId),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it('removes only the departing member and records the affected ticket revision', async () => {
+    findMemberOrSector.mockResolvedValue({
+      id: userWorkspaceId,
+      supportSectorId: sectorId,
+    });
+    find.mockResolvedValue([
+      {
+        ticket: {
+          id: 'ticket',
+          workspaceId,
+          sectorId,
+          revision: 2,
+          status: SupportTicketStatus.OPEN,
+        },
+      },
+    ]);
+
+    await service.assign(workspaceId, userId, null, 'admin');
+
+    expect(deleteAssignments).toHaveBeenCalledWith(
+      SupportTicketAssignmentEntity,
+      { workspaceId, userWorkspaceId },
+    );
+    expect(insert).toHaveBeenCalledWith(
+      SupportTicketEventEntity,
+      expect.objectContaining({
+        kind: SupportTicketEventKind.UNASSIGNED,
+        actorUserWorkspaceId: 'admin',
+        assigneeUserWorkspaceId: userWorkspaceId,
+        revision: 3,
+      }),
+    );
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])(
+    'blocks deactivation with pending tickets (%s) or invitations (%s)',
+    async (hasPendingTickets, hasActiveInvitations) => {
+      findMemberOrSector.mockResolvedValue({ id: sectorId, isActive: true });
+      existsBy
+        .mockResolvedValueOnce(hasPendingTickets)
+        .mockResolvedValueOnce(hasActiveInvitations);
+
+      await expect(
+        service.deactivate(workspaceId, sectorId),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(existsBy).toHaveBeenNthCalledWith(
+        1,
+        SupportTicketEntity,
+        expect.objectContaining({ workspaceId, sectorId }),
+      );
+      expect(existsBy).toHaveBeenNthCalledWith(
+        2,
+        AppTokenEntity,
+        expect.objectContaining({ workspaceId }),
+      );
+      expect(update).not.toHaveBeenCalled();
+    },
+  );
 });
