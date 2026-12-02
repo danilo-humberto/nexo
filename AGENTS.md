@@ -16,6 +16,7 @@
 ## Ambiente local e validação
 
 - A prévia do Nexo usa `http://localhost:3001`. No Docker, trabalhe no projeto Compose `nexo-local`, com PostgreSQL, Redis e volumes próprios. Confira se a imagem da interface foi compilada a partir da branch de trabalho antes de validar.
+- Reutilize exclusivamente o Compose `nexo-local` para subir e validar o Nexo no Docker. Use os serviços existentes com `docker compose exec` e atualize apenas os serviços necessários no mesmo projeto. Criar contêineres avulsos de build ou testes, outro Compose, outra prévia ou outro PostgreSQL/Redis exige autorização explícita. Antes de recriar um serviço, reutilize os arquivos Compose e de ambiente registrados, confira a configuração efetiva e o banco de destino sem exibir credenciais e preserve os volumes existentes. Use dados de teste identificáveis. Comandos de reset e testes que limpam o banco ficam fora dessa instância.
 - Para desenvolvimento a partir do código, siga o preparo local em [CLAUDE.md](CLAUDE.md) e use `yarn start`. Confira o banco de destino antes de rodar testes ou comandos de banco.
 - Antes de verificar pacotes dependentes, rode `npx nx build twenty-shared --skip-nx-cache`. Para a interface, use `npx nx build twenty-front`, `npx nx lint twenty-front` e, em `packages/twenty-front`, `npx tsgo -p tsconfig.json --noEmit`.
 - Rode os testes focados com Jest conforme o pacote. Para mudanças visíveis, confira a rota real no navegador em largura estreita e larga e exercite o fluxo afetado.

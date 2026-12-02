@@ -16,6 +16,10 @@ export enum AppPath {
   AiChat = '/chat/:threadId?',
   AiChatInbox = '/inbox/:threadId?',
   GettingStarted = '/getting-started',
+  MySupportTickets = '/meus-chamados/:ticketId?',
+  NewSupportTicket = '/chamados/novo',
+  SupportTicketQueue = '/chamados/:ticketId?',
+  SupportTicketForms = '/formularios-de-chamados/:sectorId?',
   Index = '/',
   // Mobile only: the navigation menu is a page there rather than a drawer.
   Home = '/home',

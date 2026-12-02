@@ -66,6 +66,11 @@ export const fileFolderConfigs: Record<FileFolder, FileFolderConfig> = {
     cacheControl: IMMUTABLE_FILE_CACHE_CONTROL,
     allowedMimeTypes: ANY_MIME_TYPE,
   },
+  [FileFolder.SupportTicketAttachment]: {
+    ignoreExpirationToken: false,
+    cacheControl: 'private, no-store',
+    allowedMimeTypes: ANY_MIME_TYPE,
+  },
   [FileFolder.Dependencies]: {
     ignoreExpirationToken: false,
     cacheControl: null,

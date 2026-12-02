@@ -1,5 +1,20 @@
 import { UseFilters, UseGuards } from '@nestjs/common';
-import { Args, Field, Int, Mutation, ObjectType, Query } from '@nestjs/graphql';
+import {
+  Args,
+  Field,
+  InputType,
+  Int,
+  Mutation,
+  ObjectType,
+  Query,
+} from '@nestjs/graphql';
+
+import GraphQLUpload from 'graphql-upload/GraphQLUpload.mjs';
+import { GraphQLJSON, GraphQLJSONObject } from 'graphql-type-json';
+import {
+  type SupportTicketFormField,
+  type SupportTicketFormSnapshot,
+} from 'twenty-shared/support-ticket-form';
 
 import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorators/metadata-resolver.decorator';
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
@@ -7,10 +22,13 @@ import { PreventNestToAutoLogGraphqlErrorsFilter } from 'src/engine/core-modules
 import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
 import { SupportTicketEntity } from 'src/engine/core-modules/support-ticket/support-ticket.entity';
 import {
+  SupportTicketSort,
   SupportTicketStatus,
   SupportTicketTransition,
 } from 'src/engine/core-modules/support-ticket/support-ticket.enums';
 import { SupportTicketEventEntity } from 'src/engine/core-modules/support-ticket/support-ticket-event.entity';
+import { SUPPORT_TICKET_ACCESS_POLICY } from 'src/engine/core-modules/support-ticket/support-ticket-access-policy.constant';
+import { type SupportTicketUpload } from 'src/engine/core-modules/support-ticket/support-ticket-attachment.service';
 import { SupportTicketService } from 'src/engine/core-modules/support-ticket/support-ticket.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { AuthUserWorkspaceId } from 'src/engine/decorators/auth/auth-user-workspace-id.decorator';
@@ -22,6 +40,9 @@ import { PermissionsGraphqlApiExceptionFilter } from 'src/engine/permissions/uti
 class SupportTicketDetail {
   @Field(() => SupportTicketEntity)
   ticket: SupportTicketEntity;
+
+  @Field(() => GraphQLJSONObject, { nullable: true })
+  formSnapshot: SupportTicketFormSnapshot | null;
 
   @Field(() => [UUIDScalarType])
   assigneeUserWorkspaceIds: string[];
@@ -46,24 +67,45 @@ class SupportTicketAssigneeCandidate {
 
   @Field(() => UUIDScalarType)
   userId: string;
+
+  @Field()
+  displayName: string;
 }
 
-@UseGuards(
-  AccessPolicyGuard({
-    authPrincipals: {
-      userSession: {
-        standard: true,
-        impersonated: false,
-        playground: false,
-        workspaceAgnostic: false,
-      },
-      apiKey: false,
-      oauthClient: false,
-      application: false,
-    },
-    requiredPermissionFlags: [],
-  }),
-)
+@ObjectType()
+class SupportTicketAccess {
+  @Field()
+  isAdmin: boolean;
+
+  @Field(() => UUIDScalarType, { nullable: true })
+  sectorId: string | null;
+
+  @Field(() => UUIDScalarType)
+  userId: string;
+}
+
+@ObjectType()
+class SupportTicketFormDefinition {
+  @Field(() => UUIDScalarType)
+  sectorId: string;
+
+  @Field(() => Int)
+  version: number;
+
+  @Field(() => GraphQLJSON)
+  fields: SupportTicketFormField[];
+}
+
+@InputType()
+class SupportTicketAttachmentInput implements SupportTicketUpload {
+  @Field(() => UUIDScalarType)
+  id: string;
+
+  @Field(() => GraphQLUpload)
+  file: SupportTicketUpload['file'];
+}
+
+@UseGuards(AccessPolicyGuard(SUPPORT_TICKET_ACCESS_POLICY))
 @UseFilters(
   PermissionsGraphqlApiExceptionFilter,
   PreventNestToAutoLogGraphqlErrorsFilter,
@@ -71,6 +113,45 @@ class SupportTicketAssigneeCandidate {
 @MetadataResolver()
 export class SupportTicketResolver {
   constructor(private readonly supportTicketService: SupportTicketService) {}
+
+  @Query(() => SupportTicketAccess)
+  supportTicketAccess(
+    @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+  ) {
+    return this.supportTicketService.access({ workspaceId, userWorkspaceId });
+  }
+
+  @Query(() => SupportTicketFormDefinition)
+  supportTicketForm(
+    @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('sectorId', { type: () => UUIDScalarType }) sectorId: string,
+    @Args('forEditing', { type: () => Boolean, defaultValue: false })
+    forEditing: boolean,
+  ) {
+    return this.supportTicketService.getForm(
+      { workspaceId, userWorkspaceId },
+      sectorId,
+      forEditing,
+    );
+  }
+
+  @Mutation(() => SupportTicketFormDefinition)
+  saveSupportTicketForm(
+    @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('sectorId', { type: () => UUIDScalarType }) sectorId: string,
+    @Args('version', { type: () => Int }) version: number,
+    @Args('fields', { type: () => GraphQLJSON }) fields: unknown,
+  ) {
+    return this.supportTicketService.saveForm(
+      { workspaceId, userWorkspaceId },
+      sectorId,
+      version,
+      fields,
+    );
+  }
 
   @Query(() => [SupportSectorEntity])
   supportTicketDestinations(
@@ -89,10 +170,16 @@ export class SupportTicketResolver {
     @AuthUserWorkspaceId() userWorkspaceId: string,
     @Args('offset', { type: () => Int, defaultValue: 0 }) offset: number,
     @Args('limit', { type: () => Int, defaultValue: 30 }) limit: number,
+    @Args('sectorId', { type: () => UUIDScalarType, nullable: true })
+    sectorId?: string,
+    @Args('status', { type: () => SupportTicketStatus, nullable: true })
+    status?: SupportTicketStatus,
+    @Args('sort', { type: () => SupportTicketSort, nullable: true })
+    sort?: SupportTicketSort,
   ) {
     return this.supportTicketService.listMine(
       { workspaceId, userWorkspaceId },
-      { offset, limit },
+      { offset, limit, sectorId, status, sort },
     );
   }
 
@@ -108,10 +195,12 @@ export class SupportTicketResolver {
     sectorId?: string,
     @Args('status', { type: () => SupportTicketStatus, nullable: true })
     status?: SupportTicketStatus,
+    @Args('sort', { type: () => SupportTicketSort, nullable: true })
+    sort?: SupportTicketSort,
   ) {
     return this.supportTicketService.listQueue(
       { workspaceId, userWorkspaceId },
-      { offset, limit, sectorId, status, assignedToMe },
+      { offset, limit, sectorId, status, assignedToMe, sort },
     );
   }
 
@@ -146,10 +235,19 @@ export class SupportTicketResolver {
     @Args('sectorId', { type: () => UUIDScalarType }) sectorId: string,
     @Args('subject', { type: () => String }) subject: string,
     @Args('description', { type: () => String }) description: string,
+    @Args('formVersion', { type: () => Int, nullable: true })
+    formVersion?: number,
+    @Args('answers', { type: () => GraphQLJSONObject, nullable: true })
+    answers?: unknown,
+    @Args('uploads', {
+      type: () => [SupportTicketAttachmentInput],
+      nullable: true,
+    })
+    uploads?: SupportTicketAttachmentInput[],
   ) {
     return this.supportTicketService.open(
       { workspaceId, userWorkspaceId },
-      { sectorId, subject, description },
+      { sectorId, subject, description, formVersion, answers, uploads },
     );
   }
 

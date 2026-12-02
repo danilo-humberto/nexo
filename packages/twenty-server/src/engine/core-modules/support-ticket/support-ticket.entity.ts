@@ -14,6 +14,9 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
+import { type SupportTicketFormSnapshot } from 'twenty-shared/support-ticket-form';
+
+import { ADD_SUPPORT_TICKET_FORM_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-63/add-support-ticket-form-upgrade-command-name.constant';
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
 import { CREATE_SUPPORT_TICKET_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-63/create-support-ticket-upgrade-command-name.constant';
 import { WasIntroducedInUpgrade } from 'src/engine/core-modules/upgrade/decorators/was-introduced-in-upgrade.decorator';
@@ -73,6 +76,12 @@ export class SupportTicketEntity extends WorkspaceRelatedEntity {
   @Field()
   @Column('text')
   description: string;
+
+  @WasIntroducedInUpgrade({
+    upgradeCommandName: ADD_SUPPORT_TICKET_FORM_UPGRADE_COMMAND_NAME,
+  })
+  @Column('jsonb', { nullable: true })
+  formSnapshot: SupportTicketFormSnapshot | null;
 
   @Field(() => SupportTicketStatus)
   @Column('varchar', { length: 24, default: SupportTicketStatus.OPEN })

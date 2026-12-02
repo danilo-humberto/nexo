@@ -36,6 +36,8 @@
         "{projectRoot}/metadata/dist",
         "{projectRoot}/pending-wake-up/package.json",
         "{projectRoot}/pending-wake-up/dist",
+        "{projectRoot}/support-ticket-form/package.json",
+        "{projectRoot}/support-ticket-form/dist",
         "{projectRoot}/testing/package.json",
         "{projectRoot}/testing/dist",
         "{projectRoot}/timeline/package.json",

@@ -12,6 +12,12 @@ import { type WorkspaceRouteObject } from '@/app/routing/types/WorkspaceRouteObj
 import { StandardObjectNamePlural } from '@/object-metadata/types/StandardObjectNamePlural';
 import { RecordIndexSkeletonLoader } from '@/object-record/record-index/components/RecordIndexSkeletonLoader';
 
+const SupportTicketPage = lazy(() =>
+  import('~/pages/support-ticket/SupportTicketPage').then((module) => ({
+    default: module.SupportTicketPage,
+  })),
+);
+
 const GettingStartedPage = lazy(() =>
   import('~/pages/getting-started/GettingStartedPage').then((module) => ({
     default: module.GettingStartedPage,
@@ -99,6 +105,38 @@ export const createWorkspaceRouteObjects = ({
   });
 
   return [
+    {
+      path: AppPath.MySupportTickets,
+      element: (
+        <LazyRoute>
+          <SupportTicketPage mode="mine" />
+        </LazyRoute>
+      ),
+    },
+    {
+      path: AppPath.NewSupportTicket,
+      element: (
+        <LazyRoute>
+          <SupportTicketPage mode="create" />
+        </LazyRoute>
+      ),
+    },
+    {
+      path: AppPath.SupportTicketQueue,
+      element: (
+        <LazyRoute>
+          <SupportTicketPage mode="queue" />
+        </LazyRoute>
+      ),
+    },
+    {
+      path: AppPath.SupportTicketForms,
+      element: (
+        <LazyRoute>
+          <SupportTicketPage mode="forms" />
+        </LazyRoute>
+      ),
+    },
     {
       path: AppPath.GettingStarted,
       element: (

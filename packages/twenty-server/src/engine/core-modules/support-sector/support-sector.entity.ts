@@ -1,7 +1,10 @@
 import { Field, ObjectType } from '@nestjs/graphql';
 
+import { type SupportTicketFormField } from 'twenty-shared/support-ticket-form';
+
 import { Column, Entity, PrimaryGeneratedColumn, Unique } from 'typeorm';
 
+import { ADD_SUPPORT_TICKET_FORM_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-63/add-support-ticket-form-upgrade-command-name.constant';
 import { CREATE_SUPPORT_SECTOR_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-63/create-support-sector-upgrade-command-name.constant';
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
 import { WasIntroducedInUpgrade } from 'src/engine/core-modules/upgrade/decorators/was-introduced-in-upgrade.decorator';
@@ -29,4 +32,16 @@ export class SupportSectorEntity extends WorkspaceRelatedEntity {
   @Field()
   @Column({ default: false })
   acceptsExternalRequests: boolean;
+
+  @WasIntroducedInUpgrade({
+    upgradeCommandName: ADD_SUPPORT_TICKET_FORM_UPGRADE_COMMAND_NAME,
+  })
+  @Column('integer', { default: 0 })
+  formVersion: number;
+
+  @WasIntroducedInUpgrade({
+    upgradeCommandName: ADD_SUPPORT_TICKET_FORM_UPGRADE_COMMAND_NAME,
+  })
+  @Column('jsonb', { default: () => "'[]'::jsonb" })
+  formFields: SupportTicketFormField[];
 }

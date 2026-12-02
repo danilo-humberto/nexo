@@ -16,6 +16,13 @@ export enum SupportTicketTransition {
   REOPEN = 'REOPEN',
 }
 
+export enum SupportTicketSort {
+  UPDATED_DESC = 'UPDATED_DESC',
+  UPDATED_ASC = 'UPDATED_ASC',
+  SUBJECT_ASC = 'SUBJECT_ASC',
+  SUBJECT_DESC = 'SUBJECT_DESC',
+}
+
 export enum SupportTicketEventKind {
   OPENED = 'OPENED',
   REQUESTER_REPLIED = 'REQUESTER_REPLIED',
@@ -27,5 +34,6 @@ export enum SupportTicketEventKind {
 }
 
 registerEnumType(SupportTicketStatus, { name: 'SupportTicketStatus' });
+registerEnumType(SupportTicketSort, { name: 'SupportTicketSort' });
 registerEnumType(SupportTicketTransition, { name: 'SupportTicketTransition' });
 registerEnumType(SupportTicketEventKind, { name: 'SupportTicketEventKind' });

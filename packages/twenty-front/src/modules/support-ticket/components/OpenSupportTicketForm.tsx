@@ -1,0 +1,315 @@
+import { CombinedGraphQLErrors } from '@apollo/client';
+import { skipToken, useMutation, useQuery } from '@apollo/client/react';
+import { useLingui } from '@lingui/react/macro';
+import { styled } from '@linaria/react';
+import { useState } from 'react';
+import {
+  rebaseSupportTicketFormDraft,
+  SUPPORT_TICKET_ATTACHMENT_MAX_BYTES,
+  SUPPORT_TICKET_ATTACHMENT_MAX_COUNT,
+  type SupportTicketFormAnswer,
+  validateSupportTicketFormSubmission,
+} from 'twenty-shared/support-ticket-form';
+import { Button } from 'twenty-ui/primitives/input';
+import { themeCssVariables } from 'twenty-ui/theme';
+
+import { SupportTicketCustomField } from '@/support-ticket/components/SupportTicketCustomField';
+import {
+  StyledSupportTicketError,
+  StyledSupportTicketField,
+  StyledSupportTicketForm,
+} from '@/support-ticket/components/SupportTicketLayout';
+import {
+  OPEN_SUPPORT_TICKET,
+  SUPPORT_TICKET_FORM,
+  type SupportTicketDestination,
+} from '@/support-ticket/graphql/supportTickets';
+
+const StyledOpenTicketForm = styled(StyledSupportTicketForm)`
+  max-width: 680px;
+`;
+
+const StyledCustomFields = styled.fieldset`
+  border: 0;
+  display: grid;
+  gap: ${themeCssVariables.spacing[4]};
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+`;
+
+const StyledFormActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${themeCssVariables.spacing[3]};
+  justify-content: flex-end;
+`;
+
+type OpenSupportTicketFormProps = {
+  destinations: SupportTicketDestination[];
+  headingId: string;
+  onCancel: () => void;
+  onCreated: (ticketId: string) => void;
+};
+
+export const OpenSupportTicketForm = ({
+  destinations,
+  headingId,
+  onCancel,
+  onCreated,
+}: OpenSupportTicketFormProps) => {
+  const { t } = useLingui();
+  const [sectorId, setSectorId] = useState('');
+  const [subject, setSubject] = useState('');
+  const [description, setDescription] = useState('');
+  const [answers, setAnswers] = useState<
+    Record<string, SupportTicketFormAnswer>
+  >({});
+  const [filesById, setFilesById] = useState<Record<string, File>>({});
+  const [message, setMessage] = useState('');
+  const [isOpening, setIsOpening] = useState(false);
+  const [openTicket] = useMutation(OPEN_SUPPORT_TICKET, {
+    context: { skipRetry: true },
+  });
+  const { data, loading, error, refetch } = useQuery(
+    SUPPORT_TICKET_FORM,
+    sectorId
+      ? { variables: { sectorId, forEditing: false }, fetchPolicy: 'no-cache' }
+      : skipToken,
+  );
+  const form =
+    data?.supportTicketForm.sectorId === sectorId
+      ? data.supportTicketForm
+      : undefined;
+
+  const changeAnswer = (
+    id: string,
+    value: SupportTicketFormAnswer | undefined,
+  ) => {
+    setAnswers((previous) => {
+      const next = { ...previous };
+      if (value === undefined) {
+        delete next[id];
+      } else {
+        next[id] = value;
+      }
+      return next;
+    });
+  };
+
+  const submit = async () => {
+    if (!form || !subject.trim() || !description.trim() || isOpening) {
+      return;
+    }
+
+    const validation = validateSupportTicketFormSubmission(form, {
+      version: form.version,
+      answers,
+    });
+    if (!validation.ok) {
+      const firstIssue =
+        validation.code === 'INVALID_ANSWERS'
+          ? validation.issues[0]
+          : undefined;
+      const field = form.fields.find(({ id }) => id === firstIssue?.fieldId);
+      setMessage(
+        field
+          ? t`Revise o campo “${field.label}”.`
+          : t`Revise as respostas do formulário.`,
+      );
+      return;
+    }
+
+    const uploads = validation.snapshot.answers.flatMap((answer) =>
+      answer.type === 'ATTACHMENTS' && Array.isArray(answer.value)
+        ? answer.value.flatMap((id) =>
+            filesById[id] ? [{ id, file: filesById[id] }] : [],
+          )
+        : [],
+    );
+
+    if (
+      uploads.length > SUPPORT_TICKET_ATTACHMENT_MAX_COUNT ||
+      uploads.some(({ file }) => file.size === 0) ||
+      uploads.reduce((total, { file }) => total + file.size, 0) >
+        SUPPORT_TICKET_ATTACHMENT_MAX_BYTES
+    ) {
+      setMessage(t`Escolha até 10 arquivos não vazios, com 10 MB no total.`);
+      return;
+    }
+
+    setIsOpening(true);
+    setMessage('');
+    try {
+      const result = await openTicket({
+        variables: {
+          sectorId,
+          subject,
+          description,
+          formVersion: form.version,
+          answers,
+          uploads,
+        },
+      });
+      const ticket = result.data?.openSupportTicket.ticket;
+      if (ticket) {
+        onCreated(ticket.id);
+      }
+    } catch (openingError) {
+      if (
+        CombinedGraphQLErrors.is(openingError) &&
+        openingError.errors.some(
+          ({ extensions }) =>
+            extensions?.reason === 'SUPPORT_TICKET_FORM_CHANGED',
+        )
+      ) {
+        try {
+          const current = (await refetch()).data?.supportTicketForm;
+          if (current) {
+            setAnswers(rebaseSupportTicketFormDraft(form, current, answers));
+            setMessage(
+              t`O formulário mudou. Revise os campos atualizados antes de enviar novamente.`,
+            );
+            return;
+          }
+        } catch {
+          setMessage(
+            t`Não foi possível carregar o formulário atualizado. Tente novamente.`,
+          );
+          return;
+        }
+      }
+      setMessage(
+        t`Não foi possível abrir o chamado. Revise os dados e tente novamente.`,
+      );
+    } finally {
+      setIsOpening(false);
+    }
+  };
+
+  return (
+    <StyledOpenTicketForm
+      aria-labelledby={headingId}
+      aria-busy={isOpening}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <StyledSupportTicketField>
+        {t`Setor de destino`}
+        <select
+          required
+          value={sectorId}
+          disabled={isOpening}
+          onChange={(event) => {
+            setSectorId(event.target.value);
+            setAnswers({});
+            setFilesById({});
+            setMessage('');
+          }}
+        >
+          <option value="">{t`Selecione um setor`}</option>
+          {destinations.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </StyledSupportTicketField>
+      <StyledSupportTicketField>
+        {t`Assunto`}
+        <input
+          required
+          maxLength={160}
+          value={subject}
+          disabled={isOpening}
+          onChange={(event) => setSubject(event.target.value)}
+        />
+      </StyledSupportTicketField>
+      <StyledSupportTicketField>
+        {t`Descrição`}
+        <textarea
+          required
+          rows={4}
+          maxLength={20000}
+          value={description}
+          disabled={isOpening}
+          onChange={(event) => setDescription(event.target.value)}
+        />
+      </StyledSupportTicketField>
+      {loading && <p role="status">{t`Carregando formulário…`}</p>}
+      {error && (
+        <StyledSupportTicketError role="alert">
+          {t`Não foi possível carregar o formulário.`}{' '}
+          <button
+            type="button"
+            onClick={() => {
+              void refetch().catch(() => undefined);
+            }}
+          >{t`Tentar novamente`}</button>
+        </StyledSupportTicketError>
+      )}
+      <StyledCustomFields disabled={isOpening}>
+        {form?.fields.map((field) => {
+          const value = answers[field.id];
+          return (
+            <SupportTicketCustomField
+              key={field.id}
+              field={field}
+              value={value}
+              uploadNames={
+                Array.isArray(value)
+                  ? value.flatMap((id) => filesById[id]?.name ?? [])
+                  : []
+              }
+              onChange={(next) => changeAnswer(field.id, next)}
+              onFilesChange={(selectedFiles) => {
+                const entries = selectedFiles.map(
+                  (file) => [crypto.randomUUID(), file] as const,
+                );
+                setFilesById((current) => {
+                  const next = { ...current };
+                  if (Array.isArray(value)) {
+                    for (const id of value) {
+                      delete next[id];
+                    }
+                  }
+                  return {
+                    ...next,
+                    ...Object.fromEntries(entries),
+                  };
+                });
+                changeAnswer(
+                  field.id,
+                  entries.map(([id]) => id),
+                );
+              }}
+            />
+          );
+        })}
+      </StyledCustomFields>
+      {message && (
+        <StyledSupportTicketError role="alert">
+          {message}
+        </StyledSupportTicketError>
+      )}
+      <StyledFormActions>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isOpening}
+          onClick={onCancel}
+        >{t`Cancelar`}</Button>
+        <Button
+          type="submit"
+          variant="solid"
+          color="accent"
+          disabled={!form || loading || isOpening}
+        >
+          {isOpening ? t`Abrindo…` : t`Abrir chamado`}
+        </Button>
+      </StyledFormActions>
+    </StyledOpenTicketForm>
+  );
+};

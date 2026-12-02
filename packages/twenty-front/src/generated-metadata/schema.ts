@@ -7,12 +7,19 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+  /** The `BigInt` scalar type represents non-fractional signed whole numeric values. */
   BigInt: { input: any; output: any; }
+  /** Cursor for paging through collections */
   ConnectionCursor: { input: any; output: any; }
+  /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
   DateTime: { input: string; output: string; }
+  /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
   JSON: { input: any; output: any; }
+  /** The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
   JSONObject: { input: any; output: any; }
+  /** A UUID scalar type */
   UUID: { input: string; output: string; }
+  /** The `Upload` scalar type represents a file upload. */
   Upload: { input: any; output: any; }
 };
 
@@ -2853,6 +2860,7 @@ export enum FileFolder {
   PublicAsset = 'PublicAsset',
   RecordExport = 'RecordExport',
   Source = 'Source',
+  SupportTicketAttachment = 'SupportTicketAttachment',
   Workflow = 'Workflow',
   WorkspaceDataExport = 'WorkspaceDataExport'
 }
@@ -3957,6 +3965,7 @@ export type Mutation = {
   runApplicationHealthCheck?: Maybe<ApplicationHealthCheckResult>;
   runMyApplicationHealthCheck?: Maybe<ApplicationHealthCheckResult>;
   saveImapSmtpCaldavAccount: ImapSmtpCaldavConnectionSuccess;
+  saveSupportTicketForm: SupportTicketFormDefinition;
   sendAppChannelMessage: SendAppChannelMessageOutput;
   sendChatMessage: SendChatMessageResult;
   sendEmail: SendEmailOutput;
@@ -4929,9 +4938,12 @@ export type MutationOpenDirectMessageArgs = {
 
 
 export type MutationOpenSupportTicketArgs = {
+  answers?: InputMaybe<Scalars['JSONObject']['input']>;
   description: Scalars['String']['input'];
+  formVersion?: InputMaybe<Scalars['Int']['input']>;
   sectorId: Scalars['UUID']['input'];
   subject: Scalars['String']['input'];
+  uploads?: InputMaybe<Array<SupportTicketAttachmentInput>>;
 };
 
 
@@ -5080,6 +5092,13 @@ export type MutationSaveImapSmtpCaldavAccountArgs = {
   connectionParameters: EmailAccountConnectionParameters;
   handle: Scalars['String']['input'];
   id?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+export type MutationSaveSupportTicketFormArgs = {
+  fields: Scalars['JSON']['input'];
+  sectorId: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
 };
 
 
@@ -6464,8 +6483,10 @@ export type Query = {
   supportSectorMemberships: Array<SupportSectorMembership>;
   supportSectors?: Maybe<Array<SupportSector>>;
   supportTicket: SupportTicketDetail;
+  supportTicketAccess: SupportTicketAccess;
   supportTicketAssigneeCandidates: Array<SupportTicketAssigneeCandidate>;
   supportTicketDestinations: Array<SupportSector>;
+  supportTicketForm: SupportTicketFormDefinition;
   supportTicketQueue: Array<SupportTicket>;
   timelineActivityTypes: Array<TimelineActivityType>;
   twoFactorAuthenticationBackupCodeStatus: TwoFactorAuthenticationBackupCodeStatus;
@@ -6963,6 +6984,9 @@ export type QueryMyMessageFoldersArgs = {
 export type QueryMySupportTicketsArgs = {
   limit?: Scalars['Int']['input'];
   offset?: Scalars['Int']['input'];
+  sectorId?: InputMaybe<Scalars['UUID']['input']>;
+  sort?: InputMaybe<SupportTicketSort>;
+  status?: InputMaybe<SupportTicketStatus>;
 };
 
 
@@ -7032,11 +7056,18 @@ export type QuerySupportTicketAssigneeCandidatesArgs = {
 };
 
 
+export type QuerySupportTicketFormArgs = {
+  forEditing?: Scalars['Boolean']['input'];
+  sectorId: Scalars['UUID']['input'];
+};
+
+
 export type QuerySupportTicketQueueArgs = {
   assignedToMe?: Scalars['Boolean']['input'];
   limit?: Scalars['Int']['input'];
   offset?: Scalars['Int']['input'];
   sectorId?: InputMaybe<Scalars['UUID']['input']>;
+  sort?: InputMaybe<SupportTicketSort>;
   status?: InputMaybe<SupportTicketStatus>;
 };
 
@@ -7800,8 +7831,16 @@ export type SupportTicket = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
+export type SupportTicketAccess = {
+  __typename?: 'SupportTicketAccess';
+  isAdmin: Scalars['Boolean']['output'];
+  sectorId?: Maybe<Scalars['UUID']['output']>;
+  userId: Scalars['UUID']['output'];
+};
+
 export type SupportTicketAssigneeCandidate = {
   __typename?: 'SupportTicketAssigneeCandidate';
+  displayName: Scalars['String']['output'];
   userId: Scalars['UUID']['output'];
   userWorkspaceId: Scalars['UUID']['output'];
 };
@@ -7812,10 +7851,16 @@ export type SupportTicketAssignmentResult = {
   detail: SupportTicketDetail;
 };
 
+export type SupportTicketAttachmentInput = {
+  file: Scalars['Upload']['input'];
+  id: Scalars['UUID']['input'];
+};
+
 export type SupportTicketDetail = {
   __typename?: 'SupportTicketDetail';
   assigneeUserWorkspaceIds: Array<Scalars['UUID']['output']>;
   events: Array<SupportTicketEvent>;
+  formSnapshot?: Maybe<Scalars['JSONObject']['output']>;
   ticket: SupportTicket;
 };
 
@@ -7841,6 +7886,20 @@ export enum SupportTicketEventKind {
   STATUS_CHANGED = 'STATUS_CHANGED',
   TEAM_REPLIED = 'TEAM_REPLIED',
   UNASSIGNED = 'UNASSIGNED'
+}
+
+export type SupportTicketFormDefinition = {
+  __typename?: 'SupportTicketFormDefinition';
+  fields: Scalars['JSON']['output'];
+  sectorId: Scalars['UUID']['output'];
+  version: Scalars['Int']['output'];
+};
+
+export enum SupportTicketSort {
+  SUBJECT_ASC = 'SUBJECT_ASC',
+  SUBJECT_DESC = 'SUBJECT_DESC',
+  UPDATED_ASC = 'UPDATED_ASC',
+  UPDATED_DESC = 'UPDATED_DESC'
 }
 
 export enum SupportTicketStatus {

@@ -7,6 +7,7 @@ export enum FileFolder {
   PublicAsset = 'public-asset',
   Source = 'source',
   FilesField = 'files-field',
+  SupportTicketAttachment = 'support-ticket-attachment',
   Dependencies = 'dependencies',
   Workflow = 'workflow',
   EmailAttachment = 'email-attachment',

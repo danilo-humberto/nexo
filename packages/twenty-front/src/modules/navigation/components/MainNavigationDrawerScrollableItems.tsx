@@ -3,6 +3,8 @@ import { useActiveNavigationMenuTab } from '@/navigation-menu-item/display/hooks
 import { NavigationDrawerOpenedSection } from '@/navigation-menu-item/display/sections/components/NavigationDrawerOpenedSection';
 import { NavigationDrawerWorkspaceSectionSkeletonLoader } from '@/object-metadata/components/NavigationDrawerWorkspaceSectionSkeletonLoader';
 
+import { SupportTicketNavigation } from '@/support-ticket/components/SupportTicketNavigation';
+
 import { styled } from '@linaria/react';
 import { lazy, Suspense } from 'react';
 import { isDefined } from 'twenty-shared/utils';
@@ -55,6 +57,7 @@ export const MainNavigationDrawerScrollableItems = () => {
       <StyledScrollableItemsContainer>
         <NavigationDrawerOpenedSection />
         <GettingStartedOpenedSection />
+        <SupportTicketNavigation />
         <Suspense fallback={<NavigationDrawerWorkspaceSectionSkeletonLoader />}>
           <NavigationMenuTabContent
             key={activeNavigationMenuTab.id}
@@ -69,6 +72,7 @@ export const MainNavigationDrawerScrollableItems = () => {
     <StyledScrollableItemsContainer>
       <NavigationDrawerOpenedSection />
       <GettingStartedOpenedSection />
+      <SupportTicketNavigation />
       <Suspense fallback={<NavigationDrawerWorkspaceSectionSkeletonLoader />}>
         <FavoritesSectionDispatcher />
         <WorkspaceSectionDispatcher />

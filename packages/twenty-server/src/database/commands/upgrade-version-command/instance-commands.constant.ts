@@ -340,6 +340,7 @@ import { AddWorkspaceMemberRelationFilterToRowLevelPermissionPredicateFastInstan
 import { AddSourceFieldToFieldPermissionFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1795523227174-add-source-field-to-field-permission';
 import { AddInboxViewTypeFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1795526052553-add-inbox-view-type';
 import { CreateSupportSectorFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796036400000-create-support-sector';
+import { AddSupportTicketFormFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796142681000-add-support-ticket-form';
 import { CreateSupportTicketFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796126400000-create-support-ticket';
 
 export const INSTANCE_COMMANDS = [
@@ -684,4 +685,5 @@ export const INSTANCE_COMMANDS = [
   AddInboxViewTypeFastInstanceCommand,
   CreateSupportSectorFastInstanceCommand,
   CreateSupportTicketFastInstanceCommand,
+  AddSupportTicketFormFastInstanceCommand,
 ];

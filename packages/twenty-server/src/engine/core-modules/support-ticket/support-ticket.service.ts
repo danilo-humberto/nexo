@@ -6,17 +6,28 @@ import {
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 
+import {
+  type SupportTicketForm,
+  supportTicketFormFieldsSchema,
+  validateSupportTicketFormSubmission,
+} from 'twenty-shared/support-ticket-form';
 import { DataSource, type EntityManager, IsNull } from 'typeorm';
 
 import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
 import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
 import { lockSupportCenterWorkspace } from 'src/engine/core-modules/support-ticket/lock-support-center-workspace.util';
 import { recordSupportTicketEvent } from 'src/engine/core-modules/support-ticket/record-support-ticket-event.util';
+import {
+  SupportTicketAttachmentService,
+  type SupportTicketUpload,
+} from 'src/engine/core-modules/support-ticket/support-ticket-attachment.service';
+import { supportTicketFormChangeError } from 'src/engine/core-modules/support-ticket/support-ticket-form-change.error';
 import { SupportTicketAssignmentEntity } from 'src/engine/core-modules/support-ticket/support-ticket-assignment.entity';
 import { SupportTicketEventEntity } from 'src/engine/core-modules/support-ticket/support-ticket-event.entity';
 import { SupportTicketEntity } from 'src/engine/core-modules/support-ticket/support-ticket.entity';
 import {
   SupportTicketEventKind,
+  SupportTicketSort,
   SupportTicketStatus,
   type SupportTicketTransition,
 } from 'src/engine/core-modules/support-ticket/support-ticket.enums';
@@ -31,7 +42,23 @@ export type SupportTicketSession = {
   userWorkspaceId: string;
 };
 type SupportTicketActor = { member: UserWorkspaceEntity; isAdmin: boolean };
-type TicketPage = { offset: number; limit: number };
+type TicketPage = {
+  offset: number;
+  limit: number;
+  sort?: SupportTicketSort;
+};
+
+type TicketListOptions = TicketPage & {
+  sectorId?: string;
+  status?: SupportTicketStatus;
+};
+
+const TICKET_SORT_COLUMNS = {
+  [SupportTicketSort.UPDATED_DESC]: ['updatedAt', 'DESC'],
+  [SupportTicketSort.UPDATED_ASC]: ['updatedAt', 'ASC'],
+  [SupportTicketSort.SUBJECT_ASC]: ['subject', 'ASC'],
+  [SupportTicketSort.SUBJECT_DESC]: ['subject', 'DESC'],
+} as const;
 
 const requiredText = (value: string, limit: number) => {
   const text = value.trim();
@@ -50,7 +77,103 @@ export class SupportTicketService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly supportSectorService: SupportSectorService,
+    private readonly supportTicketAttachmentService: SupportTicketAttachmentService,
   ) {}
+
+  access(session: SupportTicketSession) {
+    return this.withActor(
+      session,
+      false,
+      async (_manager, { member, isAdmin }) => ({
+        isAdmin,
+        sectorId: member.supportSectorId,
+        userId: member.userId,
+      }),
+    );
+  }
+
+  getForm(
+    session: SupportTicketSession,
+    sectorId: string,
+    forEditing: boolean,
+  ) {
+    return this.withActor(session, false, async (manager, actor) => {
+      if (forEditing) {
+        this.assertCanAttend(
+          actor.isAdmin ||
+            actor.member.supportSectorId === sectorId.toLowerCase(),
+        );
+      }
+
+      const sector = await this.loadActiveFormSector(
+        manager,
+        session.workspaceId,
+        sectorId,
+      );
+
+      return this.toForm(sector);
+    });
+  }
+
+  saveForm(
+    session: SupportTicketSession,
+    sectorId: string,
+    version: number,
+    fields: unknown,
+  ) {
+    return this.withActor(session, true, async (manager, actor) => {
+      this.assertCanAttend(
+        actor.isAdmin ||
+          actor.member.supportSectorId === sectorId.toLowerCase(),
+      );
+      const sector = await this.loadActiveFormSector(
+        manager,
+        session.workspaceId,
+        sectorId,
+      );
+
+      if (version !== sector.formVersion) {
+        throw supportTicketFormChangeError();
+      }
+
+      const validated = supportTicketFormFieldsSchema.safeParse(fields);
+
+      if (!validated.success) {
+        throw new BadRequestException(
+          'The support ticket form fields are invalid.',
+        );
+      }
+
+      sector.formVersion += 1;
+      sector.formFields = validated.data;
+      await manager.update(
+        SupportSectorEntity,
+        { id: sector.id, workspaceId: session.workspaceId },
+        { formVersion: sector.formVersion, formFields: sector.formFields },
+      );
+
+      return this.toForm(sector);
+    });
+  }
+
+  getAttachment(
+    session: SupportTicketSession,
+    ticketId: string,
+    fileId: string,
+  ) {
+    return this.withActor(session, false, async (manager, actor) => {
+      const { ticket } = await this.loadTicket(manager, actor, ticketId);
+      const attachment = ticket.formSnapshot?.answers
+        .flatMap((answer) => answer.attachments ?? [])
+        .find(({ id }) => id === fileId.toLowerCase());
+
+      if (!attachment) {
+        throw new NotFoundException('Support ticket attachment not found.');
+      }
+
+      return attachment;
+    });
+  }
 
   listDestinations(session: SupportTicketSession) {
     return this.withActor(session, false, (manager) =>
@@ -61,25 +184,27 @@ export class SupportTicketService {
     );
   }
 
-  listMine(session: SupportTicketSession, page: TicketPage) {
-    return this.withActor(session, false, (manager, { member }) =>
-      manager.find(SupportTicketEntity, {
+  listMine(session: SupportTicketSession, options: TicketListOptions) {
+    return this.withActor(session, false, (manager, { member }) => {
+      const { skip, take, field, direction } = this.pageOptions(options);
+
+      return manager.find(SupportTicketEntity, {
         where: {
           workspaceId: member.workspaceId,
           requesterUserId: member.userId,
+          ...(options.sectorId ? { sectorId: options.sectorId } : {}),
+          ...(options.status ? { status: options.status } : {}),
         },
-        ...this.pageOptions(page),
-      }),
-    );
+        skip,
+        take,
+        order: { [field]: direction, id: 'ASC' },
+      });
+    });
   }
 
   listQueue(
     session: SupportTicketSession,
-    options: TicketPage & {
-      sectorId?: string;
-      assignedToMe: boolean;
-      status?: SupportTicketStatus;
-    },
+    options: TicketListOptions & { assignedToMe: boolean },
   ) {
     return this.withActor(session, false, (manager, actor) => {
       const sectorId =
@@ -128,7 +253,7 @@ export class SupportTicketService {
       }
 
       return query
-        .orderBy('ticket.updatedAt', 'DESC')
+        .orderBy(`ticket.${page.field}`, page.direction)
         .addOrderBy('ticket.id', 'ASC')
         .skip(page.skip)
         .take(page.take)
@@ -161,31 +286,97 @@ export class SupportTicketService {
           supportSectorId: ticket.sectorId,
           deletedAt: IsNull(),
         },
-        select: { id: true, userId: true },
+        relations: { user: true },
+        select: {
+          id: true,
+          userId: true,
+          user: { id: true, firstName: true, lastName: true },
+        },
         order: { id: 'ASC' },
       });
 
-      return members.map(({ id, userId }) => ({ userWorkspaceId: id, userId }));
+      return members.map(({ id, userId, user }) => ({
+        userWorkspaceId: id,
+        userId,
+        displayName: [user?.firstName, user?.lastName]
+          .filter(Boolean)
+          .join(' '),
+      }));
     });
   }
 
-  open(
+  async open(
     session: SupportTicketSession,
-    input: { sectorId: string; subject: string; description: string },
+    input: {
+      sectorId: string;
+      subject: string;
+      description: string;
+      formVersion?: number | null;
+      answers?: unknown;
+      uploads?: SupportTicketUpload[] | null;
+    },
   ) {
-    return this.withActor(session, true, async (manager, { member }) => {
-      await this.supportSectorService.assertActiveSector(
-        member.workspaceId,
-        input.sectorId,
+    await this.supportSectorService.assertEnabled(session.workspaceId);
+    const subject = requiredText(input.subject, 160);
+    const description = requiredText(input.description, 20000);
+    const uploads = await this.supportTicketAttachmentService.readUploads(
+      input.uploads ?? [],
+    );
+
+    const validateForm = async (manager: EntityManager) => {
+      const sector = await this.loadActiveFormSector(
         manager,
+        session.workspaceId,
+        input.sectorId,
+      );
+      const result = validateSupportTicketFormSubmission(this.toForm(sector), {
+        version: input.formVersion ?? 0,
+        answers: input.answers ?? {},
+      });
+
+      if (!result.ok) {
+        if (result.code === 'FORM_CHANGED') {
+          throw supportTicketFormChangeError();
+        }
+
+        throw new BadRequestException(
+          'The support ticket form answers are invalid.',
+        );
+      }
+
+      return { sector, snapshot: result.snapshot };
+    };
+
+    // Storage may acquire its own database connections for quota enforcement.
+    const preflight = uploads.length
+      ? await this.withActor(session, false, validateForm)
+      : undefined;
+    const staged = preflight
+      ? await this.supportTicketAttachmentService.stage(
+          this.dataSource.manager,
+          session.workspaceId,
+          preflight.snapshot,
+          uploads,
+        )
+      : [];
+
+    return this.withActor(session, true, async (manager, { member }) => {
+      const { sector, snapshot } = await validateForm(manager);
+
+      await this.supportTicketAttachmentService.promote(
+        manager,
+        member.workspaceId,
+        snapshot,
+        staged,
       );
 
       const ticket = await manager.save(SupportTicketEntity, {
         workspaceId: member.workspaceId,
         requesterUserId: member.userId,
-        sectorId: input.sectorId,
-        subject: requiredText(input.subject, 160),
-        description: requiredText(input.description, 20000),
+        sectorId: sector.id,
+        subject,
+        description,
+        formSnapshot: snapshot,
       });
 
       await recordSupportTicketEvent(
@@ -378,6 +569,32 @@ export class SupportTicketService {
     });
   }
 
+  private async loadActiveFormSector(
+    manager: EntityManager,
+    workspaceId: string,
+    sectorId: string,
+  ) {
+    const sector = await manager.findOneBy(SupportSectorEntity, {
+      id: sectorId,
+      workspaceId,
+      isActive: true,
+    });
+
+    if (!sector) {
+      throw new BadRequestException('This sector is unavailable.');
+    }
+
+    return sector;
+  }
+
+  private toForm(sector: SupportSectorEntity): SupportTicketForm {
+    return {
+      sectorId: sector.id,
+      version: sector.formVersion,
+      fields: sector.formFields,
+    };
+  }
+
   private async withActor<TResult>(
     session: SupportTicketSession,
     write: boolean,
@@ -470,6 +687,7 @@ export class SupportTicketService {
 
     return {
       ticket: current,
+      formSnapshot: current.formSnapshot,
       assigneeUserWorkspaceIds: assignments.map(
         ({ userWorkspaceId }) => userWorkspaceId,
       ),
@@ -485,17 +703,21 @@ export class SupportTicketService {
     }
   }
 
-  private pageOptions({ offset, limit }: TicketPage) {
+  private pageOptions({ offset, limit, sort }: TicketPage) {
     if (offset < 0 || limit < 1 || limit > 100) {
       throw new BadRequestException(
         'Use a non-negative offset and a limit between 1 and 100.',
       );
     }
 
+    const [field, direction] =
+      TICKET_SORT_COLUMNS[sort ?? SupportTicketSort.UPDATED_DESC];
+
     return {
       skip: offset,
       take: limit,
-      order: { updatedAt: 'DESC', id: 'ASC' } as const,
+      field,
+      direction,
     };
   }
 }

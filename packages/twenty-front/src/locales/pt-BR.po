@@ -35309,3 +35309,455 @@ msgstr "Aumentar zoom"
 #: src/modules/settings/data-model/graph-overview/components/SettingsDataModelOverview.tsx
 msgid "Zoom out"
 msgstr "Diminuir zoom"
+
+#. js-lingui-id: 3ZCnzv
+msgid "{0} (obrigatório)"
+msgstr "{0} (obrigatório)"
+
+#. js-lingui-id: XhNG51
+msgid "Aberto"
+msgstr "Aberto"
+
+#. js-lingui-id: g333j8
+msgid "Abrindo…"
+msgstr "Abrindo…"
+
+#. js-lingui-id: tkEuxs
+msgid "Abrir chamado"
+msgstr "Abrir chamado"
+
+#. js-lingui-id: x+JThd
+msgid "Aceitar chamados externos"
+msgstr "Aceitar chamados externos"
+
+#. js-lingui-id: pQK8bk
+msgid "Adicionar campo"
+msgstr "Adicionar campo"
+
+#. js-lingui-id: J/KrU/
+msgid "Adicionar opção"
+msgstr "Adicionar opção"
+
+#. js-lingui-id: 98SiJI
+msgid "Aguardando solicitante"
+msgstr "Aguardando solicitante"
+
+#. js-lingui-id: 0CLgS8
+msgid "Aguardar solicitante"
+msgstr "Aguardar solicitante"
+
+#. js-lingui-id: UImlAe
+msgid "Anexos"
+msgstr "Anexos"
+
+#. js-lingui-id: scHVBb
+msgid "Anterior"
+msgstr "Anterior"
+
+#. js-lingui-id: hRKEHp
+msgid "Assunto"
+msgstr "Assunto"
+
+#. js-lingui-id: SLw/Aj
+msgid "Atendimento"
+msgstr "Atendimento"
+
+#. js-lingui-id: 3mFqCr
+msgid "Ativo"
+msgstr "Ativo"
+
+#. js-lingui-id: Ut7Zkf
+msgid "Atribuídos a mim"
+msgstr "Atribuídos a mim"
+
+#. js-lingui-id: 9R8+pP
+msgid "Cadastrar"
+msgstr "Cadastrar"
+
+#. js-lingui-id: lC/i5/
+msgid "Cadastrar setor"
+msgstr "Cadastrar setor"
+
+#. js-lingui-id: Uj9eSv
+msgid "Campo {0}"
+msgstr "Campo {0}"
+
+#. js-lingui-id: ytcDq7
+msgid "Cancelar"
+msgstr "Cancelar"
+
+#. js-lingui-id: YkmZpA
+msgid "Carregando central de chamados…"
+msgstr "Carregando central de chamados…"
+
+#. js-lingui-id: 25Lj1l
+msgid "Carregando chamado…"
+msgstr "Carregando chamado…"
+
+#. js-lingui-id: 8lzzaW
+msgid "Carregando chamados…"
+msgstr "Carregando chamados…"
+
+#. js-lingui-id: w4S/7t
+msgid "Carregando formulário…"
+msgstr "Carregando formulário…"
+
+#. js-lingui-id: 6ip8ER
+msgid "Carregando responsáveis…"
+msgstr "Carregando responsáveis…"
+
+#. js-lingui-id: ZNNGkU
+msgid "Chamado aberto"
+msgstr "Chamado aberto"
+
+#. js-lingui-id: 493Z7H
+msgid "Chamado encaminhado"
+msgstr "Chamado encaminhado"
+
+#. js-lingui-id: rijgRF
+msgid "Chamado inválido."
+msgstr "Chamado inválido."
+
+#. js-lingui-id: mnG49H
+msgid "Chamados"
+msgstr "Chamados"
+
+#. js-lingui-id: MBKHT0
+msgid "Chamados do setor"
+msgstr "Chamados do setor"
+
+#. js-lingui-id: 65wD8Y
+msgid "Chamados em aberto e resolvidos"
+msgstr "Chamados em aberto e resolvidos"
+
+#. js-lingui-id: S4SYgA
+msgid "Descartar rascunho e carregar versão atual"
+msgstr "Descartar rascunho e carregar versão atual"
+
+#. js-lingui-id: UZSJsc
+msgid "Descrição"
+msgstr "Descrição"
+
+#. js-lingui-id: utvFRI
+msgid "Em atendimento"
+msgstr "Em atendimento"
+
+#. js-lingui-id: l5hu6G
+msgid "Encaminhar ao setor"
+msgstr "Encaminhar ao setor"
+
+#. js-lingui-id: KhhG4z
+msgid "Encaminhar chamado"
+msgstr "Encaminhar chamado"
+
+#. js-lingui-id: OsKn0i
+msgid "Enviar resposta"
+msgstr "Enviar resposta"
+
+#. js-lingui-id: /pUOtj
+msgid "Escolha até 10 arquivos não vazios, com 10 MB no total."
+msgstr "Escolha até 10 arquivos não vazios, com 10 MB no total."
+
+#. js-lingui-id: StEykE
+msgid "Este setor ainda não tem campos personalizados."
+msgstr "Este setor ainda não tem campos personalizados."
+
+#. js-lingui-id: 7yhRjz
+msgid "Fechado"
+msgstr "Fechado"
+
+#. js-lingui-id: KYFYl+
+msgid "Fechar chamado"
+msgstr "Fechar chamado"
+
+#. js-lingui-id: 4BPvVE
+msgid "Fila de chamados"
+msgstr "Fila de chamados"
+
+#. js-lingui-id: f1rqlG
+msgid "Formulário salvo."
+msgstr "Formulário salvo."
+
+#. js-lingui-id: tJ565m
+msgid "Formulários"
+msgstr "Formulários"
+
+#. js-lingui-id: oYefrW
+msgid "Histórico"
+msgstr "Histórico"
+
+#. js-lingui-id: 93SU2q
+msgid "Inativo"
+msgstr "Inativo"
+
+#. js-lingui-id: wvGW1l
+msgid "Iniciar atendimento"
+msgstr "Iniciar atendimento"
+
+#. js-lingui-id: A02saa
+msgid "Marcar como resolvido"
+msgstr "Marcar como resolvido"
+
+#. js-lingui-id: 2h7QNm
+msgid "Membro do setor"
+msgstr "Membro do setor"
+
+#. js-lingui-id: b/WN/K
+msgid "Meus Chamados"
+msgstr "Meus Chamados"
+
+#. js-lingui-id: OEvNYd
+msgid "Não foi possível abrir o chamado. Revise os dados e tente novamente."
+msgstr "Não foi possível abrir o chamado. Revise os dados e tente novamente."
+
+#. js-lingui-id: bfM7Kf
+msgid "Não foi possível acessar este chamado."
+msgstr "Não foi possível acessar este chamado."
+
+#. js-lingui-id: b6LJvZ
+msgid "Não foi possível acessar o formulário deste setor."
+msgstr "Não foi possível acessar o formulário deste setor."
+
+#. js-lingui-id: 3Kox+e
+msgid "Não foi possível baixar o anexo."
+msgstr "Não foi possível baixar o anexo."
+
+#. js-lingui-id: JZgUbP
+msgid "Não foi possível cadastrar o setor."
+msgstr "Não foi possível cadastrar o setor."
+
+#. js-lingui-id: cydIoz
+msgid "Não foi possível carregar a central de chamados."
+msgstr "Não foi possível carregar a central de chamados."
+
+#. js-lingui-id: O+zxDP
+msgid "Não foi possível carregar o formulário atualizado. Tente novamente."
+msgstr "Não foi possível carregar o formulário atualizado. Tente novamente."
+
+#. js-lingui-id: dgJR7r
+msgid "Não foi possível carregar o formulário."
+msgstr "Não foi possível carregar o formulário."
+
+#. js-lingui-id: rWxDoz
+msgid "Não foi possível carregar os chamados."
+msgstr "Não foi possível carregar os chamados."
+
+#. js-lingui-id: 0VfplH
+msgid "Não foi possível carregar os responsáveis."
+msgstr "Não foi possível carregar os responsáveis."
+
+#. js-lingui-id: Mm0iAT
+msgid "Não foi possível concluir a ação. Confira o chamado e tente novamente."
+msgstr "Não foi possível concluir a ação. Confira o chamado e tente novamente."
+
+#. js-lingui-id: u5qW6T
+msgid "Não foi possível salvar o formulário. Tente novamente."
+msgstr "Não foi possível salvar o formulário. Tente novamente."
+
+#. js-lingui-id: cyeGIK
+msgid "Nenhum chamado para estes filtros."
+msgstr "Nenhum chamado para estes filtros."
+
+#. js-lingui-id: K+iXwT
+msgid "Nenhum membro vinculado ao setor."
+msgstr "Nenhum membro vinculado ao setor."
+
+#. js-lingui-id: vXCETr
+msgid "Nenhum setor ativo recebe chamados neste espaço."
+msgstr "Nenhum setor ativo recebe chamados neste espaço."
+
+#. js-lingui-id: p0oFcM
+msgid "Nenhum setor cadastrado."
+msgstr "Nenhum setor cadastrado."
+
+#. js-lingui-id: vPelqg
+msgid "Nenhum setor disponível para edição."
+msgstr "Nenhum setor disponível para edição."
+
+#. js-lingui-id: diiOec
+msgid "Nome do campo"
+msgstr "Nome do campo"
+
+#. js-lingui-id: 0Ue/ov
+msgid "Nome do setor"
+msgstr "Nome do setor"
+
+#. js-lingui-id: 5J5LP4
+msgid "Número"
+msgstr "Número"
+
+#. js-lingui-id: fUgKtX
+msgid "O chamado foi atualizado. Confira os responsáveis e tente novamente."
+msgstr "O chamado foi atualizado. Confira os responsáveis e tente novamente."
+
+#. js-lingui-id: 1wtFmW
+msgid "O formulário mudou. Revise os campos atualizados antes de enviar novamente."
+msgstr "O formulário mudou. Revise os campos atualizados antes de enviar novamente."
+
+#. js-lingui-id: tTmtp8
+msgid "Opção {0}"
+msgstr "Opção {0}"
+
+#. js-lingui-id: fpN5ci
+msgid "Outra pessoa salvou este formulário. Carregue a versão atual para editar novamente."
+msgstr "Outra pessoa salvou este formulário. Carregue a versão atual para editar novamente."
+
+#. js-lingui-id: cBBNuB
+msgid "Preencha o nome de cada campo e das opções de seleção."
+msgstr "Preencha o nome de cada campo e das opções de seleção."
+
+#. js-lingui-id: xrK5tT
+msgid "Próxima"
+msgstr "Próxima"
+
+#. js-lingui-id: 8zw8uH
+msgid "Reabrir chamado"
+msgstr "Reabrir chamado"
+
+#. js-lingui-id: kV4jSV
+msgid "Recebe apenas chamados internos"
+msgstr "Recebe apenas chamados internos"
+
+#. js-lingui-id: 1UHS0c
+msgid "Recebe chamados externos"
+msgstr "Recebe chamados externos"
+
+#. js-lingui-id: XT+bZ/
+msgid "Remover anexos"
+msgstr "Remover anexos"
+
+#. js-lingui-id: 5lpcyX
+msgid "Remover campo"
+msgstr "Remover campo"
+
+#. js-lingui-id: H6bWtB
+msgid "Remover opção"
+msgstr "Remover opção"
+
+#. js-lingui-id: GsRj2S
+msgid "Resolvido"
+msgstr "Resolvido"
+
+#. js-lingui-id: w/RHtm
+msgid "Responsáveis"
+msgstr "Responsáveis"
+
+#. js-lingui-id: kSBAg3
+msgid "Responsável adicionado"
+msgstr "Responsável adicionado"
+
+#. js-lingui-id: U9FaBs
+msgid "Responsável removido"
+msgstr "Responsável removido"
+
+#. js-lingui-id: FmKvvk
+msgid "Resposta"
+msgstr "Resposta"
+
+#. js-lingui-id: QwhlIq
+msgid "Resposta da equipe"
+msgstr "Resposta da equipe"
+
+#. js-lingui-id: W9WbDw
+msgid "Resposta do solicitante"
+msgstr "Resposta do solicitante"
+
+#. js-lingui-id: EtPJfL
+msgid "Respostas obrigatórias"
+msgstr "Respostas obrigatórias"
+
+#. js-lingui-id: kL8eRP
+msgid "Revise as respostas do formulário."
+msgstr "Revise as respostas do formulário."
+
+#. js-lingui-id: c1NNCr
+msgid "Revise o campo “{0}”."
+msgstr "Revise o campo “{0}”."
+
+#. js-lingui-id: i28m9t
+msgid "Salvando…"
+msgstr "Salvando…"
+
+#. js-lingui-id: SkydNP
+msgid "Salvar formulário"
+msgstr "Salvar formulário"
+
+#. js-lingui-id: oRDBfZ
+msgid "Seleção múltipla"
+msgstr "Seleção múltipla"
+
+#. js-lingui-id: PVoXA3
+msgid "Seleção única"
+msgstr "Seleção única"
+
+#. js-lingui-id: 9ka9Dl
+msgid "Selecione um setor"
+msgstr "Selecione um setor"
+
+#. js-lingui-id: T+5nMq
+msgid "Selecione uma opção"
+msgstr "Selecione uma opção"
+
+#. js-lingui-id: Q7BlT2
+msgid "Setor"
+msgstr "Setor"
+
+#. js-lingui-id: w8ExHJ
+msgid "Setor cadastrado"
+msgstr "Setor cadastrado"
+
+#. js-lingui-id: sqkU4x
+msgid "Setor de destino"
+msgstr "Setor de destino"
+
+#. js-lingui-id: skNa4l
+msgid "Setor do formulário"
+msgstr "Setor do formulário"
+
+#. js-lingui-id: 2QajOI
+msgid "Setor inativo"
+msgstr "Setor inativo"
+
+#. js-lingui-id: gNqYqF
+msgid "Setores"
+msgstr "Setores"
+
+#. js-lingui-id: uEw2pH
+msgid "Setores cadastrados"
+msgstr "Setores cadastrados"
+
+#. js-lingui-id: 23M3u/
+msgid "Tentar novamente"
+msgstr "Tentar novamente"
+
+#. js-lingui-id: ZNZM8w
+msgid "Texto curto"
+msgstr "Texto curto"
+
+#. js-lingui-id: Ajk7lq
+msgid "Texto longo"
+msgstr "Texto longo"
+
+#. js-lingui-id: mCq55v
+msgid "Tipo de campo"
+msgstr "Tipo de campo"
+
+#. js-lingui-id: vYpkmx
+msgid "Todos os setores"
+msgstr "Todos os setores"
+
+#. js-lingui-id: z6Xztx
+msgid "Você ainda não tem chamados nesta página."
+msgstr "Você ainda não tem chamados nesta página."
+
+#. js-lingui-id: RIrSB2
+msgid "Você não pode editar o formulário deste setor."
+msgstr "Você não pode editar o formulário deste setor."
+
+#. js-lingui-id: /jzejv
+msgid "Você não tem acesso a esta área da central de chamados."
+msgstr "Você não tem acesso a esta área da central de chamados."
+
+#. js-lingui-id: 2ffJqm
+msgid "Voltar aos chamados"
+msgstr "Voltar aos chamados"
