@@ -8,6 +8,7 @@ import {
   useDroppable,
 } from '@dnd-kit/react';
 import { useLingui } from '@lingui/react/macro';
+import { useSupportTicketMetadata } from '@/support-ticket/hooks/useSupportTicketMetadata';
 import { styled } from '@linaria/react';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -231,6 +232,7 @@ const SupportTicketBoardCard = ({
 }: SupportTicketBoardCardProps) => {
   const { t } = useLingui();
   const dropdownId = useId();
+  const getMetadata = useSupportTicketMetadata();
   const moves = getSupportTicketMoves(ticket, access);
   const moveLabel = t`Move to`;
   const { ref, handleRef, isDragging } = useDraggable({
@@ -250,6 +252,11 @@ const SupportTicketBoardCard = ({
         >
           <span>{ticket.subject}</span>
           {sectorName && <StyledSector>{sectorName}</StyledSector>}
+          {getMetadata(ticket).map(({ label, value }) => (
+            <StyledSector key={label}>
+              {label}: {value}
+            </StyledSector>
+          ))}
         </StyledCardLink>
         {moves.length > 0 && (
           <DropdownRoot dropdownId={dropdownId} type="menu">

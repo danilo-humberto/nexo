@@ -2,6 +2,7 @@ import { UndecoratedLink } from '@/ui/navigation/link/components/UndecoratedLink
 import { getWorkspaceAvatarColorSeed } from '@/workspace/utils/getWorkspaceAvatarColorSeed';
 import { styled } from '@linaria/react';
 import { isNonEmptyString } from '@sniptt/guards';
+import { doNotTranslate } from 'twenty-shared/i18n';
 import { AppPath } from 'twenty-shared/types';
 import { getImageAbsoluteURI, isDefined } from 'twenty-shared/utils';
 import { Avatar } from 'twenty-ui/primitives/data-display';
@@ -96,7 +97,10 @@ export const Logo = ({
     >
       {isUsingDefaultLogo ? (
         <UndecoratedLink to={to} onClick={() => redirectToDefaultDomain()}>
-          <StyledProductLogo src="/images/branding/nexo-logo.png" alt="Nexo" />
+          <StyledProductLogo
+            src="/images/branding/nexo-logo.png"
+            alt={doNotTranslate('Nexo')}
+          />
         </UndecoratedLink>
       ) : (
         <StyledPrimaryLogo

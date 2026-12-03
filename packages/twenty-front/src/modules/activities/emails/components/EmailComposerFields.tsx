@@ -158,15 +158,16 @@ export const EmailComposerFields = ({
       {(composerState.files.length > 0 || isDefined(onAttachFiles)) && (
         <StyledAttachments>
           {isDefined(onAttachFiles) && (
-            <LightButton
-              className={ATTACH_ACTION_CLASS_NAME}
-              emphasis="subtle"
-              size="sm"
-              startIcon={<IconPaperclip />}
-              onClick={onAttachFiles}
-            >
-              {t`Attach files`}
-            </LightButton>
+            <div className={ATTACH_ACTION_CLASS_NAME}>
+              <LightButton
+                emphasis="subtle"
+                size="sm"
+                startIcon={<IconPaperclip />}
+                onClick={onAttachFiles}
+              >
+                {t`Attach files`}
+              </LightButton>
+            </div>
           )}
           {composerState.files.length > 0 && (
             <EmailAttachmentsField

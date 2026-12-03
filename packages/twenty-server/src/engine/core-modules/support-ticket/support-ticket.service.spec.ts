@@ -28,6 +28,13 @@ const ATTACHMENT_FIELD_ID = '10000000-0000-4000-8000-000000000008';
 
 const session = { workspaceId: WORKSPACE_ID, userWorkspaceId: MEMBER_ID };
 
+jest.mock(
+  'src/engine/core-modules/support-ticket/support-ticket-attachment.service',
+  () => ({
+    SupportTicketAttachmentService: class {},
+  }),
+);
+
 const setup = ({
   memberSectorId,
   isAdmin = false,
@@ -53,6 +60,9 @@ const setup = ({
     workspaceId: WORKSPACE_ID,
     sectorId: SECTOR_ID,
     requesterUserId: USER_ID,
+    dueDate: null as string | null,
+    revision: 1,
+    status: SupportTicketStatus.OPEN,
     formSnapshot: {
       sectorId: SECTOR_ID,
       version: 1,
@@ -70,7 +80,7 @@ const setup = ({
     getMany: jest.fn().mockResolvedValue([]),
   };
   const manager = {
-    query: jest.fn(),
+    query: jest.fn().mockResolvedValue([]),
     findOneBy: jest.fn((entity) => {
       if (entity === UserWorkspaceEntity) {
         return Promise.resolve(member);
@@ -83,7 +93,12 @@ const setup = ({
       }
       return Promise.resolve(null);
     }),
-    update: jest.fn(),
+    update: jest.fn().mockImplementation((entity, _where, values) => {
+      if (entity === SupportTicketEntity) {
+        Object.assign(ticket, values);
+      }
+      return Promise.resolve({ affected: 1 });
+    }),
     save: jest.fn().mockImplementation((_entity: unknown, values: object) =>
       Promise.resolve({
         ...values,
@@ -338,6 +353,105 @@ describe('support ticket form persistence', () => {
     expect(attachmentService.stage).toHaveBeenCalledTimes(1);
     expect(attachmentService.promote).not.toHaveBeenCalled();
     expect(manager.save).not.toHaveBeenCalled();
+  });
+
+  it('saves and clears a due date for the sector team', async () => {
+    const { service, ticket, manager } = setup({ memberSectorId: SECTOR_ID });
+    const result = await service.setDueDate(session, {
+      ticketId: TICKET_ID,
+      dueDate: '2026-12-20',
+      expectedRevision: 1,
+    });
+    expect(result.applied).toBe(true);
+    expect(ticket.dueDate).toBe('2026-12-20');
+    expect(ticket.revision).toBe(2);
+    expect(manager.insert).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ kind: 'DUE_DATE_CHANGED', body: '2026-12-20' }),
+    );
+    await service.setDueDate(session, {
+      ticketId: TICKET_ID,
+      dueDate: null,
+      expectedRevision: 2,
+    });
+    expect(ticket.dueDate).toBeNull();
+  });
+
+  it('loads requester and assignee names within the workspace and page', async () => {
+    const { service, manager, ticket } = setup({ memberSectorId: SECTOR_ID });
+    manager.find.mockResolvedValueOnce([ticket]);
+    manager.query.mockResolvedValueOnce([
+      {
+        id: TICKET_ID,
+        requesterName: 'Pessoa Solicitante',
+        assigneeNames: ['Pessoa Responsável'],
+      },
+    ]);
+    const rows = await service.listMine(session, { offset: 0, limit: 30 });
+    expect(rows[0]).toEqual(
+      expect.objectContaining({
+        requesterName: 'Pessoa Solicitante',
+        assigneeNames: ['Pessoa Responsável'],
+      }),
+    );
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining('t."workspaceId" = $1'),
+      [WORKSPACE_ID, [TICKET_ID]],
+    );
+  });
+
+  it('rejects due date changes from a requester outside the team', async () => {
+    const { service, manager } = setup({ memberSectorId: null });
+    await expect(
+      service.setDueDate(session, {
+        ticketId: TICKET_ID,
+        dueDate: '2026-12-20',
+        expectedRevision: 1,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(manager.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    '2026-02-30',
+    '2026-13-01',
+    'not-a-date',
+    '2026-12-20T00:00:00Z',
+    '0000-01-01',
+  ])('rejects invalid due date %s', async (dueDate) => {
+    const { service, manager } = setup({ memberSectorId: SECTOR_ID });
+    await expect(
+      service.setDueDate(session, {
+        ticketId: TICKET_ID,
+        dueDate,
+        expectedRevision: 1,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(manager.update).not.toHaveBeenCalled();
+  });
+
+  it('does not overwrite a newer revision', async () => {
+    const { service, manager } = setup({ memberSectorId: SECTOR_ID });
+    const result = await service.setDueDate(session, {
+      ticketId: TICKET_ID,
+      dueDate: '2026-12-20',
+      expectedRevision: 0,
+    });
+    expect(result.applied).toBe(false);
+    expect(manager.update).not.toHaveBeenCalled();
+  });
+
+  it('does not change a closed ticket', async () => {
+    const { service, ticket, manager } = setup({ memberSectorId: SECTOR_ID });
+    ticket.status = SupportTicketStatus.CLOSED;
+    await expect(
+      service.setDueDate(session, {
+        ticketId: TICKET_ID,
+        dueDate: null,
+        expectedRevision: 1,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(manager.update).not.toHaveBeenCalled();
   });
 
   it('only resolves file identifiers attached to an accessible ticket', async () => {

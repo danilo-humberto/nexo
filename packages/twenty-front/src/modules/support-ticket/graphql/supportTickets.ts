@@ -29,6 +29,10 @@ export type SupportTicket = {
   subject: string;
   sectorId: string;
   requesterUserId: string | null;
+  requesterName: string | null;
+  assigneeNames: string[];
+  createdAt: string;
+  dueDate: string | null;
   status: SupportTicketStatus;
   updatedAt: string;
 };
@@ -41,7 +45,8 @@ type SupportTicketEvent = {
     | 'STATUS_CHANGED'
     | 'FORWARDED'
     | 'ASSIGNED'
-    | 'UNASSIGNED';
+    | 'UNASSIGNED'
+    | 'DUE_DATE_CHANGED';
   status: SupportTicketStatus;
   sectorId: string;
   body: string | null;
@@ -63,6 +68,10 @@ const TICKET_SUMMARY = gql`
     id
     sectorId
     requesterUserId
+    requesterName
+    assigneeNames
+    createdAt
+    dueDate
     subject
     status
     updatedAt
@@ -217,6 +226,30 @@ export const SUPPORT_TICKET_QUEUE: TypedDocumentNode<
 `;
 
 type TicketId = { ticketId: string };
+export const SET_SUPPORT_TICKET_DUE_DATE: TypedDocumentNode<
+  {
+    setSupportTicketDueDate: { applied: boolean; detail: SupportTicketDetail };
+  },
+  { ticketId: string; dueDate: string | null; expectedRevision: number }
+> = gql`
+  mutation SupportCenterSetDueDate(
+    $ticketId: UUID!
+    $dueDate: String
+    $expectedRevision: Int!
+  ) {
+    setSupportTicketDueDate(
+      ticketId: $ticketId
+      dueDate: $dueDate
+      expectedRevision: $expectedRevision
+    ) {
+      applied
+      detail {
+        ...SupportCenterTicketDetail
+      }
+    }
+  }
+  ${TICKET_DETAIL}
+`;
 export const SUPPORT_TICKET_DETAIL: TypedDocumentNode<
   { supportTicket: SupportTicketDetail },
   TicketId

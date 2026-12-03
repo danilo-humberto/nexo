@@ -135,7 +135,10 @@ export const useEmailComposerState = ({
   const canAttachFiles =
     !isSendingThroughAppSender || isMessageAttachmentEnabled;
 
-  const files = canAttachFiles ? attachedFiles : [];
+  const files = useMemo(
+    () => (canAttachFiles ? attachedFiles : []),
+    [canAttachFiles, attachedFiles],
+  );
 
   const { sendEmail, loading: isSendingEmail } = useSendEmail();
   const { sendAppChannelMessage } = useSendAppChannelMessage();

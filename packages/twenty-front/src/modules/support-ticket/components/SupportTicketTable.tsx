@@ -17,6 +17,7 @@ import {
   useSupportTicketStatusLabels,
 } from '@/support-ticket/hooks/useSupportTicketStatusLabels';
 import { ViewType } from '@/views/types/ViewType';
+import { useSupportTicketMetadata } from '@/support-ticket/hooks/useSupportTicketMetadata';
 
 const StyledTableRegion = styled.div`
   flex: 1;
@@ -35,7 +36,7 @@ const StyledTable = styled.table<{ minWidth: string }>`
   border-spacing: 0;
   min-width: ${({ minWidth }) => minWidth};
   table-layout: fixed;
-  width: min(100%, 64rem);
+  width: 100%;
 
   th,
   td {
@@ -162,6 +163,7 @@ export const SupportTicketTable = ({
   const { t } = useLingui();
   const theme = useTheme();
   const statusLabels = useSupportTicketStatusLabels();
+  const getMetadata = useSupportTicketMetadata();
   const sectorNames = new Map(destinations.map(({ id, name }) => [id, name]));
   const inactiveSectorLabel = t`Setor inativo`;
 
@@ -178,6 +180,11 @@ export const SupportTicketTable = ({
                 }}
               >
                 <StyledListSubject>{ticket.subject}</StyledListSubject>
+                {getMetadata(ticket).map(({ label, value }) => (
+                  <StyledListSector key={label}>
+                    {label}: {value}
+                  </StyledListSector>
+                ))}
                 {columns.sector && (
                   <StyledListSector>
                     {sectorNames.get(ticket.sectorId) ?? inactiveSectorLabel}
@@ -200,16 +207,15 @@ export const SupportTicketTable = ({
     { label: t`Assunto`, Icon: IconAlignLeft },
     ...(columns.sector ? [{ label: t`Setor`, Icon: IconInbox }] : []),
     ...(columns.status ? [{ label: t`Status`, Icon: IconCircleDot }] : []),
+    ...[t`Aberto por`, t`Data de abertura`, t`Vencimento`, t`Responsável`].map(
+      (label) => ({ label, Icon: IconAlignLeft }),
+    ),
   ];
-  const minWidth = {
-    1: '0',
-    2: '24rem',
-    3: '36rem',
-  }[tableHeaders.length];
+  const minWidth = `${26 + (tableHeaders.length - 1) * 16}rem`;
 
   return (
     <StyledTableRegion role="region" aria-label={label} tabIndex={0}>
-      <StyledTable aria-label={label} minWidth={minWidth ?? '36rem'}>
+      <StyledTable aria-label={label} minWidth={minWidth}>
         <thead>
           <tr>
             {tableHeaders.map(({ label, Icon }) => (
@@ -248,6 +254,11 @@ export const SupportTicketTable = ({
                   </Tag>
                 </td>
               )}
+              {getMetadata(ticket).map(({ label, value }) => (
+                <td key={label}>
+                  <OverflowingTextWithTooltip text={value} />
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

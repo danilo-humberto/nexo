@@ -25,13 +25,8 @@ export const WorkflowNodeLabel = ({
   const labelColor = selected ? colors.selected.color : colors.unselected.color;
 
   return (
-    <StyledNodeLabelWrapper className={className}>
-      <Text
-        size="xs"
-        weight="semibold"
-        color="light"
-        style={{ color: labelColor }}
-      >
+    <StyledNodeLabelWrapper className={className} style={{ color: labelColor }}>
+      <Text size="xs" weight="semibold">
         {children}
       </Text>
     </StyledNodeLabelWrapper>

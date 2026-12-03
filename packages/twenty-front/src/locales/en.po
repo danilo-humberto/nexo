@@ -35758,3 +35758,57 @@ msgstr "You cannot access this area of the support center."
 #. js-lingui-id: 2ffJqm
 msgid "Voltar aos chamados"
 msgstr "Back to tickets"
+
+#. js-lingui-id: JuEFe3
+msgid "Ainda não há mensagens neste chamado."
+msgstr "There are no messages in this ticket yet."
+
+#. js-lingui-id: AHZflp
+msgid "Chat"
+msgstr "Chat"
+
+#. js-lingui-id: CXlDiq
+msgid "Dados do chamado"
+msgstr "Ticket details"
+
+#. js-lingui-id: 8INjEu
+msgid "Equipe de suporte"
+msgstr "Support team"
+
+#. js-lingui-id: dfo81u
+msgid "Escreva uma resposta…"
+msgstr "Write a reply…"
+
+#. js-lingui-id: C+a22Q
+msgid "Solicitante"
+msgstr "Requester"
+
+msgid "O chamado foi atualizado. Confira os dados e tente novamente."
+msgstr "The ticket was updated. Check the details and try again."
+
+msgid "Responsável"
+msgstr "Assignee"
+
+msgid "Usuário indisponível"
+msgstr "User unavailable"
+
+msgid "Sem vencimento"
+msgstr "No due date"
+
+msgid "Data de abertura"
+msgstr "Opened at"
+
+msgid "Aberto por"
+msgstr "Opened by"
+
+msgid "Vencimento"
+msgstr "Due date"
+
+msgid "Não atribuído"
+msgstr "Unassigned"
+
+msgid "Salvar vencimento"
+msgstr "Save due date"
+
+msgid "Vencimento atualizado"
+msgstr "Due date updated"

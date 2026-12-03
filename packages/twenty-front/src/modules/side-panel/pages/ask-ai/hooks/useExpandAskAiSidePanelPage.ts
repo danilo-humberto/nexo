@@ -3,7 +3,6 @@ import { useStore } from 'jotai';
 import { isDefined } from 'twenty-shared/utils';
 
 import { useNavigateToAiChatPage } from '@/ai-chat/hooks/useNavigateToAiChatPage';
-import { newAiChatThreadIdState } from '@/ai-chat/states/newAiChatThreadIdState';
 import { isLayoutCustomizationModeEnabledState } from '@/layout-customization/states/isLayoutCustomizationModeEnabledState';
 import { askAiSidePanelThreadIdComponentState } from '@/side-panel/states/askAiSidePanelThreadIdComponentState';
 import { SidePanelPageComponentInstanceContext } from '@/side-panel/states/contexts/SidePanelPageComponentInstanceContext';

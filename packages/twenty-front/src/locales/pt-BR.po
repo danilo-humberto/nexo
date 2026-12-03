@@ -35761,3 +35761,57 @@ msgstr "Você não tem acesso a esta área da central de chamados."
 #. js-lingui-id: 2ffJqm
 msgid "Voltar aos chamados"
 msgstr "Voltar aos chamados"
+
+#. js-lingui-id: JuEFe3
+msgid "Ainda não há mensagens neste chamado."
+msgstr "Ainda não há mensagens neste chamado."
+
+#. js-lingui-id: AHZflp
+msgid "Chat"
+msgstr "Chat"
+
+#. js-lingui-id: CXlDiq
+msgid "Dados do chamado"
+msgstr "Dados do chamado"
+
+#. js-lingui-id: 8INjEu
+msgid "Equipe de suporte"
+msgstr "Equipe de suporte"
+
+#. js-lingui-id: dfo81u
+msgid "Escreva uma resposta…"
+msgstr "Escreva uma resposta…"
+
+#. js-lingui-id: C+a22Q
+msgid "Solicitante"
+msgstr "Solicitante"
+
+msgid "O chamado foi atualizado. Confira os dados e tente novamente."
+msgstr "O chamado foi atualizado. Confira os dados e tente novamente."
+
+msgid "Responsável"
+msgstr "Responsável"
+
+msgid "Usuário indisponível"
+msgstr "Usuário indisponível"
+
+msgid "Sem vencimento"
+msgstr "Sem vencimento"
+
+msgid "Data de abertura"
+msgstr "Data de abertura"
+
+msgid "Aberto por"
+msgstr "Aberto por"
+
+msgid "Vencimento"
+msgstr "Vencimento"
+
+msgid "Não atribuído"
+msgstr "Não atribuído"
+
+msgid "Salvar vencimento"
+msgstr "Salvar vencimento"
+
+msgid "Vencimento atualizado"
+msgstr "Vencimento atualizado"

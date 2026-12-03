@@ -1,6 +1,113 @@
 export const TWENTY_UI_OVERRIDE_EXEMPTIONS = [
   {
     filePath:
+      'packages/twenty-front/src/modules/activities/calendar/components/CalendarEventsCardContent.tsx',
+    reason:
+      'Calendar month heading keeps regular weight and spacing; Heading has no weight prop',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/activities/components/ActivityRow.tsx',
+    reason:
+      'Card.Content owns the compact activity row layout and full-row action hit area',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/applications/components/AppChip.tsx',
+    reason:
+      'Inline app identity follows its variable avatar height; Chip only offers fixed heights',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/auth/sign-in-up/components/internal/LastUsedPill.tsx',
+    reason:
+      'Last-used badge preserves its outlined accent and semibold label; Badge has no outline or weight variant',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/settings/ai/components/SettingsAiModelsTable.tsx',
+    reason:
+      'Model preview card owns its padding and round shape inside the tooltip surface',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/settings/components/SettingsListItemCardContent.tsx',
+    reason:
+      'Card.Content owns the fixed-height settings row layout around Card.Action and independent controls',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/settings/components/SettingsRadioSettingsCard.tsx',
+    reason:
+      'Expanded content shares the selected option padding without adding a second top inset',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/settings/components/SettingsTextLink.tsx',
+    reason:
+      'Compatibility adapter forwards caller className to the existing link Button variant',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/settings/enterprise/components/EnterprisePlanModal.tsx',
+    reason:
+      'Pricing Dialog.Body centers its column and constrains the checkout button width',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/settings/roles/role-permissions/inbox-channels/components/SettingsRolePermissionsInboxChannelsSection.tsx',
+    reason:
+      'Inbox permission panel preserves separate height and opacity transition durations; duration prop applies one preset to both',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/side-panel/pages/page-layout/components/WidgetVariantSelectionSection.tsx',
+    reason:
+      'Widget variant tiles preserve pressed borders and compact shape not provided by Button variants',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/side-panel/pages/search/components/SidePanelSearchRecordsPage.tsx',
+    reason:
+      'Record preview card owns its surface; tooltip contributes positioning and shadow without extra padding',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/ui/field/display/components/internal/EllipsisDisplay/EllipsisDisplay.tsx',
+    reason:
+      'Field display adapter preserves cell line height, runtime maximum width and caller styles on the truncating element',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/ui/input/components/TextArea.tsx',
+    reason:
+      'Focus-stack adapter forwards caller className and runtime height to the textarea; rows cannot express pixel height',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/ui/navigation/menu-item/components/MenuItemWithOptionDropdown.tsx',
+    reason:
+      'Composite menu row owns hover fill and padding across its primary ListItem and separate options button',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/modules/ui/suggestion/components/SuggestionItemPreviewTooltip.tsx',
+    reason:
+      'Suggestion preview card owns its surface; tooltip contributes positioning and shadow without extra padding',
+  },
+  {
+    filePath: 'packages/twenty-front/src/pages/auth/Authorize.tsx',
+    reason:
+      'OAuth heading balances variable app names within the authorization dialog content width',
+  },
+  {
+    filePath:
+      'packages/twenty-front/src/pages/settings/admin-panel/SettingsAdminWorkspaceDetail.tsx',
+    reason:
+      'Feature flag name can shrink within its table column while preserving overflow tooltip measurement',
+  },
+  {
+    filePath:
       'packages/twenty-front/src/modules/activities/calendar/components/CalendarDayCardContent.tsx',
     reason: 'Card.Content day row layout and the animation for ended days',
   },

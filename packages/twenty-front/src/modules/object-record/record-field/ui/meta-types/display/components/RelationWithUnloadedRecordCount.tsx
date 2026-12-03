@@ -12,7 +12,8 @@ const StyledRelationWithUnloadedRecordCount = styled.div`
   width: 100%;
 `;
 
-const StyledUnloadedRecordCountChip = styled(Chip)`
+const StyledUnloadedRecordCount = styled.div`
+  display: flex;
   flex-shrink: 0;
 `;
 
@@ -32,17 +33,19 @@ export const RelationWithUnloadedRecordCount = ({
   return (
     <StyledRelationWithUnloadedRecordCount>
       {children}
-      <StyledUnloadedRecordCountChip
-        variant="soft"
-        tooltipContent={plural(unloadedRecordCount, {
-          one: '# more related record',
-          other: '# more related records',
-        })}
-        tooltipPlace="top"
-        alwaysShowTooltip
-      >
-        {`+${unloadedRecordCount}`}
-      </StyledUnloadedRecordCountChip>
+      <StyledUnloadedRecordCount>
+        <Chip
+          variant="soft"
+          tooltipContent={plural(unloadedRecordCount, {
+            one: '# more related record',
+            other: '# more related records',
+          })}
+          tooltipPlace="top"
+          alwaysShowTooltip
+        >
+          {`+${unloadedRecordCount}`}
+        </Chip>
+      </StyledUnloadedRecordCount>
     </StyledRelationWithUnloadedRecordCount>
   );
 };

@@ -57,6 +57,43 @@ import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
 
 const PAGE_SIZE = 30;
 
+const StyledMyTicketPage = styled(PageContainer)`
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+
+  @media (max-width: ${MOBILE_VIEWPORT}px) {
+    padding-bottom: ${themeCssVariables.spacing[20]};
+  }
+`;
+
+const StyledMyTicketContent = styled.div`
+  container: support-ticket-detail / inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  @media (max-width: ${MOBILE_VIEWPORT}px) {
+    flex: 1 0 auto;
+  }
+
+  > p {
+    margin: ${themeCssVariables.spacing[4]} ${themeCssVariables.spacing[6]};
+  }
+`;
+
+const StyledMyTicketHeader = styled(StyledSupportTicketBar)`
+  border-bottom: 1px solid ${themeCssVariables.border.color.light};
+  padding: ${themeCssVariables.spacing[3]} ${themeCssVariables.spacing[6]};
+
+  h1 {
+    font-size: ${themeCssVariables.font.size.lg};
+    margin: 0;
+  }
+`;
+
 const StyledListPage = styled(PageContainer)`
   flex: 1;
   min-height: 0;
@@ -327,9 +364,10 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
     forms: t`Formulários`,
     create: t`Abrir chamado`,
   }[mode];
-  const canAccessMode =
+  const canAccessMode = Boolean(
     access &&
-    (mode === 'mine' || isCreating || access.isAdmin || access.sectorId);
+    (mode === 'mine' || isCreating || access.isAdmin || access.sectorId),
+  );
   const listRoute =
     mode === 'mine' ? AppPath.MySupportTickets : AppPath.SupportTicketQueue;
   const loading = accessQuery.loading || destinationsQuery.loading;
@@ -404,11 +442,20 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
     );
   }
 
+  const showSplitDetail = isTicketView;
+  const Page = showSplitDetail ? StyledMyTicketPage : StyledSupportTicketPage;
+  const Content = showSplitDetail
+    ? StyledMyTicketContent
+    : StyledSupportTicketContent;
+  const Header = showSplitDetail
+    ? StyledMyTicketHeader
+    : StyledSupportTicketBar;
+
   return (
-    <StyledSupportTicketPage>
-      {isCreating && <PageTitle title={title} />}
-      <StyledSupportTicketContent>
-        <StyledSupportTicketBar>
+    <Page>
+      {(isCreating || showSplitDetail) && <PageTitle title={title} />}
+      <Content>
+        <Header>
           <h1
             id={headingId}
             ref={headingRef}
@@ -417,7 +464,7 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
             {title}
           </h1>
           {openTicketAction}
-        </StyledSupportTicketBar>
+        </Header>
         {loading && <p role="status">{loadingMessage}</p>}
         {failed && (
           <StyledSupportTicketError role="alert">
@@ -448,20 +495,23 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
               <SupportTicketForms access={access} destinations={destinations} />
             ) : (
               <>
-                <div>
-                  <Link
-                    to={{
-                      pathname: getAppPath(listRoute, { ticketId: null }),
-                      search,
-                    }}
-                  >{t`Voltar aos chamados`}</Link>
-                </div>
+                {!showSplitDetail && (
+                  <div>
+                    <Link
+                      to={{
+                        pathname: getAppPath(listRoute, { ticketId: null }),
+                        search,
+                      }}
+                    >{t`Voltar aos chamados`}</Link>
+                  </div>
+                )}
                 {ticketId && isValidUuid(ticketId) ? (
                   <SupportTicketDetailPanel
                     key={ticketId}
                     ticketId={ticketId}
                     access={access}
                     destinations={destinations}
+                    showSplitLayout={showSplitDetail}
                     onChanged={(updated) => {
                       if (
                         !access.isAdmin &&
@@ -491,8 +541,8 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
             </Button>
           </div>
         )}
-      </StyledSupportTicketContent>
-    </StyledSupportTicketPage>
+      </Content>
+    </Page>
   );
 };
 

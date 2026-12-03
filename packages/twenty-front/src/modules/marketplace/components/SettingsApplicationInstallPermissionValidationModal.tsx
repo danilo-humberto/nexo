@@ -178,42 +178,30 @@ export const SettingsApplicationInstallPermissionValidationModal = ({
     [appObjects],
   );
 
-  const permissionItems: PermissionSummaryItem[] = useMemo(() => {
-    const rolePermissionItems = defaultRole
-      ? buildPermissionSummaryFromRoleManifest(defaultRole, {
-          objectLabelsByUniversalIdentifier,
-          appObjectUniversalIdentifiers,
-        })
-      : [];
+  const rolePermissionItems = defaultRole
+    ? buildPermissionSummaryFromRoleManifest(defaultRole, {
+        objectLabelsByUniversalIdentifier,
+        appObjectUniversalIdentifiers,
+      })
+    : [];
 
-    return [
-      ...rolePermissionItems,
-      ...buildApplicationCapabilitySummary(requestedCapabilities),
-      ...buildApplicationIframeMediaPermissionSummary(
-        requestedIframeMediaPermissions,
-      ),
-      ...buildApplicationBillingSummary({
-        billsCredits,
-        billingPrices: billingPrices ?? [],
-        formatAmount: ({ amountCents, currency }) =>
-          `${getCurrencyPrefix(currency)}${formatNumber(amountCents / 100, {
-            decimals: 2,
-            minimumDecimals: 2,
-          })}`,
-      }),
-    ];
-    // The summary builders translate through the global i18n
-  }, [
-    t,
-    requestedCapabilities,
-    requestedIframeMediaPermissions,
-    defaultRole,
-    objectLabelsByUniversalIdentifier,
-    appObjectUniversalIdentifiers,
-    billsCredits,
-    billingPrices,
-    formatNumber,
-  ]);
+  // Rebuild translated summaries when Lingui changes the active catalog.
+  const permissionItems: PermissionSummaryItem[] = [
+    ...rolePermissionItems,
+    ...buildApplicationCapabilitySummary(requestedCapabilities),
+    ...buildApplicationIframeMediaPermissionSummary(
+      requestedIframeMediaPermissions,
+    ),
+    ...buildApplicationBillingSummary({
+      billsCredits,
+      billingPrices: billingPrices ?? [],
+      formatAmount: ({ amountCents, currency }) =>
+        `${getCurrencyPrefix(currency)}${formatNumber(amountCents / 100, {
+          decimals: 2,
+          minimumDecimals: 2,
+        })}`,
+    }),
+  ];
 
   const handleAuthorize = () => {
     closeDialog(modalInstanceId);

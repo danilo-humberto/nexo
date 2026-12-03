@@ -122,9 +122,10 @@ export const OpenSupportTicketForm = ({
 
     const uploads = validation.snapshot.answers.flatMap((answer) =>
       answer.type === 'ATTACHMENTS' && Array.isArray(answer.value)
-        ? answer.value.flatMap((id) =>
-            filesById[id] ? [{ id, file: filesById[id] }] : [],
-          )
+        ? answer.value.flatMap((id) => {
+            const file = filesById[id];
+            return file !== undefined ? [{ id, file }] : [];
+          })
         : [],
     );
 

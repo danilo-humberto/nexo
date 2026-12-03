@@ -41,6 +41,20 @@ import { WorkspaceRelatedEntity } from 'src/engine/workspace-manager/types/works
   `"status" IN ('OPEN', 'IN_PROGRESS', 'WAITING_FOR_REQUESTER', 'RESOLVED', 'CLOSED')`,
 )
 export class SupportTicketEntity extends WorkspaceRelatedEntity {
+  @Field(() => String, { nullable: true })
+  requesterName: string | null;
+
+  @Field(() => [String])
+  assigneeNames: string[];
+
+  @Field(() => String, { nullable: true })
+  @WasIntroducedInUpgrade({
+    upgradeCommandName:
+      '2.63.0_AddSupportTicketDueDateFastInstanceCommand_1796306400000',
+  })
+  @Column('date', { nullable: true })
+  dueDate: string | null;
+
   @Field(() => UUIDScalarType)
   @PrimaryGeneratedColumn('uuid', {
     primaryKeyConstraintName: 'PK_SUPPORT_TICKET',

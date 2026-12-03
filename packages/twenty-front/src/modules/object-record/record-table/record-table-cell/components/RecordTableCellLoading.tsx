@@ -5,10 +5,7 @@ import { Skeleton, SKELETON_HEIGHT_SIZES } from 'twenty-ui/primitives/feedback';
 import { themeCssVariables } from 'twenty-ui/theme';
 
 const cellSkeletonClassName = css`
-  border-radius: ${themeCssVariables.border.radius.sm};
-  height: ${SKELETON_HEIGHT_SIZES.s}px;
   margin: ${themeCssVariables.spacing[2]};
-  width: auto;
 `;
 
 export const RecordTableCellLoading = ({
@@ -23,7 +20,13 @@ export const RecordTableCellLoading = ({
       widthClassName={getRecordTableColumnFieldWidthClassName(recordFieldIndex)}
       isSelected={isSelected}
     >
-      <Skeleton className={cellSkeletonClassName} animated={false} />
+      <div className={cellSkeletonClassName}>
+        <Skeleton
+          height={SKELETON_HEIGHT_SIZES.s}
+          borderRadius={themeCssVariables.border.radius.sm}
+          animated={false}
+        />
+      </div>
     </RecordTableCellStyleWrapper>
   );
 };

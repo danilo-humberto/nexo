@@ -114,6 +114,22 @@ class SupportTicketAttachmentInput implements SupportTicketUpload {
 export class SupportTicketResolver {
   constructor(private readonly supportTicketService: SupportTicketService) {}
 
+  @Mutation(() => SupportTicketAssignmentResult)
+  setSupportTicketDueDate(
+    @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('ticketId', { type: () => UUIDScalarType }) ticketId: string,
+    @Args('dueDate', { type: () => String, nullable: true }) dueDate:
+      | string
+      | null,
+    @Args('expectedRevision', { type: () => Int }) expectedRevision: number,
+  ) {
+    return this.supportTicketService.setDueDate(
+      { workspaceId, userWorkspaceId },
+      { ticketId, dueDate: dueDate ?? null, expectedRevision },
+    );
+  }
+
   @Query(() => SupportTicketAccess)
   supportTicketAccess(
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,

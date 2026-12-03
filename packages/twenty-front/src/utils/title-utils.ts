@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { doNotTranslate } from 'twenty-shared/i18n';
 import { AppBasePath, AppPath, SettingsPath } from 'twenty-shared/types';
 
 enum SettingsPathPrefixes {
@@ -31,7 +32,7 @@ export const getPageTitleFromPath = (pathname: string): string => {
     case AppPath.Verify:
       return t`Verify`;
     case AppPath.SignInUp:
-      return `${t`Sign in or Create an account`} | Nexo`;
+      return `${t`Sign in or Create an account`} | ${doNotTranslate('Nexo')}`;
     case AppPath.Invite:
       return t`Invite`;
     case AppPath.WorkspaceActivation:
@@ -63,6 +64,6 @@ export const getPageTitleFromPath = (pathname: string): string => {
     case SettingsPathPrefixes.Community:
       return t`Community - Settings`;
     default:
-      return 'Nexo';
+      return doNotTranslate('Nexo');
   }
 };

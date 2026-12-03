@@ -8,6 +8,7 @@ import { themeCssVariables } from 'twenty-ui/theme';
 import { useLingui } from '@lingui/react/macro';
 
 const INSERT_BUTTON_CLASS_NAME = css`
+  display: flex;
   opacity: 0;
   pointer-events: none;
 `;
@@ -71,20 +72,21 @@ export const RecordPageWidgetInsertionSeparator = ({
 
   return (
     <StyledSeparator>
-      <IconButton
-        className={INSERT_BUTTON_CLASS_NAME}
-        elevated
-        aria-label={t`Add widget above ${widget.title}`}
-        size="sm"
-        onClick={() =>
-          navigateToMoreWidgets({
-            targetWidgetId: widget.id,
-            direction: 'above',
-          })
-        }
-      >
-        <IconPlus />
-      </IconButton>
+      <span className={INSERT_BUTTON_CLASS_NAME}>
+        <IconButton
+          elevated
+          aria-label={t`Add widget above ${widget.title}`}
+          size="sm"
+          onClick={() =>
+            navigateToMoreWidgets({
+              targetWidgetId: widget.id,
+              direction: 'above',
+            })
+          }
+        >
+          <IconPlus />
+        </IconButton>
+      </span>
     </StyledSeparator>
   );
 };

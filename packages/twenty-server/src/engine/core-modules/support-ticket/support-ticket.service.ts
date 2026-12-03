@@ -185,10 +185,10 @@ export class SupportTicketService {
   }
 
   listMine(session: SupportTicketSession, options: TicketListOptions) {
-    return this.withActor(session, false, (manager, { member }) => {
+    return this.withActor(session, false, async (manager, { member }) => {
       const { skip, take, field, direction } = this.pageOptions(options);
 
-      return manager.find(SupportTicketEntity, {
+      const tickets = await manager.find(SupportTicketEntity, {
         where: {
           workspaceId: member.workspaceId,
           requesterUserId: member.userId,
@@ -199,6 +199,7 @@ export class SupportTicketService {
         take,
         order: { [field]: direction, id: 'ASC' },
       });
+      return this.enrichTickets(manager, tickets);
     });
   }
 
@@ -206,7 +207,7 @@ export class SupportTicketService {
     session: SupportTicketSession,
     options: TicketListOptions & { assignedToMe: boolean },
   ) {
-    return this.withActor(session, false, (manager, actor) => {
+    return this.withActor(session, false, async (manager, actor) => {
       const sectorId =
         options.sectorId?.toLowerCase() ??
         (actor.isAdmin ? undefined : actor.member.supportSectorId);
@@ -252,12 +253,13 @@ export class SupportTicketService {
         });
       }
 
-      return query
+      const tickets = await query
         .orderBy(`ticket.${page.field}`, page.direction)
         .addOrderBy('ticket.id', 'ASC')
         .skip(page.skip)
         .take(page.take)
         .getMany();
+      return this.enrichTickets(manager, tickets);
     });
   }
 
@@ -569,6 +571,90 @@ export class SupportTicketService {
     });
   }
 
+  setDueDate(
+    session: SupportTicketSession,
+    options: {
+      ticketId: string;
+      dueDate: string | null;
+      expectedRevision: number;
+    },
+  ) {
+    return this.withActor(session, true, async (manager, actor) => {
+      const { ticket, canAttend } = await this.loadTicket(
+        manager,
+        actor,
+        options.ticketId,
+      );
+      this.assertCanAttend(canAttend);
+      assertSupportTicketIsMutable(ticket.status);
+      const { dueDate } = options;
+      if (
+        dueDate !== null &&
+        (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ||
+          !Number.isFinite(Date.parse(dueDate)) ||
+          new Date(dueDate).toISOString().slice(0, 10) !== dueDate ||
+          dueDate < '0001-01-01')
+      ) {
+        throw new BadRequestException('Enter a valid due date.');
+      }
+      if (ticket.revision !== options.expectedRevision) {
+        return {
+          applied: false,
+          detail: await this.loadDetail(manager, ticket),
+        };
+      }
+      if (ticket.dueDate !== dueDate) {
+        await manager.update(
+          SupportTicketEntity,
+          { id: ticket.id, workspaceId: ticket.workspaceId },
+          { dueDate },
+        );
+        await recordSupportTicketEvent(
+          manager,
+          ticket,
+          { ...ticket },
+          actor.member.id,
+          SupportTicketEventKind.DUE_DATE_CHANGED,
+          { body: dueDate },
+        );
+      }
+      return { applied: true, detail: await this.loadDetail(manager, ticket) };
+    });
+  }
+
+  private async enrichTickets(
+    manager: EntityManager,
+    tickets: SupportTicketEntity[],
+  ) {
+    if (tickets.length === 0) {
+      return tickets;
+    }
+    const rows: Array<{
+      id: string;
+      requesterName: string | null;
+      assigneeNames: string[];
+    }> = await manager.query(
+      `
+      SELECT t.id, NULLIF(trim(concat_ws(' ', u."firstName", u."lastName")), '') AS "requesterName",
+        COALESCE((SELECT json_agg(trim(concat_ws(' ', au."firstName", au."lastName")) ORDER BY au."firstName", au."lastName", m.id)
+          FROM core."supportTicketAssignment" a
+          JOIN core."userWorkspace" m ON m.id = a."userWorkspaceId" AND m."workspaceId" = a."workspaceId" AND m."deletedAt" IS NULL
+          JOIN core."user" au ON au.id = m."userId"
+          WHERE a."ticketId" = t.id AND a."workspaceId" = t."workspaceId"), '[]') AS "assigneeNames"
+      FROM core."supportTicket" t LEFT JOIN core."user" u ON u.id = t."requesterUserId"
+      WHERE t."workspaceId" = $1 AND t.id = ANY($2::uuid[])
+    `,
+      [tickets[0].workspaceId, tickets.map(({ id }) => id)],
+    );
+    const metadata = new Map(rows.map((row) => [row.id, row]));
+    return tickets.map((ticket) =>
+      Object.assign(ticket, {
+        requesterName: metadata.get(ticket.id)?.requesterName ?? null,
+        assigneeNames: metadata.get(ticket.id)?.assigneeNames ?? [],
+      }),
+    );
+  }
+
   private async loadActiveFormSector(
     manager: EntityManager,
     workspaceId: string,
@@ -686,7 +772,7 @@ export class SupportTicketService {
     });
 
     return {
-      ticket: current,
+      ticket: (await this.enrichTickets(manager, [current]))[0],
       formSnapshot: current.formSnapshot,
       assigneeUserWorkspaceIds: assignments.map(
         ({ userWorkspaceId }) => userWorkspaceId,

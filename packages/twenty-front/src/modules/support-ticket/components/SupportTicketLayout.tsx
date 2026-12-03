@@ -81,3 +81,169 @@ export const StyledSupportTicketError = styled.p`
   color: ${themeCssVariables.color.red};
   margin: 0;
 `;
+
+export const StyledTicketSplitLayout = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+
+  @container support-ticket-detail (min-width: 720px) {
+    flex: 1;
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+`;
+
+export const StyledTicketDetails = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${themeCssVariables.spacing[6]};
+  padding: ${themeCssVariables.spacing[6]};
+
+  @container support-ticket-detail (min-width: 720px) {
+    overflow: auto;
+  }
+`;
+
+export const StyledTicketSubject = styled.h2`
+  font-size: ${themeCssVariables.font.size.xxl};
+  margin: 0;
+  overflow-wrap: anywhere;
+`;
+
+export const StyledTicketSectionTitle = styled.h3`
+  font-size: ${themeCssVariables.font.size.lg};
+  margin: 0;
+`;
+
+export const StyledTicketFields = styled.dl`
+  margin: 0;
+`;
+
+export const StyledTicketFieldRow = styled.div`
+  align-items: baseline;
+  border-top: 1px solid ${themeCssVariables.border.color.light};
+  display: grid;
+  gap: ${themeCssVariables.spacing[3]};
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  padding-block: ${themeCssVariables.spacing[3]};
+
+  dt {
+    color: ${themeCssVariables.font.color.secondary};
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    display: grid;
+    gap: ${themeCssVariables.spacing[2]};
+    justify-items: start;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  dd button {
+    height: auto;
+    max-width: 100%;
+    text-align: start;
+    white-space: normal;
+  }
+`;
+
+export const StyledTicketDisclosure = styled.details`
+  border-block-start: 1px solid ${themeCssVariables.border.color.light};
+
+  > summary {
+    cursor: pointer;
+    font-weight: ${themeCssVariables.font.weight.semiBold};
+    padding: ${themeCssVariables.spacing[3]} ${themeCssVariables.spacing[1]};
+  }
+
+  > :not(summary) {
+    margin-block-start: ${themeCssVariables.spacing[2]};
+  }
+`;
+
+export const StyledTicketChat = styled.section`
+  background: ${themeCssVariables.background.secondary};
+  border-block-start: 1px solid ${themeCssVariables.border.color.light};
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-block-size: 24rem;
+
+  @container support-ticket-detail (min-width: 720px) {
+    border-block-start: 0;
+    border-inline-start: 1px solid ${themeCssVariables.border.color.light};
+    min-block-size: 0;
+  }
+`;
+
+export const StyledTicketChatHeader = styled(StyledTicketSectionTitle)`
+  border-block-end: 1px solid ${themeCssVariables.border.color.light};
+  padding: ${themeCssVariables.spacing[4]} ${themeCssVariables.spacing[6]};
+`;
+
+export const StyledTicketChatMessages = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${themeCssVariables.spacing[4]};
+  overflow: auto;
+  padding: ${themeCssVariables.spacing[4]} ${themeCssVariables.spacing[6]};
+
+  @container support-ticket-detail (max-width: 719px) {
+    max-block-size: 24rem;
+  }
+`;
+
+export const StyledTicketChatMessage = styled.div`
+  align-items: start;
+  display: grid;
+  gap: ${themeCssVariables.spacing[3]};
+  grid-template-columns: auto minmax(0, 1fr);
+
+  time {
+    color: ${themeCssVariables.font.color.secondary};
+    font-size: ${themeCssVariables.font.size.sm};
+  }
+`;
+
+export const StyledTicketChatAuthor = styled.div`
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${themeCssVariables.spacing[2]};
+  margin-block-end: ${themeCssVariables.spacing[1]};
+`;
+
+export const StyledTicketChatFooter = styled.div`
+  border-block-start: 1px solid ${themeCssVariables.border.color.light};
+  padding: ${themeCssVariables.spacing[4]} ${themeCssVariables.spacing[6]};
+
+  form {
+    align-items: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  label {
+    flex: 1 1 12rem;
+  }
+
+  form > div {
+    display: flex;
+  }
+
+  textarea,
+  button {
+    min-block-size: ${themeCssVariables.spacing[12]};
+  }
+
+  textarea {
+    border-radius: ${themeCssVariables.border.radius.lg};
+    max-block-size: 8rem;
+  }
+
+  button {
+    block-size: auto;
+  }
+`;

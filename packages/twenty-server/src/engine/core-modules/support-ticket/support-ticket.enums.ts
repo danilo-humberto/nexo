@@ -31,6 +31,7 @@ export enum SupportTicketEventKind {
   FORWARDED = 'FORWARDED',
   ASSIGNED = 'ASSIGNED',
   UNASSIGNED = 'UNASSIGNED',
+  DUE_DATE_CHANGED = 'DUE_DATE_CHANGED',
 }
 
 registerEnumType(SupportTicketStatus, { name: 'SupportTicketStatus' });

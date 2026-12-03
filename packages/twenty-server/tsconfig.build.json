@@ -3,9 +3,17 @@
   "compilerOptions": {
     "rootDir": "./src",
     "paths": {
-      "src/*": ["packages/twenty-server/src/*"]
+      "src/*": ["./src/*"]
     },
     "types": ["node"]
   },
-  "exclude": ["node_modules", "dist", "test", "**/*spec.ts"]
+  "include": ["src/**/*.ts", "@types/**/*.d.ts"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "test",
+    "**/*spec.ts",
+    "**/__tests__/**",
+    "src/engine/metadata-modules/front-component/constants/seed-project"
+  ]
 }

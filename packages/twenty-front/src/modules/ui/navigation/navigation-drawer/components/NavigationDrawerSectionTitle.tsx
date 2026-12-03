@@ -8,7 +8,8 @@ import { IconChevronRight } from 'twenty-ui/icon';
 import { Text } from 'twenty-ui/primitives/typography';
 import { useTheme, themeCssVariables } from 'twenty-ui/theme';
 
-const StyledDisplayLabel = styled(Text)`
+const StyledDisplayLabel = styled.div`
+  color: ${themeCssVariables.font.color.tertiary};
   .section-title-container:hover & {
     color: ${themeCssVariables.font.color.secondary};
   }
@@ -94,8 +95,10 @@ export const NavigationDrawerSectionTitle = ({
   return (
     <StyledTitle className="section-title-container">
       <StyledLabelContainer onClick={handleTitleClick}>
-        <StyledDisplayLabel size="xs" weight="semibold" color="tertiary">
-          {label}
+        <StyledDisplayLabel>
+          <Text size="xs" weight="semibold">
+            {label}
+          </Text>
         </StyledDisplayLabel>
         {isOpen !== undefined && (
           <StyledChevron>
