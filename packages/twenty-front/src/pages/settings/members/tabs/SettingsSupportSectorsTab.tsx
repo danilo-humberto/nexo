@@ -1,4 +1,5 @@
 import { SettingsTextInput } from '@/ui/input/components/SettingsTextInput';
+import { gql, type TypedDocumentNode } from '@apollo/client';
 import { useMutation } from '@apollo/client/react';
 import { useLingui } from '@lingui/react/macro';
 import { styled } from '@linaria/react';
@@ -12,6 +13,29 @@ import {
   GetSupportSectorsDocument,
   type GetSupportSectorsQuery,
 } from '~/generated-metadata/graphql';
+
+const SET_SUPPORT_SECTOR_EXTERNAL_INTAKE: TypedDocumentNode<
+  {
+    setSupportSectorExternalIntake: {
+      id: string;
+      acceptsExternalRequests: boolean;
+    };
+  },
+  { sectorId: string; acceptsExternalRequests: boolean }
+> = gql`
+  mutation SetSupportSectorExternalIntake(
+    $sectorId: UUID!
+    $acceptsExternalRequests: Boolean!
+  ) {
+    setSupportSectorExternalIntake(
+      sectorId: $sectorId
+      acceptsExternalRequests: $acceptsExternalRequests
+    ) {
+      id
+      acceptsExternalRequests
+    }
+  }
+`;
 
 const StyledForm = styled.form`
   display: grid;
@@ -38,6 +62,10 @@ export const SettingsSupportSectorsTab = ({
   const [name, setName] = useState('');
   const [acceptsExternalRequests, setAcceptsExternalRequests] = useState(false);
   const [createSector, { loading }] = useMutation(CreateSupportSectorDocument);
+  const [setExternalIntake, { loading: updating }] = useMutation(
+    SET_SUPPORT_SECTOR_EXTERNAL_INTAKE,
+    { context: { skipRetry: true } },
+  );
 
   return (
     <>
@@ -103,9 +131,31 @@ export const SettingsSupportSectorsTab = ({
             {sectors.map((sector) => (
               <li key={sector.id}>
                 {sector.name} · {sector.isActive ? t`Ativo` : t`Inativo`} ·{' '}
-                {sector.acceptsExternalRequests
-                  ? t`Recebe chamados externos`
-                  : t`Recebe apenas chamados internos`}
+                <StyledCheckboxRow>
+                  <Checkbox
+                    aria-label={t`Aceitar chamados externos em ${sector.name}`}
+                    checked={sector.acceptsExternalRequests}
+                    disabled={!sector.isActive || updating}
+                    onCheckedChange={async (checked) => {
+                      try {
+                        await setExternalIntake({
+                          variables: {
+                            sectorId: sector.id,
+                            acceptsExternalRequests: checked,
+                          },
+                          refetchQueries: [GetSupportSectorsDocument],
+                          awaitRefetchQueries: true,
+                        });
+                      } catch {
+                        enqueueToast({
+                          status: 'error',
+                          children: t`Não foi possível atualizar o setor.`,
+                        });
+                      }
+                    }}
+                  />
+                  <span>{t`Aceitar chamados externos`}</span>
+                </StyledCheckboxRow>
               </li>
             ))}
           </ul>

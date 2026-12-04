@@ -8,6 +8,7 @@ import {
   SUPPORT_TICKET_ATTACHMENT_MAX_BYTES,
   SUPPORT_TICKET_ATTACHMENT_MAX_COUNT,
   type SupportTicketFormAnswer,
+  type SupportTicketForm,
   validateSupportTicketFormSubmission,
 } from 'twenty-shared/support-ticket-form';
 import { Button } from 'twenty-ui/primitives/input';
@@ -24,6 +25,13 @@ import {
   SUPPORT_TICKET_FORM,
   type SupportTicketDestination,
 } from '@/support-ticket/graphql/supportTickets';
+
+import {
+  OPEN_PUBLIC_SUPPORT_TICKET,
+  PUBLIC_SUPPORT_TICKET_FORM,
+} from '@/support-ticket/graphql/publicSupportTickets';
+
+import { getPublicSupportTicketSubmission } from '@/support-ticket/utils/getPublicSupportTicketSubmission';
 
 const StyledOpenTicketForm = styled(StyledSupportTicketForm)`
   max-width: 680px;
@@ -48,7 +56,9 @@ const StyledFormActions = styled.div`
 type OpenSupportTicketFormProps = {
   destinations: SupportTicketDestination[];
   headingId: string;
-  onCancel: () => void;
+  onCancel?: () => void;
+  publicWorkspaceId?: string;
+  onDestinationsChanged?: () => Promise<unknown>;
   onCreated: (ticketId: string) => void;
 };
 
@@ -57,8 +67,13 @@ export const OpenSupportTicketForm = ({
   headingId,
   onCancel,
   onCreated,
+  publicWorkspaceId,
+  onDestinationsChanged,
 }: OpenSupportTicketFormProps) => {
   const { t } = useLingui();
+  const [email, setEmail] = useState('');
+  const [startNewPublicSubmission, setStartNewPublicSubmission] =
+    useState(false);
   const [sectorId, setSectorId] = useState('');
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
@@ -71,16 +86,37 @@ export const OpenSupportTicketForm = ({
   const [openTicket] = useMutation(OPEN_SUPPORT_TICKET, {
     context: { skipRetry: true },
   });
-  const { data, loading, error, refetch } = useQuery(
+  const [openPublicTicket] = useMutation(OPEN_PUBLIC_SUPPORT_TICKET);
+  const internalForm = useQuery(
     SUPPORT_TICKET_FORM,
-    sectorId
+    sectorId && !publicWorkspaceId
       ? { variables: { sectorId, forEditing: false }, fetchPolicy: 'no-cache' }
       : skipToken,
   );
-  const form =
-    data?.supportTicketForm.sectorId === sectorId
-      ? data.supportTicketForm
-      : undefined;
+  const publicForm = useQuery(
+    PUBLIC_SUPPORT_TICKET_FORM,
+    sectorId && publicWorkspaceId
+      ? {
+          variables: { sectorId, workspaceId: publicWorkspaceId },
+          fetchPolicy: 'no-cache',
+        }
+      : skipToken,
+  );
+  const { loading, error } = publicWorkspaceId ? publicForm : internalForm;
+  const loadedForm = publicWorkspaceId
+    ? publicForm.data?.publicSupportTicketForm
+    : internalForm.data?.supportTicketForm;
+  const form = loadedForm?.sectorId === sectorId ? loadedForm : undefined;
+  const refetch = async (): Promise<SupportTicketForm | undefined> =>
+    publicWorkspaceId
+      ? (await publicForm.refetch()).data?.publicSupportTicketForm
+      : (await internalForm.refetch()).data?.supportTicketForm;
+
+  const resetSector = () => {
+    setSectorId('');
+    setAnswers({});
+    setFilesById({});
+  };
 
   const changeAnswer = (
     id: string,
@@ -142,30 +178,69 @@ export const OpenSupportTicketForm = ({
     setIsOpening(true);
     setMessage('');
     try {
-      const result = await openTicket({
-        variables: {
-          sectorId,
+      const variables = {
+        sectorId,
+        subject,
+        description,
+        formVersion: form.version,
+        answers,
+        uploads,
+      };
+      if (publicWorkspaceId) {
+        const submission = await getPublicSupportTicketSubmission({
+          workspaceId: publicWorkspaceId,
+          email,
           subject,
           description,
-          formVersion: form.version,
-          answers,
+          snapshot: validation.snapshot,
           uploads,
-        },
-      });
+          startNew: startNewPublicSubmission,
+        });
+        setStartNewPublicSubmission(false);
+        const result = await openPublicTicket({
+          variables: {
+            ...variables,
+            workspaceId: publicWorkspaceId,
+            email,
+            submissionId: submission.id,
+          },
+        });
+        const ticket = result.data?.openPublicSupportTicket;
+
+        if (ticket) {
+          sessionStorage.removeItem(submission.key);
+          onCreated(ticket.id);
+        }
+
+        return;
+      }
+
+      const result = await openTicket({ variables });
       const ticket = result.data?.openSupportTicket.ticket;
+
       if (ticket) {
         onCreated(ticket.id);
       }
     } catch (openingError) {
+      const reasons = CombinedGraphQLErrors.is(openingError)
+        ? openingError.errors.map(({ extensions }) => extensions?.reason)
+        : [];
+
+      if (reasons.includes('SECTOR_UNAVAILABLE')) {
+        resetSector();
+        setMessage(
+          t`Este setor deixou de receber chamados externos. Escolha outro setor.`,
+        );
+        void onDestinationsChanged?.().catch(() => undefined);
+        return;
+      }
+
       if (
-        CombinedGraphQLErrors.is(openingError) &&
-        openingError.errors.some(
-          ({ extensions }) =>
-            extensions?.reason === 'SUPPORT_TICKET_FORM_CHANGED',
-        )
+        reasons.includes('SUPPORT_TICKET_FORM_CHANGED') ||
+        reasons.includes('FORM_CHANGED')
       ) {
         try {
-          const current = (await refetch()).data?.supportTicketForm;
+          const current = await refetch();
           if (current) {
             setAnswers(rebaseSupportTicketFormDraft(form, current, answers));
             setMessage(
@@ -197,6 +272,21 @@ export const OpenSupportTicketForm = ({
         void submit();
       }}
     >
+      {publicWorkspaceId && (
+        <StyledSupportTicketField>
+          {t`E-mail`}
+          <input
+            type="email"
+            name="email"
+            autoComplete="email"
+            maxLength={254}
+            required
+            value={email}
+            disabled={isOpening}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </StyledSupportTicketField>
+      )}
       <StyledSupportTicketField>
         {t`Setor de destino`}
         <select
@@ -296,12 +386,29 @@ export const OpenSupportTicketForm = ({
         </StyledSupportTicketError>
       )}
       <StyledFormActions>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isOpening}
-          onClick={onCancel}
-        >{t`Cancelar`}</Button>
+        {publicWorkspaceId && message && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isOpening}
+            onClick={() => {
+              setStartNewPublicSubmission(true);
+              setMessage('');
+            }}
+          >
+            {t`Abrir outro chamado`}
+          </Button>
+        )}
+        {onCancel && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isOpening}
+            onClick={onCancel}
+          >
+            {t`Cancelar`}
+          </Button>
+        )}
         <Button
           type="submit"
           variant="solid"

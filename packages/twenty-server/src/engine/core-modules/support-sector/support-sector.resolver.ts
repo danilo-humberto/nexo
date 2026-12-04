@@ -102,6 +102,23 @@ export class SupportSectorResolver {
   }
 
   @Mutation(() => SupportSectorEntity)
+  async setSupportSectorExternalIntake(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('sectorId', { type: () => UUIDScalarType }) sectorId: string,
+    @Args('acceptsExternalRequests', { type: () => Boolean })
+    acceptsExternalRequests: boolean,
+  ) {
+    await this.supportSectorService.assertCanManage(id, userWorkspaceId);
+
+    return this.supportSectorService.setExternalIntake(
+      id,
+      sectorId,
+      acceptsExternalRequests,
+    );
+  }
+
+  @Mutation(() => SupportSectorEntity)
   async deactivateSupportSector(
     @AuthWorkspace() { id }: WorkspaceEntity,
     @AuthUserWorkspaceId() userWorkspaceId: string,

@@ -35815,3 +35815,144 @@ msgstr "Salvar vencimento"
 
 msgid "Vencimento atualizado"
 msgstr "Vencimento atualizado"
+
+#. js-lingui-id: LBU8Cy
+#: src/modules/support-ticket/hooks/useSupportTicketMetadata.ts
+msgid "Aberto por"
+msgstr "Aberto por"
+
+#. js-lingui-id: PSxji4
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Abrir outro chamado"
+msgstr "Abrir outro chamado"
+
+#. js-lingui-id: jP2Tsw
+#. placeholder {0}: sector.name
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Aceitar chamados externos em {0}"
+msgstr "Aceitar chamados externos em {0}"
+
+#. js-lingui-id: GcCCzf
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Acompanhar chamado"
+msgstr "Acompanhar chamado"
+
+#. js-lingui-id: 7CPWn5
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Carregando setores…"
+msgstr "Carregando setores…"
+
+#. js-lingui-id: 5SzZg8
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Chamado recebido"
+msgstr "Chamado recebido"
+
+#. js-lingui-id: Bau9SF
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Confirmar fechamento"
+msgstr "Confirmar fechamento"
+
+#. js-lingui-id: 54MaBx
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Conversa"
+msgstr "Conversa"
+
+#. js-lingui-id: 1a1nNL
+#: src/pages/support-ticket/SupportTicketPage.tsx
+msgid "Copiar link de abertura pública"
+msgstr "Copiar link de abertura pública"
+
+#. js-lingui-id: BTsS0Y
+#: src/modules/support-ticket/hooks/useSupportTicketMetadata.ts
+msgid "Data de abertura"
+msgstr "Data de abertura"
+
+#. js-lingui-id: 5Sa1Ss
+#: src/modules/support-ticket/components/OpenSupportTicketForm.tsx
+msgid "E-mail"
+msgstr "E-mail"
+
+#. js-lingui-id: pfumU/
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Enviaremos por e-mail um link para acompanhar este chamado."
+msgstr "Enviaremos por e-mail um link para acompanhar este chamado."
+
+#. js-lingui-id: DJ6snv
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Este endereço da central de chamados é inválido."
+msgstr "Este endereço da central de chamados é inválido."
+
+#. js-lingui-id: 9lrQxt
+#: src/modules/support-ticket/components/OpenSupportTicketForm.tsx
+msgid "Este setor deixou de receber chamados externos. Escolha outro setor."
+msgstr "Este setor deixou de receber chamados externos. Escolha outro setor."
+
+#. js-lingui-id: SA98Lm
+#: src/modules/support-ticket/hooks/useSupportTicketMetadata.ts
+msgid "Não atribuído"
+msgstr "Não atribuído"
+
+#. js-lingui-id: iWuG5n
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Não foi possível abrir o chamado. Confira o link recebido por e-mail."
+msgstr "Não foi possível abrir o chamado. Confira o link recebido por e-mail."
+
+#. js-lingui-id: I6KN5P
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Não foi possível atualizar a conversa. Recarregue a página para conferir o envio."
+msgstr "Não foi possível atualizar a conversa. Recarregue a página para conferir o envio."
+
+#. js-lingui-id: 0pXFi4
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Não foi possível atualizar o setor."
+msgstr "Não foi possível atualizar o setor."
+
+#. js-lingui-id: xw+jJT
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Não foi possível carregar os setores."
+msgstr "Não foi possível carregar os setores."
+
+#. js-lingui-id: fFOdmB
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Não foi possível mudar o status. Recarregue a página para conferir o chamado."
+msgstr "Não foi possível mudar o status. Recarregue a página para conferir o chamado."
+
+#. js-lingui-id: A8RcuG
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Nenhum setor recebe chamados externos no momento."
+msgstr "Nenhum setor recebe chamados externos no momento."
+
+#. js-lingui-id: ivEts+
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Nexo"
+msgstr "Nexo"
+
+#. js-lingui-id: qFkvjV
+#: src/pages/support-ticket/PublicSupportTicketPage.tsx
+msgid "Protocolo: {receipt}"
+msgstr "Protocolo: {receipt}"
+
+#. js-lingui-id: l4dkgI
+#: src/modules/support-ticket/hooks/useSupportTicketMetadata.ts
+msgid "Responsável"
+msgstr "Responsável"
+
+#. js-lingui-id: Pg/yjn
+#: src/modules/support-ticket/hooks/useSupportTicketMetadata.ts
+msgid "Sem vencimento"
+msgstr "Sem vencimento"
+
+#. js-lingui-id: PdkJqV
+#: src/modules/support-ticket/hooks/useSupportTicketMetadata.ts
+msgid "Usuário externo"
+msgstr "Usuário externo"
+
+#. js-lingui-id: 1W/Z1i
+#: src/modules/support-ticket/hooks/useSupportTicketMetadata.ts
+msgid "Usuário indisponível"
+msgstr "Usuário indisponível"
+
+#. js-lingui-id: tvd891
+#: src/modules/support-ticket/hooks/useSupportTicketMetadata.ts
+msgid "Vencimento"
+msgstr "Vencimento"

@@ -1,5 +1,11 @@
 import { Module } from '@nestjs/common';
 
+import { WorkspaceDomainsModule } from 'src/engine/core-modules/domain/workspace-domains/workspace-domains.module';
+import { PublicSupportTicketAttachmentController } from 'src/engine/core-modules/support-ticket/public-support-ticket-attachment.controller';
+import { PublicSupportTicketResolver } from 'src/engine/core-modules/support-ticket/public-support-ticket.resolver';
+import { PublicSupportTicketService } from 'src/engine/core-modules/support-ticket/public-support-ticket.service';
+import { SupportTicketTrackingTokenService } from 'src/engine/core-modules/support-ticket/support-ticket-tracking-token.service';
+import { ThrottlerModule } from 'src/engine/core-modules/throttler/throttler.module';
 import { TokenModule } from 'src/engine/core-modules/auth/token/token.module';
 import { FileModule } from 'src/engine/core-modules/file/file.module';
 import { SupportTicketAttachmentController } from 'src/engine/core-modules/support-ticket/support-ticket-attachment.controller';
@@ -13,13 +19,22 @@ import { WorkspaceCacheStorageModule } from 'src/engine/workspace-cache-storage/
 @Module({
   imports: [
     SupportSectorModule,
+    WorkspaceDomainsModule,
     FileModule,
     PermissionsModule,
     TokenModule,
+    ThrottlerModule,
     WorkspaceCacheStorageModule,
   ],
-  controllers: [SupportTicketAttachmentController],
+  exports: [SupportTicketTrackingTokenService, WorkspaceDomainsModule],
+  controllers: [
+    SupportTicketAttachmentController,
+    PublicSupportTicketAttachmentController,
+  ],
   providers: [
+    PublicSupportTicketResolver,
+    PublicSupportTicketService,
+    SupportTicketTrackingTokenService,
     SupportTicketResolver,
     SupportTicketService,
     SupportTicketAttachmentService,

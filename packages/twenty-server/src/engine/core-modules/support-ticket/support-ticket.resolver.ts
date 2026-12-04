@@ -97,7 +97,7 @@ class SupportTicketFormDefinition {
 }
 
 @InputType()
-class SupportTicketAttachmentInput implements SupportTicketUpload {
+export class SupportTicketAttachmentInput implements SupportTicketUpload {
   @Field(() => UUIDScalarType)
   id: string;
 

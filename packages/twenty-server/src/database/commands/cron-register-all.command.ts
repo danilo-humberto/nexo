@@ -1,3 +1,4 @@
+import { DispatchSupportTicketNotificationsJob } from 'src/engine/core-modules/support-ticket/dispatch-support-ticket-notifications.job';
 import { Logger } from '@nestjs/common';
 
 import { Command, CommandRunner } from 'nest-commander';
@@ -104,6 +105,12 @@ export class CronRegisterAllCommand extends CommandRunner {
     for (const jobName of LEGACY_CRON_JOB_NAMES) {
       await this.cronMessageQueueService.removeCron({ jobName });
     }
+
+    await this.cronMessageQueueService.addCron({
+      jobName: DispatchSupportTicketNotificationsJob.name,
+      data: undefined,
+      options: { repeat: { every: 15000 } },
+    });
 
     const isSigningKeyAutoRotationEnabled = isDefined(
       this.twentyConfigService.get('SIGNING_KEY_ROTATION_DAYS'),

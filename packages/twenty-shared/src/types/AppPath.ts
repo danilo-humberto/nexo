@@ -18,6 +18,8 @@ export enum AppPath {
   GettingStarted = '/getting-started',
   MySupportTickets = '/meus-chamados/:ticketId?',
   NewSupportTicket = '/chamados/novo',
+  PublicSupportTicketOpen = '/central-de-chamados/:workspaceId',
+  PublicSupportTicketTracking = '/central-de-chamados/:workspaceId/acompanhar/:ticketId',
   SupportTicketQueue = '/chamados/:ticketId?',
   SupportTicketForms = '/formularios-de-chamados/:sectorId?',
   Index = '/',

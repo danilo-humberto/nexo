@@ -341,6 +341,7 @@ import { AddSourceFieldToFieldPermissionFastInstanceCommand } from 'src/database
 import { AddInboxViewTypeFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1795526052553-add-inbox-view-type';
 import { CreateSupportSectorFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796036400000-create-support-sector';
 import { AddSupportTicketFormFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796142681000-add-support-ticket-form';
+import { AddPublicSupportTicketsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796396400000-add-public-support-tickets';
 import { AddSupportTicketDueDateFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796306400000-add-support-ticket-due-date';
 import { CreateSupportTicketFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796126400000-create-support-ticket';
 
@@ -688,4 +689,5 @@ export const INSTANCE_COMMANDS = [
   CreateSupportTicketFastInstanceCommand,
   AddSupportTicketFormFastInstanceCommand,
   AddSupportTicketDueDateFastInstanceCommand,
+  AddPublicSupportTicketsFastInstanceCommand,
 ];

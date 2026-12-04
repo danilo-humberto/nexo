@@ -8,6 +8,10 @@ import { InjectMessageQueue } from 'src/engine/core-modules/message-queue/decora
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
 import { MessageQueueService } from 'src/engine/core-modules/message-queue/services/message-queue.service';
 
+export type QueuedEmailOptions = SendMailOptions & {
+  redactContentInLogs?: boolean;
+};
+
 @Injectable()
 export class EmailService {
   constructor(
@@ -15,11 +19,27 @@ export class EmailService {
     private readonly messageQueueService: MessageQueueService,
   ) {}
 
-  async send(sendMailOptions: SendMailOptions): Promise<void> {
-    await this.messageQueueService.add<SendMailOptions>(
+  async send(
+    sendMailOptions: QueuedEmailOptions,
+    jobId?: string,
+  ): Promise<void> {
+    const retryOptions = { retryLimit: 3, backoff: EMAIL_SEND_RETRY_BACKOFF };
+
+    if (jobId) {
+      // A bulk entry preserves the exact job ID through active, delayed and completed states.
+      await this.messageQueueService.bulkAdd<QueuedEmailOptions>(
+        EmailSenderJob.name,
+        [{ data: sendMailOptions, jobId, isSystemJob: true }],
+        { ...retryOptions, doNotCheckDuplicatesBasedOnPrefix: true },
+      );
+
+      return;
+    }
+
+    await this.messageQueueService.add<QueuedEmailOptions>(
       EmailSenderJob.name,
       sendMailOptions,
-      { retryLimit: 3, backoff: EMAIL_SEND_RETRY_BACKOFF, isSystemJob: true },
+      { ...retryOptions, isSystemJob: true },
     );
   }
 }

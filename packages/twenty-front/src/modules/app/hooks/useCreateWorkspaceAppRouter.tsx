@@ -23,6 +23,12 @@ import { MainAppLayoutWithSidePanel } from '@/app/components/MainAppLayoutWithSi
 import { Verify } from '~/pages/onboarding/Verify';
 import { lazyWithPreload } from '~/utils/lazyWithPreload';
 
+const PublicSupportTicketPage = lazy(() =>
+  import('~/pages/support-ticket/PublicSupportTicketPage').then((module) => ({
+    default: module.PublicSupportTicketPage,
+  })),
+);
+
 const SignInUp = lazy(() =>
   import('~/pages/auth/SignInUp').then((module) => ({
     default: module.SignInUp,
@@ -106,6 +112,18 @@ const createWorkspaceAppRouter = ({
   });
 
   return createBrowserRouter([
+    ...[
+      AppPath.PublicSupportTicketOpen,
+      AppPath.PublicSupportTicketTracking,
+    ].map((path) => ({
+      path,
+      element: (
+        <LazyRoute>
+          <PublicSupportTicketPage />
+        </LazyRoute>
+      ),
+      errorElement: <AppRouteErrorFallback />,
+    })),
     {
       element: (
         <WorkspaceRouteObjectsProvider routeObjects={workspaceRouteObjects} />

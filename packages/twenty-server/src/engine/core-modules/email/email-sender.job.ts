@@ -1,4 +1,4 @@
-import { SendMailOptions } from 'nodemailer';
+import { type QueuedEmailOptions } from 'src/engine/core-modules/email/email.service';
 
 import { EmailSenderService } from 'src/engine/core-modules/email/email-sender.service';
 import { Process } from 'src/engine/core-modules/message-queue/decorators/process.decorator';
@@ -10,7 +10,7 @@ export class EmailSenderJob {
   constructor(private readonly emailSenderService: EmailSenderService) {}
 
   @Process(EmailSenderJob.name)
-  async handle(data: SendMailOptions): Promise<void> {
+  async handle(data: QueuedEmailOptions): Promise<void> {
     await this.emailSenderService.send(data);
   }
 }

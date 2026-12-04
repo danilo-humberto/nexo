@@ -212,6 +212,29 @@ export class SupportSectorService {
     });
   }
 
+  async setExternalIntake(
+    workspaceId: string,
+    sectorId: string,
+    acceptsExternalRequests: boolean,
+  ) {
+    return this.dataSource.transaction(async (manager) => {
+      await lockSupportCenterWorkspace(manager, workspaceId);
+      const sector = await this.assertActiveSector(
+        workspaceId,
+        sectorId,
+        manager,
+      );
+
+      await manager.update(
+        SupportSectorEntity,
+        { workspaceId, id: sector.id },
+        { acceptsExternalRequests },
+      );
+
+      return { ...sector, acceptsExternalRequests };
+    });
+  }
+
   async deactivate(workspaceId: string, sectorId: string) {
     return this.dataSource.transaction(async (manager) => {
       await lockSupportCenterWorkspace(manager, workspaceId);

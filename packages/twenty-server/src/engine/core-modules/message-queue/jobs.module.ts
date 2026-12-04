@@ -1,3 +1,5 @@
+import { DispatchSupportTicketNotificationsJob } from 'src/engine/core-modules/support-ticket/dispatch-support-ticket-notifications.job';
+import { SupportTicketModule } from 'src/engine/core-modules/support-ticket/support-ticket.module';
 import { Module } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -84,6 +86,7 @@ import { WorkflowModule } from 'src/modules/workflow/workflow.module';
     UserModule,
     UserVarsModule,
     EmailModule,
+    SupportTicketModule,
     BillingModule,
     UserWorkspaceModule,
     WorkspaceModule,
@@ -125,6 +128,7 @@ import { WorkflowModule } from 'src/modules/workflow/workflow.module';
     CleanSuspendedWorkspacesJob,
     CleanOnboardingWorkspacesJob,
     EmailSenderJob,
+    DispatchSupportTicketNotificationsJob,
     SendCampaignEmailJob,
     AddPeopleToMessageListJob,
     SendCampaignEmailBatchJob,

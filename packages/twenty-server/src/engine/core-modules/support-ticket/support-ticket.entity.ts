@@ -30,6 +30,10 @@ import { WorkspaceRelatedEntity } from 'src/engine/workspace-manager/types/works
   upgradeCommandName: CREATE_SUPPORT_TICKET_UPGRADE_COMMAND_NAME,
 })
 @Unique('UQ_SUPPORT_TICKET_WORKSPACE_ID_ID', ['workspaceId', 'id'])
+@Unique('UQ_SUPPORT_TICKET_EXTERNAL_SUBMISSION', [
+  'workspaceId',
+  'externalSubmissionId',
+])
 @Index('IDX_SUPPORT_TICKET_SECTOR', ['workspaceId', 'sectorId'])
 @Index('IDX_SUPPORT_TICKET_REQUESTER', ['workspaceId', 'requesterUserId'])
 @Check(
@@ -82,6 +86,13 @@ export class SupportTicketEntity extends WorkspaceRelatedEntity {
 
   @Column('varchar', { length: 254, nullable: true })
   requesterEmail: string | null;
+
+  @WasIntroducedInUpgrade({
+    upgradeCommandName:
+      '2.63.0_AddPublicSupportTicketsFastInstanceCommand_1796396400000',
+  })
+  @Column('uuid', { nullable: true })
+  externalSubmissionId: string | null;
 
   @Field()
   @Column('varchar', { length: 160 })

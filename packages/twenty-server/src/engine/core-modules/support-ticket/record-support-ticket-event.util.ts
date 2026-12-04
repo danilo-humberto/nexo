@@ -1,7 +1,7 @@
 import { type EntityManager } from 'typeorm';
 
 import { SupportTicketEntity } from 'src/engine/core-modules/support-ticket/support-ticket.entity';
-import { type SupportTicketEventKind } from 'src/engine/core-modules/support-ticket/support-ticket.enums';
+import { SupportTicketEventKind } from 'src/engine/core-modules/support-ticket/support-ticket.enums';
 import { SupportTicketEventEntity } from 'src/engine/core-modules/support-ticket/support-ticket-event.entity';
 
 type SupportTicketEventData = Pick<
@@ -13,7 +13,7 @@ export const recordSupportTicketEvent = async (
   manager: EntityManager,
   ticket: SupportTicketEntity,
   previous: Pick<SupportTicketEntity, 'status' | 'sectorId'> | null,
-  actorUserWorkspaceId: string,
+  actorUserWorkspaceId: string | null,
   kind: SupportTicketEventKind,
   data: Partial<SupportTicketEventData> = {},
 ) => {
@@ -40,6 +40,10 @@ export const recordSupportTicketEvent = async (
     kind,
     status,
     sectorId,
+    notificationPending:
+      kind === SupportTicketEventKind.TEAM_REPLIED ||
+      (previous !== null && previous.status !== status) ||
+      (kind === SupportTicketEventKind.OPENED && ticket.requesterEmail != null),
     previousStatus: previous?.status ?? null,
     previousSectorId:
       previous && previous.sectorId !== sectorId ? previous.sectorId : null,

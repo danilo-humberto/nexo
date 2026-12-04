@@ -1,5 +1,8 @@
 import { NetworkStatus } from '@apollo/client';
 import { skipToken, useQuery } from '@apollo/client/react';
+import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { useCopyToClipboard } from '~/hooks/useCopyToClipboard';
 import { useLingui } from '@lingui/react/macro';
 import { styled } from '@linaria/react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -279,6 +282,32 @@ const SupportTicketList = ({
   );
 };
 
+const CopyPublicSupportTicketLink = () => {
+  const { t } = useLingui();
+  const currentWorkspace = useAtomStateValue(currentWorkspaceState);
+  const { copyToClipboard } = useCopyToClipboard();
+
+  if (!currentWorkspace) {
+    return null;
+  }
+
+  const url = new URL(
+    getAppPath(AppPath.PublicSupportTicketOpen, {
+      workspaceId: currentWorkspace.id,
+    }),
+    currentWorkspace.workspaceUrls.customUrl ??
+      currentWorkspace.workspaceUrls.subdomainUrl,
+  ).toString();
+
+  return (
+    <StyledSupportTicketBar>
+      <Button variant="outline" onClick={() => copyToClipboard(url)}>
+        {t`Copiar link de abertura pública`}
+      </Button>
+    </StyledSupportTicketBar>
+  );
+};
+
 const SupportTicketForms = ({
   access,
   destinations,
@@ -329,6 +358,7 @@ const SupportTicketForms = ({
       {selectedSectorId && !canEditSelectedSector && (
         <StyledSupportTicketError role="alert">{t`Você não pode editar o formulário deste setor.`}</StyledSupportTicketError>
       )}
+      {editable.length > 0 && <CopyPublicSupportTicketLink />}
       {editable.length === 0 && (
         <p>{t`Nenhum setor disponível para edição.`}</p>
       )}

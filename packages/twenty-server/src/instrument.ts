@@ -133,11 +133,22 @@ if (process.env.EXCEPTION_HANDLER_DRIVER === ExceptionHandlerDriver.SENTRY) {
 
       return span;
     }),
-    beforeSend: removeAiContentFromSentryEvent,
-    beforeSendTransaction: (event) =>
-      event.contexts?.trace?.op === 'gen_ai.invoke_agent'
+    beforeSend: (event) => {
+      if (event.request?.headers) {
+        delete event.request.headers['x-support-ticket-token'];
+      }
+
+      return removeAiContentFromSentryEvent(event);
+    },
+    beforeSendTransaction: (event) => {
+      if (event.request?.headers) {
+        delete event.request.headers['x-support-ticket-token'];
+      }
+
+      return event.contexts?.trace?.op === 'gen_ai.invoke_agent'
         ? { ...event, spans: event.spans?.filter(({ op }) => op !== 'db') }
-        : event,
+        : event;
+    },
   });
 }
 

@@ -4,6 +4,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
@@ -24,7 +25,17 @@ import {
 @WasIntroducedInUpgrade({
   upgradeCommandName: CREATE_SUPPORT_TICKET_UPGRADE_COMMAND_NAME,
 })
+@Index('IDX_SUPPORT_TICKET_EVENT_NOTIFICATION_PENDING', ['createdAt'], {
+  where: '"notificationPending"',
+})
 export class SupportTicketEventEntity {
+  @WasIntroducedInUpgrade({
+    upgradeCommandName:
+      '2.63.0_AddPublicSupportTicketsFastInstanceCommand_1796396400000',
+  })
+  @Column('boolean', { default: false })
+  notificationPending: boolean;
+
   @Column('uuid')
   workspaceId: string;
 
