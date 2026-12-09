@@ -84,14 +84,18 @@ const flatEntityMapsCacheServiceWithMcpServer = {
 const buildService = async ({
   flatEntityMapsCacheService = {},
   featureFlagService = {},
+  workspaceOrmManager = {},
+  findRecordsService = {},
 }: {
   flatEntityMapsCacheService?: object;
   featureFlagService?: object;
+  workspaceOrmManager?: object;
+  findRecordsService?: object;
 } = {}) => {
   const testingModule = await Test.createTestingModule({
     providers: [
       WorkflowVersionStepOperationsWorkspaceService,
-      { provide: WorkspaceOrmManager, useValue: {} },
+      { provide: WorkspaceOrmManager, useValue: workspaceOrmManager },
       {
         provide: getWorkspaceScopedRepositoryToken(ObjectMetadataEntity),
         useValue: {},
@@ -103,7 +107,7 @@ const buildService = async ({
         useValue: flatEntityMapsCacheService,
       },
       { provide: CoreWorkflowTriggerService, useValue: {} },
-      { provide: FindRecordsService, useValue: {} },
+      { provide: FindRecordsService, useValue: findRecordsService },
       { provide: FeatureFlagService, useValue: featureFlagService },
       { provide: WorkflowAiAgentStepAgentService, useValue: {} },
     ],
@@ -111,6 +115,88 @@ const buildService = async ({
 
   return testingModule.get(WorkflowVersionStepOperationsWorkspaceService);
 };
+
+describe('WorkflowVersionStepOperationsWorkspaceService form selections', () => {
+  const recordId = 'e2c9964b-994e-434f-813e-1defbb188ba9';
+  const step = {
+    settings: {
+      input: [
+        {
+          name: 'company',
+          type: 'RECORD',
+          settings: { objectName: 'company' },
+        },
+      ],
+    },
+  } as never;
+  const recordReadContext = {
+    authContext: { type: 'application' } as never,
+    submitterAuthContext: { type: 'user' } as never,
+  };
+
+  it('keeps fields visible to both the run and the submitter', async () => {
+    const execute = jest
+      .fn()
+      .mockResolvedValueOnce({
+        success: true,
+        result: {
+          records: [{ id: recordId, name: 'Shared', runOnly: 'private' }],
+        },
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        result: {
+          records: [{ id: recordId, name: 'Shared', userOnly: 'private' }],
+        },
+      });
+    const service = await buildService({
+      workspaceOrmManager: {
+        executeInWorkspaceContext: (callback: () => unknown) => callback(),
+      },
+      findRecordsService: { execute },
+    });
+
+    await expect(
+      service.enrichFormStepResponse({
+        workspaceId: WORKSPACE_ID,
+        step,
+        response: { company: { id: recordId } },
+        recordReadContext,
+      }),
+    ).resolves.toEqual({ company: { id: recordId, name: 'Shared' } });
+    expect(execute).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        authContext: recordReadContext.submitterAuthContext,
+      }),
+    );
+  });
+
+  it('refuses a selection when only the run can read it', async () => {
+    const service = await buildService({
+      workspaceOrmManager: {
+        executeInWorkspaceContext: (callback: () => unknown) => callback(),
+      },
+      findRecordsService: {
+        execute: jest
+          .fn()
+          .mockResolvedValueOnce({
+            success: true,
+            result: { records: [{ id: recordId }] },
+          })
+          .mockResolvedValueOnce({ success: true, result: { records: [] } }),
+      },
+    });
+
+    await expect(
+      service.enrichFormStepResponse({
+        workspaceId: WORKSPACE_ID,
+        step,
+        response: { company: { id: recordId } },
+        recordReadContext,
+      }),
+    ).rejects.toThrow('cannot be read with the permissions of this run');
+  });
+});
 
 describe('WorkflowVersionStepOperationsWorkspaceService code steps', () => {
   it('creates a CODE step holding the seed source and no logic function', async () => {

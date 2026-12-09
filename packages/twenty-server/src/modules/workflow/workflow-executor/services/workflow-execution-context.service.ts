@@ -15,6 +15,7 @@ import { CoreEntityCacheService } from 'src/engine/core-entity-cache/services/co
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type FlatWorkflow } from 'src/engine/metadata-modules/flat-workflow/types/flat-workflow.type';
+import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { RolePermissionsService } from 'src/engine/permissions/role-permissions.service';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { type WorkflowRunWorkspaceEntity } from 'src/modules/workflow/common/standard-objects/workflow-run.workspace-entity';
@@ -23,7 +24,10 @@ import {
   WorkflowStepExecutorExceptionCode,
 } from 'src/modules/workflow/workflow-executor/exceptions/workflow-step-executor.exception';
 import { type WorkflowRunInfo } from 'src/modules/workflow/workflow-executor/types/workflow-action-input.type';
-import { type WorkflowExecutionContext } from 'src/modules/workflow/workflow-executor/types/workflow-execution-context.type';
+import {
+  type WorkflowExecutionContext,
+  type WorkflowFormRecordReadContext,
+} from 'src/modules/workflow/workflow-executor/types/workflow-execution-context.type';
 import { resolveWorkflowRunApplicationOrThrow } from 'src/modules/workflow/workflow-executor/utils/resolve-workflow-run-application-or-throw.util';
 import { WorkflowRunWorkspaceService as WorkflowRunService } from 'src/modules/workflow/workflow-runner/workflow-run/workflow-run.workspace-service';
 
@@ -36,6 +40,7 @@ export class WorkflowExecutionContextService {
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly coreEntityCacheService: CoreEntityCacheService,
     private readonly rolePermissionsService: RolePermissionsService,
+    private readonly principalPermissionsReadService: PrincipalPermissionsReadService,
   ) {}
 
   async getExecutionContext(
@@ -52,14 +57,15 @@ export class WorkflowExecutionContextService {
     return this.buildExecutionContext(workflowRun, workspace);
   }
 
-  // workspace workflow forms still read picked records unrestricted, relations included
   async getFormRecordReadContext({
     workflowRun,
     workspaceId,
+    submitterAuthContext,
   }: {
     workflowRun: WorkflowRunWorkspaceEntity;
     workspaceId: string;
-  }): Promise<WorkflowExecutionContext | null> {
+    submitterAuthContext: WorkspaceAuthContext;
+  }): Promise<WorkflowFormRecordReadContext | null> {
     const [workspace, { flatWorkflowMaps }] = await Promise.all([
       this.findWorkspaceOrThrow(workspaceId),
       this.workspaceCacheService.getOrRecompute(workspaceId, [
@@ -67,14 +73,32 @@ export class WorkflowExecutionContextService {
       ]),
     ]);
 
+    const principals =
+      await this.principalPermissionsReadService.resolvePermissionsPrincipalsOrThrow(
+        { authContext: submitterAuthContext },
+      );
+    const isSubmitterRestricted = isDefined(
+      principals.supportSectorCrmObjectIds,
+    );
+
     if (
       this.getRunWorkflowOrThrow({ workflowRun, flatWorkflowMaps })
         .applicationId === workspace.workspaceCustomApplicationId
     ) {
-      return null;
+      return isSubmitterRestricted
+        ? { authContext: submitterAuthContext }
+        : null;
     }
 
-    return this.buildExecutionContext(workflowRun, workspace);
+    const { authContext } = await this.buildExecutionContext(
+      workflowRun,
+      workspace,
+    );
+
+    return {
+      authContext,
+      ...(isSubmitterRestricted && { submitterAuthContext }),
+    };
   }
 
   assertRunApplicationCanTriggerStepTargetOrThrow({

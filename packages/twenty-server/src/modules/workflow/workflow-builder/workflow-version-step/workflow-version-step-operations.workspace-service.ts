@@ -50,7 +50,9 @@ import {
 import { WorkflowMetadataReadService } from 'src/modules/workflow/common/workspace-services/workflow-metadata-read.workspace-service';
 import { type OutputSchema } from 'src/modules/workflow/workflow-builder/workflow-schema/types/output-schema.type';
 import { WorkflowAiAgentStepAgentService } from 'src/modules/workflow/workflow-builder/workflow-version-step/services/workflow-ai-agent-step-agent.service';
-import { type WorkflowExecutionContext } from 'src/modules/workflow/workflow-executor/types/workflow-execution-context.type';
+import { isDeepStrictEqual } from 'node:util';
+import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { type WorkflowFormRecordReadContext } from 'src/modules/workflow/workflow-executor/types/workflow-execution-context.type';
 import { type BaseWorkflowActionSettings } from 'src/modules/workflow/workflow-executor/workflow-actions/types/workflow-action-settings.type';
 import {
   type WorkflowAction,
@@ -756,7 +758,7 @@ export class WorkflowVersionStepOperationsWorkspaceService {
     workspaceId: string;
     step: WorkflowFormAction;
     response: Record<string, unknown>;
-    recordReadContext?: Pick<WorkflowExecutionContext, 'authContext'>;
+    recordReadContext?: WorkflowFormRecordReadContext;
   }) {
     const authContext = buildSystemAuthContext(workspaceId);
 
@@ -781,13 +783,37 @@ export class WorkflowVersionStepOperationsWorkspaceService {
             isValidUuid(recordId)
           ) {
             if (isDefined(recordReadContext)) {
+              const selection = {
+                objectName: field.settings.objectName,
+                recordId,
+              };
+              const record = await this.findSelectedRecordOrThrow({
+                ...selection,
+                authContext: recordReadContext.authContext,
+              });
+              const { submitterAuthContext } = recordReadContext;
+              if (!isDefined(submitterAuthContext)) {
+                return { key, value: record };
+              }
+
+              const submitterRecord = await this.findSelectedRecordOrThrow({
+                ...selection,
+                authContext: submitterAuthContext,
+              });
+              const submitterFields = new Map(Object.entries(submitterRecord));
+
               return {
                 key,
-                value: await this.findSelectedRecordOrThrow({
-                  objectName: field.settings.objectName,
-                  recordId,
-                  recordReadContext,
-                }),
+                value: Object.fromEntries(
+                  Object.entries(record).filter(
+                    ([fieldName, fieldValue]) =>
+                      submitterFields.has(fieldName) &&
+                      isDeepStrictEqual(
+                        fieldValue,
+                        submitterFields.get(fieldName),
+                      ),
+                  ),
+                ),
               };
             }
 
@@ -834,17 +860,17 @@ export class WorkflowVersionStepOperationsWorkspaceService {
   private async findSelectedRecordOrThrow({
     objectName,
     recordId,
-    recordReadContext,
+    authContext,
   }: {
     objectName: string;
     recordId: string;
-    recordReadContext: Pick<WorkflowExecutionContext, 'authContext'>;
+    authContext: WorkspaceAuthContext;
   }) {
     const { success, result } = await this.findRecordsService.execute({
       objectName,
       filter: { id: { eq: recordId } },
       limit: 1,
-      authContext: recordReadContext.authContext,
+      authContext,
       shouldBuildEffectiveSelectFields: false,
     });
 

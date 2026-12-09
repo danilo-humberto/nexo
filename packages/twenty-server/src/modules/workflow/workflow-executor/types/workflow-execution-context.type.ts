@@ -11,3 +11,8 @@ export type WorkflowExecutionContext = {
   workflowId: string;
   workflowName: string | null;
 };
+
+export type WorkflowFormRecordReadContext = {
+  authContext: WorkspaceAuthContext;
+  submitterAuthContext?: WorkspaceAuthContext;
+};

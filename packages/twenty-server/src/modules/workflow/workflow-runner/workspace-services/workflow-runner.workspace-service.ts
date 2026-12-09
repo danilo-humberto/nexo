@@ -5,6 +5,7 @@ import { isDefined, isPlainObject, isValidUuid } from 'twenty-shared/utils';
 import { StepStatus } from 'twenty-shared/workflow';
 import { msg } from '@lingui/core/macro';
 
+import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { InjectMessageQueue } from 'src/engine/core-modules/message-queue/decorators/message-queue.decorator';
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
 import { MessageQueueService } from 'src/engine/core-modules/message-queue/services/message-queue.service';
@@ -20,7 +21,7 @@ import {
 import { WorkflowVersionStepOperationsWorkspaceService } from 'src/modules/workflow/workflow-builder/workflow-version-step/workflow-version-step-operations.workspace-service';
 import { WorkflowStepExecutorException } from 'src/modules/workflow/workflow-executor/exceptions/workflow-step-executor.exception';
 import { WorkflowExecutionContextService } from 'src/modules/workflow/workflow-executor/services/workflow-execution-context.service';
-import { type WorkflowExecutionContext } from 'src/modules/workflow/workflow-executor/types/workflow-execution-context.type';
+import { type WorkflowFormRecordReadContext } from 'src/modules/workflow/workflow-executor/types/workflow-execution-context.type';
 import { type WorkflowFormAction } from 'src/modules/workflow/workflow-executor/workflow-actions/types/workflow-action.type';
 import { isWorkflowFormAction } from 'src/modules/workflow/workflow-executor/workflow-actions/form/guards/is-workflow-form-action.guard';
 import {
@@ -75,11 +76,13 @@ export class WorkflowRunnerWorkspaceService {
 
   async submitFormStep({
     workspaceId,
+    submitterAuthContext,
     workflowRunId,
     stepId,
     response,
   }: {
     workspaceId: string;
+    submitterAuthContext: WorkspaceAuthContext;
     workflowRunId: string;
     stepId: string;
     response: Record<string, unknown>;
@@ -140,6 +143,7 @@ export class WorkflowRunnerWorkspaceService {
           response,
           recordReadContext: await this.findFormRecordReadContext({
             workspaceId,
+            submitterAuthContext,
             workflowRun,
             step,
           }),
@@ -185,19 +189,25 @@ export class WorkflowRunnerWorkspaceService {
 
   private async findFormRecordReadContext({
     workspaceId,
+    submitterAuthContext,
     workflowRun,
     step,
   }: {
     workspaceId: string;
+    submitterAuthContext: WorkspaceAuthContext;
     workflowRun: WorkflowRunWorkspaceEntity;
     step: WorkflowFormAction;
-  }): Promise<WorkflowExecutionContext | undefined> {
+  }): Promise<WorkflowFormRecordReadContext | undefined> {
     if (!step.settings.input.some((field) => field.type === 'RECORD')) {
       return undefined;
     }
 
     const formRecordReadContext = await this.workflowExecutionContextService
-      .getFormRecordReadContext({ workflowRun, workspaceId })
+      .getFormRecordReadContext({
+        workflowRun,
+        workspaceId,
+        submitterAuthContext,
+      })
       .catch((error: unknown) => {
         if (error instanceof WorkflowStepExecutorException) {
           throw new WorkflowVersionStepException(
