@@ -7,4 +7,5 @@ export type AccessPolicy = {
   authPrincipals: AuthPrincipalGuardConfig;
   requiredPermissionFlags: PermissionFlagType[];
   requiredFeatureFlags?: FeatureFlagKey[];
+  supportSectorCrmTool?: string;
 };

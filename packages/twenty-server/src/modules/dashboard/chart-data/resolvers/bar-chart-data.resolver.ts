@@ -27,6 +27,7 @@ import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
       application: true,
     },
     requiredPermissionFlags: [],
+    supportSectorCrmTool: 'dashboard',
   }),
 )
 @UsePipes(ResolverValidationPipe)

@@ -11,6 +11,7 @@ import {
 
 import GraphQLUpload from 'graphql-upload/GraphQLUpload.mjs';
 import { GraphQLJSON, GraphQLJSONObject } from 'graphql-type-json';
+import { PermissionFlagType } from 'twenty-shared/constants';
 import {
   type SupportTicketFormField,
   type SupportTicketFormSnapshot,
@@ -34,6 +35,9 @@ import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.ent
 import { AuthUserWorkspaceId } from 'src/engine/decorators/auth/auth-user-workspace-id.decorator';
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
 import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
+import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
+import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
+import { SettingPermissionsService } from 'src/engine/permissions/setting-permissions.service';
 import { PermissionsGraphqlApiExceptionFilter } from 'src/engine/permissions/utils/permissions-graphql-api-exception.filter';
 
 @ObjectType()
@@ -85,6 +89,15 @@ class SupportTicketAccess {
 }
 
 @ObjectType()
+class SupportSectorCrmAccess {
+  @Field(() => [UUIDScalarType])
+  objectIds: string[];
+
+  @Field(() => [String])
+  tools: string[];
+}
+
+@ObjectType()
 class SupportTicketFormDefinition {
   @Field(() => UUIDScalarType)
   sectorId: string;
@@ -112,16 +125,61 @@ export class SupportTicketAttachmentInput implements SupportTicketUpload {
 )
 @MetadataResolver()
 export class SupportTicketResolver {
-  constructor(private readonly supportTicketService: SupportTicketService) {}
+  constructor(
+    private readonly supportTicketService: SupportTicketService,
+    private readonly principalPermissionsReadService: PrincipalPermissionsReadService,
+    private readonly recordPermissionsReadService: RecordPermissionsReadService,
+    private readonly settingPermissionsService: SettingPermissionsService,
+  ) {}
+
+  @Query(() => SupportSectorCrmAccess, { nullable: true })
+  async supportSectorCrmAccess(
+    @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+  ) {
+    await this.supportTicketService.access({ workspaceId, userWorkspaceId });
+    const principals =
+      await this.principalPermissionsReadService.resolveUserWorkspacePermissionsPrincipalsOrThrow(
+        {
+          workspaceId,
+          userWorkspaceId,
+        },
+      );
+
+    if (principals.supportSectorCrmObjectIds === undefined) {
+      return null;
+    }
+
+    const [objectIds, permissions] = await Promise.all([
+      this.recordPermissionsReadService.findObjectMetadataIdsWithReadableRecords(
+        {
+          principals,
+        },
+      ),
+      this.settingPermissionsService.getUserWorkspacePermissions({
+        workspaceId,
+        userWorkspaceId,
+      }),
+    ]);
+    const tools = [...(principals.supportSectorCrmTools ?? [])].filter(
+      (tool) =>
+        tool === 'dashboard' ||
+        (tool === 'workflow' &&
+          permissions.permissionFlags[PermissionFlagType.WORKFLOWS]) ||
+        (tool === 'agent' &&
+          permissions.permissionFlags[PermissionFlagType.AI]),
+    );
+
+    return { objectIds: [...objectIds], tools };
+  }
 
   @Mutation(() => SupportTicketAssignmentResult)
   setSupportTicketDueDate(
     @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
     @AuthUserWorkspaceId() userWorkspaceId: string,
     @Args('ticketId', { type: () => UUIDScalarType }) ticketId: string,
-    @Args('dueDate', { type: () => String, nullable: true }) dueDate:
-      | string
-      | null,
+    @Args('dueDate', { type: () => String, nullable: true })
+    dueDate: string | null,
     @Args('expectedRevision', { type: () => Int }) expectedRevision: number,
   ) {
     return this.supportTicketService.setDueDate(

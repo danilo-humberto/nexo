@@ -18,6 +18,9 @@ import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.ent
 import { type IDataloaders } from 'src/engine/dataloaders/dataloader.interface';
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
 import { AllowSuspendedWorkspace } from 'src/engine/decorators/auth/allow-suspended-workspace.decorator';
+import { type Request } from 'express';
+
+import { buildWorkspaceAuthContextFromRequest } from 'src/engine/core-modules/auth/utils/build-workspace-auth-context-from-request.util';
 import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorators/metadata-resolver.decorator';
 import { PageLayoutTabDTO } from 'src/engine/metadata-modules/page-layout-tab/dtos/page-layout-tab.dto';
 import { PageLayoutWidgetDTO } from 'src/engine/metadata-modules/page-layout-widget/dtos/page-layout-widget.dto';
@@ -80,6 +83,7 @@ export class PageLayoutResolver {
   @UseGuards(AccessPolicyGuard(PAGE_LAYOUT_READ_ACCESS_POLICY))
   @AllowSuspendedWorkspace()
   async getPageLayouts(
+    @Context() context: { req: Request },
     @AuthWorkspace() workspace: WorkspaceEntity,
     @Args('objectMetadataId', { type: () => String, nullable: true })
     objectMetadataId?: string,
@@ -89,6 +93,7 @@ export class PageLayoutResolver {
     if (objectMetadataId || pageLayoutType) {
       return this.pageLayoutService.findBy({
         workspaceId: workspace.id,
+        authContext: buildWorkspaceAuthContextFromRequest(context.req),
         filter: {
           objectMetadataId,
           pageLayoutType,
@@ -96,18 +101,23 @@ export class PageLayoutResolver {
       });
     }
 
-    return this.pageLayoutService.findByWorkspaceId(workspace.id);
+    return this.pageLayoutService.findByWorkspaceId(
+      workspace.id,
+      buildWorkspaceAuthContextFromRequest(context.req),
+    );
   }
 
   @Query(() => PageLayoutDTO, { nullable: true })
   @UseGuards(AccessPolicyGuard(PAGE_LAYOUT_READ_ACCESS_POLICY))
   async getPageLayout(
+    @Context() context: { req: Request },
     @Args('id', { type: () => String }) id: string,
     @AuthWorkspace() workspace: WorkspaceEntity,
   ): Promise<PageLayoutDTO | null> {
     return this.pageLayoutService.findByIdOrThrow({
       id,
       workspaceId: workspace.id,
+      authContext: buildWorkspaceAuthContextFromRequest(context.req),
     });
   }
 

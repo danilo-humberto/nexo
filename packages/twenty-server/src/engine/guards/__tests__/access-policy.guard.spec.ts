@@ -1,6 +1,6 @@
 import { type ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { getRepositoryToken } from '@nestjs/typeorm';
+import { getDataSourceToken, getRepositoryToken } from '@nestjs/typeorm';
 
 import { buildExecutionContextMock } from 'test/utils/build-execution-context-mock.util';
 
@@ -436,6 +436,40 @@ const ACCESS_POLICY_SERVICE_PROVIDER = {
 };
 
 describe('AccessPolicyGuard', () => {
+  it.each([true, false])(
+    'applies the sector tool decision to an operation with no role flags (%s)',
+    async (isAllowed) => {
+      const hasSectorAccessToCrmTool = jest.fn().mockResolvedValue(isAllowed);
+      const service = await buildAccessPolicyServiceWithMocks({
+        settingPermissionsService: { hasSectorAccessToCrmTool },
+      });
+      const accessPolicy: AccessPolicy = {
+        authPrincipals: ACCEPT_EVERY_PRINCIPAL,
+        requiredPermissionFlags: [],
+        supportSectorCrmTool: 'dashboard',
+      };
+      const request = {
+        ...REQUEST_BY_PRINCIPAL_VARIANT['userSession.standard'],
+        userWorkspaceId: 'membership',
+        workspaceMemberId: 'workspace-member',
+        workspaceMember: { id: 'workspace-member' },
+      };
+
+      const result = canActivateOverHttp(accessPolicy, request, service);
+
+      if (isAllowed) {
+        await expect(result).resolves.toBe(true);
+      } else {
+        await expect(result).rejects.toBeInstanceOf(PermissionsException);
+      }
+
+      expect(hasSectorAccessToCrmTool).toHaveBeenCalledWith(
+        expect.objectContaining({ userWorkspaceId: 'membership' }),
+        'dashboard',
+      );
+    },
+  );
+
   describe('principals', () => {
     describe.each(PRINCIPAL_CASES)(
       'with $name',
@@ -1043,6 +1077,7 @@ describe('AccessPolicyGuard', () => {
           SettingPermissionsService,
           PrincipalPermissionsReadService,
           ApplicationGrantRoleLookupService,
+          { provide: getDataSourceToken(), useValue: {} },
           {
             provide: WorkspaceCacheService,
             useValue: mockWorkspaceCacheService,

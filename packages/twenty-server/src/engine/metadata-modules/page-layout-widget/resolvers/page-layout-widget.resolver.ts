@@ -22,6 +22,9 @@ import { IframeMediaPermissionDTO } from 'src/engine/core-modules/workspace/dtos
 import { type IDataloaders } from 'src/engine/dataloaders/dataloader.interface';
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
 import { AuthApplication } from 'src/engine/decorators/auth/auth-application.decorator';
+import { type Request } from 'express';
+
+import { buildWorkspaceAuthContextFromRequest } from 'src/engine/core-modules/auth/utils/build-workspace-auth-context-from-request.util';
 import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorators/metadata-resolver.decorator';
 import { CreatePageLayoutWidgetInput } from 'src/engine/metadata-modules/page-layout-widget/dtos/inputs/create-page-layout-widget.input';
 import { UpdatePageLayoutWidgetInput } from 'src/engine/metadata-modules/page-layout-widget/dtos/inputs/update-page-layout-widget.input';
@@ -113,11 +116,13 @@ export class PageLayoutWidgetResolver {
   @Query(() => [PageLayoutWidgetDTO])
   @UseGuards(AccessPolicyGuard(PAGE_LAYOUT_WIDGET_READ_ACCESS_POLICY))
   async getPageLayoutWidgets(
+    @Context() context: { req: Request },
     @AuthWorkspace() workspace: WorkspaceEntity,
     @Args('pageLayoutTabId', { type: () => String }) pageLayoutTabId: string,
   ): Promise<PageLayoutWidgetDTO[]> {
     return this.pageLayoutWidgetService.findByPageLayoutTabId({
       workspaceId: workspace.id,
+      authContext: buildWorkspaceAuthContextFromRequest(context.req),
       pageLayoutTabId,
     });
   }
@@ -125,12 +130,14 @@ export class PageLayoutWidgetResolver {
   @Query(() => PageLayoutWidgetDTO)
   @UseGuards(AccessPolicyGuard(PAGE_LAYOUT_WIDGET_READ_ACCESS_POLICY))
   async getPageLayoutWidget(
+    @Context() context: { req: Request },
     @Args('id', { type: () => String }) id: string,
     @AuthWorkspace() workspace: WorkspaceEntity,
   ): Promise<PageLayoutWidgetDTO> {
     return this.pageLayoutWidgetService.findByIdOrThrow({
       id,
       workspaceId: workspace.id,
+      authContext: buildWorkspaceAuthContextFromRequest(context.req),
     });
   }
 

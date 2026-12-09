@@ -3,6 +3,9 @@ import { Injectable } from '@nestjs/common';
 import { PageLayoutTabLayoutMode } from 'twenty-shared/types';
 import { isDefined, isPlainObject } from 'twenty-shared/utils';
 
+import { PageLayoutTabService } from 'src/engine/metadata-modules/page-layout-tab/services/page-layout-tab.service';
+import { workspaceAuthContextStorage } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
+import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { type ApplicationCallerOperation } from 'src/engine/core-modules/application/types/application-caller-operation.type';
 import { type FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
@@ -52,6 +55,7 @@ export class PageLayoutWidgetService {
     private readonly workspaceManyOrAllFlatEntityMapsCacheService: WorkspaceManyOrAllFlatEntityMapsCacheService,
     private readonly applicationService: ApplicationService,
     private readonly dashboardSyncService: DashboardSyncService,
+    private readonly pageLayoutTabService: PageLayoutTabService,
   ) {}
 
   async findWidgetApplication({
@@ -193,10 +197,21 @@ export class PageLayoutWidgetService {
   async findByPageLayoutTabId({
     workspaceId,
     pageLayoutTabId,
+    authContext = workspaceAuthContextStorage.getStore(),
   }: {
     workspaceId: string;
     pageLayoutTabId: string;
+    authContext?: WorkspaceAuthContext;
   }): Promise<PageLayoutWidgetDTO[]> {
+    if (
+      !(await this.pageLayoutTabService.canReadSectorTab({
+        workspaceId,
+        id: pageLayoutTabId,
+        authContext,
+      }))
+    )
+      return [];
+
     const flatPageLayoutWidgetMaps =
       await this.getFlatPageLayoutWidgetMaps(workspaceId);
 
@@ -223,9 +238,11 @@ export class PageLayoutWidgetService {
   async findByIdOrThrow({
     id,
     workspaceId,
+    authContext = workspaceAuthContextStorage.getStore(),
   }: {
     id: string;
     workspaceId: string;
+    authContext?: WorkspaceAuthContext;
   }): Promise<PageLayoutWidgetDTO> {
     const flatPageLayoutWidgetMaps =
       await this.getFlatPageLayoutWidgetMaps(workspaceId);
@@ -235,7 +252,19 @@ export class PageLayoutWidgetService {
       flatEntityMaps: flatPageLayoutWidgetMaps,
     });
 
-    if (!isDefined(flatWidget) || isDefined(flatWidget.deletedAt)) {
+    if (
+      !isDefined(flatWidget) ||
+      isDefined(flatWidget.deletedAt) ||
+      !(await this.pageLayoutTabService.canReadSectorTab({
+        workspaceId,
+        id: resolveEffectiveFlatEntityProperty({
+          metadataName: 'pageLayoutWidget',
+          flatEntity: flatWidget,
+          property: 'pageLayoutTabId',
+        }),
+        authContext,
+      }))
+    ) {
       throw new PageLayoutWidgetException(
         generatePageLayoutWidgetExceptionMessage(
           PageLayoutWidgetExceptionMessageKey.PAGE_LAYOUT_WIDGET_NOT_FOUND,

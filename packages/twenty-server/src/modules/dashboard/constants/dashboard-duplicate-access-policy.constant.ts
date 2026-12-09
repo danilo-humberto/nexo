@@ -13,4 +13,5 @@ export const DASHBOARD_DUPLICATE_ACCESS_POLICY: AccessPolicy = {
     application: true,
   },
   requiredPermissionFlags: [],
+  supportSectorCrmTool: 'dashboard',
 };

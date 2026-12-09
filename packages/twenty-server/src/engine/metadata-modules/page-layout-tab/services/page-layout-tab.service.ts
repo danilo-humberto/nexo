@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 
 import { isDefined } from 'twenty-shared/utils';
 
+import { PageLayoutService } from 'src/engine/metadata-modules/page-layout/services/page-layout.service';
+import { workspaceAuthContextStorage } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
+import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
@@ -37,15 +40,24 @@ export class PageLayoutTabService {
     private readonly workspaceManyOrAllFlatEntityMapsCacheService: WorkspaceManyOrAllFlatEntityMapsCacheService,
     private readonly applicationService: ApplicationService,
     private readonly dashboardSyncService: DashboardSyncService,
+    private readonly pageLayoutService: PageLayoutService,
   ) {}
 
   async findByPageLayoutId({
     workspaceId,
     pageLayoutId,
+    authContext = workspaceAuthContextStorage.getStore(),
   }: {
     workspaceId: string;
     pageLayoutId: string;
+    authContext?: WorkspaceAuthContext;
   }): Promise<PageLayoutTabDTO[]> {
+    if (!(await this.pageLayoutService.canReadSectorLayout({
+      workspaceId,
+      id: pageLayoutId,
+      authContext,
+    }))) return [];
+
     const { flatPageLayoutTabMaps, flatPageLayoutWidgetMaps } =
       await this.getPageLayoutTabFlatEntityMaps(workspaceId);
 
@@ -71,9 +83,11 @@ export class PageLayoutTabService {
   async findByIdOrThrow({
     id,
     workspaceId,
+    authContext = workspaceAuthContextStorage.getStore(),
   }: {
     id: string;
     workspaceId: string;
+    authContext?: WorkspaceAuthContext;
   }): Promise<PageLayoutTabDTO> {
     const { flatPageLayoutTabMaps, flatPageLayoutWidgetMaps } =
       await this.getPageLayoutTabFlatEntityMaps(workspaceId);
@@ -83,7 +97,15 @@ export class PageLayoutTabService {
       flatEntityMaps: flatPageLayoutTabMaps,
     });
 
-    if (!isDefined(flatTab) || isDefined(flatTab.deletedAt)) {
+    if (
+      !isDefined(flatTab) ||
+      isDefined(flatTab.deletedAt) ||
+      !(await this.pageLayoutService.canReadSectorLayout({
+        workspaceId,
+        id: flatTab.pageLayoutId,
+        authContext,
+      }))
+    ) {
       throw new PageLayoutTabException(
         generatePageLayoutTabExceptionMessage(
           PageLayoutTabExceptionMessageKey.PAGE_LAYOUT_TAB_NOT_FOUND,
@@ -99,6 +121,28 @@ export class PageLayoutTabService {
         flatPageLayoutWidgetMaps,
       }),
     );
+  }
+
+  async canReadSectorTab({
+    workspaceId,
+    id,
+    authContext,
+  }: {
+    workspaceId: string;
+    id: string | null | undefined;
+    authContext?: WorkspaceAuthContext;
+  }): Promise<boolean> {
+    const { flatPageLayoutTabMaps } = await this.getPageLayoutTabFlatEntityMaps(workspaceId);
+    const tab = id ? findFlatEntityByIdInFlatEntityMaps({
+      flatEntityId: id,
+      flatEntityMaps: flatPageLayoutTabMaps,
+    }) : undefined;
+
+    return this.pageLayoutService.canReadSectorLayout({
+      workspaceId,
+      id: isDefined(tab) && !isDefined(tab.deletedAt) ? tab.pageLayoutId : undefined,
+      authContext,
+    });
   }
 
   private async getPageLayoutTabFlatEntityMaps(workspaceId: string): Promise<{

@@ -928,6 +928,9 @@ export class RecordPermissionsReadService {
       buildEntrySQLCondition,
       isUncorrelated,
       canRelatedRecordPathExtendAccessToObject: (reachedFlatObjectMetadata) =>
+        principals.supportSectorCrmObjectIds?.has(
+          reachedFlatObjectMetadata.id,
+        ) !== false &&
         canRelatedRecordPathExtendAccessToObject({
           principals,
           metadataMaps,
@@ -977,6 +980,8 @@ export class RecordPermissionsReadService {
     hypotheticalRecordShareAccessLevel?: RecordShareAccessLevel;
   }): SQLCondition | boolean {
     if (
+      principals.supportSectorCrmObjectIds?.has(flatObjectMetadata.id) ===
+        false ||
       !areRecordIdsReadableByPrincipals({
         principals,
         metadataMaps,
@@ -1007,7 +1012,10 @@ export class RecordPermissionsReadService {
   }: ObjectOperationQuestion): Promise<
     PermissionsObjectAccessRequest | undefined
   > {
-    if (!isDefined(principals)) {
+    if (
+      !isDefined(principals) ||
+      principals.supportSectorCrmObjectIds?.has(objectMetadataId) === false
+    ) {
       return undefined;
     }
 

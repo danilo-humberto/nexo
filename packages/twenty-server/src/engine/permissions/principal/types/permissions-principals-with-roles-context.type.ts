@@ -34,6 +34,8 @@ export type PermissionsApplicationPrincipalWithRole =
 
 export type PermissionsPrincipalsWithRolesContext = {
   workspaceId: string;
+  supportSectorCrmObjectIds?: ReadonlySet<string>;
+  supportSectorCrmTools?: ReadonlySet<string>;
   mainPrincipal: PermissionsMainPrincipalWithRole;
   limitingPrincipal?: PermissionsLimitingPrincipalWithRole;
   applicationPrincipal: PermissionsApplicationPrincipalWithRole;

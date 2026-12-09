@@ -9,14 +9,15 @@ import { type FlatApplication } from 'src/engine/core-modules/application/types/
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type FlatRolePermissionFlagMaps } from 'src/engine/metadata-modules/flat-role-permission-flag/types/flat-role-permission-flag-maps.type';
 import { type FlatRoleMaps } from 'src/engine/metadata-modules/flat-role/types/flat-role-maps.type';
+import { type PermissionsPrincipalsWithRolesContext } from 'src/engine/permissions/principal/types/permissions-principals-with-roles-context.type';
 import { isPermissionFlagGrantedToFlatRole } from 'src/engine/metadata-modules/flat-role/utils/is-permission-flag-granted-to-flat-role.util';
 import { type UserWorkspacePermissions } from 'src/engine/permissions/types/user-workspace-permissions.type';
 import { isSystemAuthContext } from 'src/engine/core-modules/auth/guards/is-system-auth-context.guard';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { getPermissionsPrincipalsLimitingRoleIds } from 'src/engine/permissions/internal/principal/utils/get-permissions-principals-limiting-role-ids.util';
+import { restrictRecordsPermissionsToSupportSector } from 'src/engine/permissions/internal/role/utils/restrict-records-permissions-to-support-sector.util';
 import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { findUserWorkspaceRoleIdsOrThrow } from 'src/engine/permissions/internal/principal/utils/find-user-workspace-role-ids-or-throw.util';
-import { buildRolePermissionsPrincipals } from 'src/engine/permissions/internal/principal/utils/build-role-permissions-principals.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { ApplicationGrantRoleLookupService } from 'src/engine/core-modules/application/application-grant-role-lookup/services/application-grant-role-lookup.service';
 
@@ -27,6 +28,42 @@ export class SettingPermissionsService {
     private readonly principalPermissionsReadService: PrincipalPermissionsReadService,
     private readonly applicationGrantRoleLookupService: ApplicationGrantRoleLookupService,
   ) {}
+
+  private isSectorPermissionFlagAllowed({
+    principals,
+    permissionFlag,
+  }: {
+    principals: PermissionsPrincipalsWithRolesContext;
+    permissionFlag: PermissionFlagType;
+  }): boolean {
+    const ids = principals.supportSectorCrmObjectIds;
+
+    if (ids === undefined) return true;
+
+    switch (permissionFlag) {
+      case PermissionFlagType.PROFILE_INFORMATION:
+        return true;
+      case PermissionFlagType.WORKFLOWS:
+        return principals.supportSectorCrmTools?.has('workflow') === true;
+      case PermissionFlagType.LAYOUTS:
+        return principals.supportSectorCrmTools?.has('dashboard') === true;
+      case PermissionFlagType.AI:
+      case PermissionFlagType.AI_SETTINGS:
+      case PermissionFlagType.SEND_EMAIL_TOOL:
+      case PermissionFlagType.CREATE_CALENDAR_EVENT_TOOL:
+      case PermissionFlagType.HTTP_REQUEST_TOOL:
+      case PermissionFlagType.CODE_INTERPRETER_TOOL:
+        return principals.supportSectorCrmTools?.has('agent') === true;
+      case PermissionFlagType.VIEWS:
+      case PermissionFlagType.UPLOAD_FILE:
+      case PermissionFlagType.DOWNLOAD_FILE:
+      case PermissionFlagType.IMPORT_CSV:
+      case PermissionFlagType.EXPORT_CSV:
+        return ids.size > 0;
+      default:
+        return false;
+    }
+  }
 
   public async getUserWorkspacePermissions({
     userWorkspaceId,
@@ -57,34 +94,52 @@ export class SettingPermissionsService {
       userWorkspaceId,
       userWorkspaceRoleMap,
     });
+    const principals =
+      await this.principalPermissionsReadService.resolveUserWorkspacePermissionsPrincipalsOrThrow(
+        {
+          workspaceId,
+          userWorkspaceId,
+        },
+      );
 
     const permissionFlags = Object.fromEntries(
       Object.values(PermissionFlagType).map((permissionFlag) => [
         permissionFlag,
-        roleIds.some((roleId) =>
-          this.isPermissionFlagGrantedToRole({
-            roleId,
-            permissionFlag,
-            flatRoleMaps,
-            flatRolePermissionFlagMaps,
-          }),
-        ),
+        this.isSectorPermissionFlagAllowed({
+          principals,
+          permissionFlag,
+        }) &&
+          roleIds.some((roleId) =>
+            this.isPermissionFlagGrantedToRole({
+              roleId,
+              permissionFlag,
+              flatRoleMaps,
+              flatRolePermissionFlagMaps,
+            }),
+          ),
       ]),
     ) as Record<PermissionFlagType, boolean>;
 
+    const recordsPermissions = followUpdateWhenCreatePermissionIsDisabled({
+      recordsPermissions: computePrincipalsRecordsPermissions({
+        principals,
+        rolesPermissions,
+        flatObjectMetadataMaps,
+        flatFieldMetadataMaps,
+      }),
+      featureFlagsMap,
+    });
+
     return {
       permissionFlags,
-      recordsPermissions: followUpdateWhenCreatePermissionIsDisabled({
-        recordsPermissions: computePrincipalsRecordsPermissions({
-          principals: buildRolePermissionsPrincipals({
-            workspaceId,
-            roleIds,
-          }),
-          rolesPermissions,
-          flatObjectMetadataMaps,
-          flatFieldMetadataMaps,
-        }),
-        featureFlagsMap,
+      recordsPermissions: restrictRecordsPermissionsToSupportSector({
+        recordsPermissions,
+        sectorObjectIds: principals.supportSectorCrmObjectIds,
+        workspaceObjectIds: Object.values(
+          flatObjectMetadataMaps.byUniversalIdentifier,
+        )
+          .filter(isDefined)
+          .map(({ id }) => id),
       }),
     };
   }
@@ -139,6 +194,10 @@ export class SettingPermissionsService {
       });
 
     return (
+      this.isSectorPermissionFlagAllowed({
+        principals,
+        permissionFlag,
+      }) &&
       (!isDefined(runtimeLimitingRole) ||
         (runtimeLimitingRole.permissionFlags[permissionFlag] ?? false)) &&
       principals.mainPrincipal.roleIds.some(isPermissionFlagGrantedToRole) &&
@@ -164,14 +223,48 @@ export class SettingPermissionsService {
         'flatRolePermissionFlagMaps',
       ]);
 
-    return (userWorkspaceRoleMap[userWorkspaceId] ?? []).some((roleId) =>
-      this.isPermissionFlagGrantedToRole({
-        roleId,
+    const roleIds = userWorkspaceRoleMap[userWorkspaceId] ?? [];
+
+    if (roleIds.length === 0) return false;
+
+    const principals =
+      await this.principalPermissionsReadService.resolveUserWorkspacePermissionsPrincipalsOrThrow(
+        {
+          workspaceId,
+          userWorkspaceId,
+        },
+      );
+
+    return (
+      this.isSectorPermissionFlagAllowed({
+        principals,
         permissionFlag,
-        flatRoleMaps,
-        flatRolePermissionFlagMaps,
-      }),
+      }) &&
+      roleIds.some((roleId) =>
+        this.isPermissionFlagGrantedToRole({
+          roleId,
+          permissionFlag,
+          flatRoleMaps,
+          flatRolePermissionFlagMaps,
+        }),
+      )
     );
+  }
+
+  public async hasSectorAccessToCrmTool(
+    authContext: WorkspaceAuthContext,
+    tool: string,
+  ): Promise<boolean> {
+    if (authContext.type !== 'user') return true;
+
+    const principals =
+      await this.principalPermissionsReadService.resolvePermissionsPrincipals({
+        authContext,
+      });
+
+    if (!principals) return false;
+
+    return principals.supportSectorCrmTools?.has(tool) ?? true;
   }
 
   public async applicationHasPermissionFlag({

@@ -11,6 +11,7 @@ import {
 import { type WorkspaceRouteObject } from '@/app/routing/types/WorkspaceRouteObject';
 import { StandardObjectNamePlural } from '@/object-metadata/types/StandardObjectNamePlural';
 import { RecordIndexSkeletonLoader } from '@/object-record/record-index/components/RecordIndexSkeletonLoader';
+import { SectorCrmRoute } from '@/support-ticket/components/SectorCrmRoute';
 
 const SupportTicketPage = lazy(() =>
   import('~/pages/support-ticket/SupportTicketPage').then((module) => ({
@@ -96,6 +97,21 @@ type CreateWorkspaceRouteObjectsArgs = {
 
 const MAIN_AND_SIDE_PANEL = ['main', 'side-panel'] as const;
 const SETTINGS_ROOT_PATH = AppPath.SettingsCatchAll.replace('/*', '');
+const SECTOR_CONTROLLED_ROUTES: ReadonlySet<string> = new Set([
+  AppPath.Index,
+  AppPath.GettingStarted,
+  AppPath.RecordIndexPage,
+  AppPath.RecordShowPage,
+  AppPath.PageLayoutPage,
+  AppPath.WorkflowIndexPage,
+  AppPath.WorkflowCoreShowPage,
+  AppPath.AgentIndexPage,
+  AppPath.AgentShowPage,
+  AppPath.AiChat,
+  AppPath.AiChatInbox,
+  AppPath.Dpa,
+  SETTINGS_ROOT_PATH,
+]);
 
 export const createWorkspaceRouteObjects = ({
   isAdminPageEnabled,
@@ -104,7 +120,7 @@ export const createWorkspaceRouteObjects = ({
     isAdminPageEnabled,
   });
 
-  return [
+  const routes: WorkspaceRouteObject[] = [
     {
       path: AppPath.MySupportTickets,
       element: (
@@ -271,4 +287,17 @@ export const createWorkspaceRouteObjects = ({
       ),
     },
   ];
+
+  return routes.map((route) =>
+    route.path && SECTOR_CONTROLLED_ROUTES.has(route.path)
+      ? {
+          ...route,
+          element: (
+            <SectorCrmRoute path={route.path as AppPath}>
+              {route.element}
+            </SectorCrmRoute>
+          ),
+        }
+      : route,
+  );
 };

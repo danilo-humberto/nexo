@@ -19,6 +19,7 @@ import {
 
 import { AppTokenEntity } from 'src/engine/core-modules/app-token/app-token.entity';
 import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
+import { SUPPORT_SECTOR_CRM_TOOLS } from 'src/engine/core-modules/support-sector/support-sector-crm-tool.constant';
 import { lockSupportCenterWorkspace } from 'src/engine/core-modules/support-ticket/lock-support-center-workspace.util';
 import { recordSupportTicketEvent } from 'src/engine/core-modules/support-ticket/record-support-ticket-event.util';
 import { SupportTicketAssignmentEntity } from 'src/engine/core-modules/support-ticket/support-ticket-assignment.entity';
@@ -29,6 +30,7 @@ import {
 } from 'src/engine/core-modules/support-ticket/support-ticket.enums';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { INVITATION_APP_TOKEN_TYPES } from 'src/engine/core-modules/workspace-invitation/constants/invitation-app-token-types';
+import { ObjectMetadataEntity } from 'src/engine/metadata-modules/object-metadata/object-metadata.entity';
 import { RoleTargetEntity } from 'src/engine/metadata-modules/role-target/role-target.entity';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { type WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
@@ -232,6 +234,53 @@ export class SupportSectorService {
       );
 
       return { ...sector, acceptsExternalRequests };
+    });
+  }
+
+  async setCrmObjects(
+    workspaceId: string,
+    sectorId: string,
+    objectIds: string[],
+    tools: string[] = [],
+  ) {
+    const crmObjectMetadataIds = [
+      ...new Set(objectIds.map((objectId) => objectId.toLowerCase())),
+    ];
+    const crmTools = [...new Set(tools)];
+
+    if (
+      crmTools.some(
+        (tool) => !SUPPORT_SECTOR_CRM_TOOLS.some((value) => value === tool),
+      )
+    ) {
+      throw new BadRequestException('One or more CRM tools are unavailable.');
+    }
+
+    return this.dataSource.transaction(async (manager) => {
+      await lockSupportCenterWorkspace(manager, workspaceId);
+      const sector = await this.assertActiveSector(
+        workspaceId,
+        sectorId,
+        manager,
+      );
+      const objectCount = await manager.countBy(ObjectMetadataEntity, {
+        workspaceId,
+        id: In(crmObjectMetadataIds),
+      });
+
+      if (objectCount !== crmObjectMetadataIds.length) {
+        throw new BadRequestException(
+          'One or more CRM objects are unavailable.',
+        );
+      }
+
+      await manager.update(
+        SupportSectorEntity,
+        { workspaceId, id: sector.id },
+        { crmObjectMetadataIds, crmTools },
+      );
+
+      return crmObjectMetadataIds;
     });
   }
 

@@ -38,6 +38,7 @@ import { WorkspaceMigrationRunnerRestApiExceptionFilter } from 'src/engine/works
 import { AuthRestApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-rest-api-exception.filter';
 import { PAGE_LAYOUT_TAB_READ_ACCESS_POLICY } from 'src/engine/metadata-modules/page-layout-tab/constants/page-layout-tab-read-access-policy.constant';
 import { PAGE_LAYOUT_TAB_WRITE_ACCESS_POLICY } from 'src/engine/metadata-modules/page-layout-tab/constants/page-layout-tab-write-access-policy.constant';
+import { buildWorkspaceAuthContextFromRequest } from 'src/engine/core-modules/auth/utils/build-workspace-auth-context-from-request.util';
 import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
 
 @Controller(`${ApiPath.Rest}/metadata/pageLayoutTabs`)
@@ -73,6 +74,7 @@ export class PageLayoutTabController {
 
     const items = await this.pageLayoutTabService.findByPageLayoutId({
       workspaceId: workspace.id,
+      authContext: buildWorkspaceAuthContextFromRequest(request),
       pageLayoutId,
     });
 
@@ -93,6 +95,7 @@ export class PageLayoutTabController {
   @Get(':id')
   @UseGuards(AccessPolicyGuard(PAGE_LAYOUT_TAB_READ_ACCESS_POLICY))
   async findOne(
+    @Req() request: AuthenticatedRequest,
     @Param('id') id: string,
     @AuthWorkspace() workspace: WorkspaceEntity,
     @RequestLocale() locale: keyof typeof APP_LOCALES | undefined,
@@ -100,6 +103,7 @@ export class PageLayoutTabController {
     const pageLayoutTab = await this.pageLayoutTabService.findByIdOrThrow({
       id,
       workspaceId: workspace.id,
+      authContext: buildWorkspaceAuthContextFromRequest(request),
     });
 
     const [resolvedPageLayoutTab] =

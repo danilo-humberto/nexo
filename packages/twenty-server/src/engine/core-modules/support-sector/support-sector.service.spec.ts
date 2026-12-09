@@ -7,7 +7,7 @@ import {
 import { FeatureFlagKey } from 'twenty-shared/types';
 import { type DataSource, type EntityManager } from 'typeorm';
 
-import { type SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
+import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
 import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
 import { AppTokenEntity } from 'src/engine/core-modules/app-token/app-token.entity';
 import { SupportTicketAssignmentEntity } from 'src/engine/core-modules/support-ticket/support-ticket-assignment.entity';
@@ -37,6 +37,7 @@ describe('SupportSectorService', () => {
   const deleteAssignments = jest.fn();
   const insert = jest.fn();
   const existsBy = jest.fn();
+  const countBy = jest.fn();
   const query = jest.fn();
   const transaction = jest.fn();
   const service = new SupportSectorService(
@@ -58,6 +59,7 @@ describe('SupportSectorService', () => {
           delete: deleteAssignments,
           insert,
           existsBy,
+          countBy,
           query,
         } as unknown as EntityManager),
     );
@@ -99,6 +101,46 @@ describe('SupportSectorService', () => {
       service.assertCanManage(workspaceId, userWorkspaceId),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(exists).not.toHaveBeenCalled();
+  });
+
+  it('stores unique CRM objects on the active sector in the workspace', async () => {
+    findOne.mockResolvedValue({ id: sectorId });
+    countBy.mockResolvedValue(1);
+
+    await expect(
+      service.setCrmObjects(
+        workspaceId,
+        sectorId,
+        ['object', 'object'],
+        ['workflow', 'workflow'],
+      ),
+    ).resolves.toEqual(['object']);
+    expect(countBy).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({ workspaceId }),
+    );
+    expect(update).toHaveBeenCalledWith(
+      SupportSectorEntity,
+      { workspaceId, id: sectorId },
+      { crmObjectMetadataIds: ['object'], crmTools: ['workflow'] },
+    );
+  });
+
+  it('rejects CRM objects unavailable in the workspace', async () => {
+    findOne.mockResolvedValue({ id: sectorId });
+    countBy.mockResolvedValue(0);
+
+    await expect(
+      service.setCrmObjects(workspaceId, sectorId, ['other-workspace-object']),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('rejects unknown CRM tools before starting a transaction', async () => {
+    await expect(
+      service.setCrmObjects(workspaceId, sectorId, [], ['invalid-tool']),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(transaction).not.toHaveBeenCalled();
   });
 
   it('updates the single sector on an existing active membership', async () => {

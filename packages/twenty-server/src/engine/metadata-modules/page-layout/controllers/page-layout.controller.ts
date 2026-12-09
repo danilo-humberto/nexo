@@ -31,6 +31,7 @@ import { WorkspaceMigrationRunnerRestApiExceptionFilter } from 'src/engine/works
 import { AuthRestApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-rest-api-exception.filter';
 import { PAGE_LAYOUT_READ_ACCESS_POLICY } from 'src/engine/metadata-modules/page-layout/constants/page-layout-read-access-policy.constant';
 import { PAGE_LAYOUT_WRITE_ACCESS_POLICY } from 'src/engine/metadata-modules/page-layout/constants/page-layout-write-access-policy.constant';
+import { buildWorkspaceAuthContextFromRequest } from 'src/engine/core-modules/auth/utils/build-workspace-auth-context-from-request.util';
 import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
 
 @Controller(`${ApiPath.Rest}/metadata/pageLayouts`)
@@ -61,6 +62,7 @@ export class PageLayoutController {
       objectMetadataId,
       pageLayoutType,
       pagination: parseMetadataRestPagination(request),
+      authContext: buildWorkspaceAuthContextFromRequest(request),
     });
 
     return {
@@ -80,6 +82,7 @@ export class PageLayoutController {
   @Get(':id')
   @UseGuards(AccessPolicyGuard(PAGE_LAYOUT_READ_ACCESS_POLICY))
   async findOne(
+    @Req() request: AuthenticatedRequest,
     @Param('id') id: string,
     @RequestLocale() locale: keyof typeof APP_LOCALES | undefined,
     @AuthWorkspace() workspace: WorkspaceEntity,
@@ -87,6 +90,7 @@ export class PageLayoutController {
     const pageLayout = await this.pageLayoutService.findByIdOrThrow({
       id,
       workspaceId: workspace.id,
+      authContext: buildWorkspaceAuthContextFromRequest(request),
     });
 
     const [resolvedPageLayout] =

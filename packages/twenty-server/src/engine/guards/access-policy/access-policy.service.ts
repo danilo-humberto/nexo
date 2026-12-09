@@ -64,6 +64,16 @@ export class AccessPolicyService {
       );
     }
 
+    if (
+      accessPolicy.supportSectorCrmTool &&
+      !(await this.settingPermissionsService.hasSectorAccessToCrmTool(
+        buildWorkspaceAuthContextFromRequest(request),
+        accessPolicy.supportSectorCrmTool,
+      ))
+    ) {
+      throw buildPermissionFlagDeniedException();
+    }
+
     for (const permissionFlag of accessPolicy.requiredPermissionFlags) {
       if (
         !(await this.isSettingsPermissionGranted({ request, permissionFlag }))
@@ -90,6 +100,17 @@ export class AccessPolicyService {
           : undefined,
       }) ||
       isDefined(this.findDisabledFeatureFlag({ accessPolicy, featureFlagsMap }))
+    ) {
+      return false;
+    }
+
+    if (
+      accessPolicy.supportSectorCrmTool &&
+      (!authContext ||
+        !(await this.settingPermissionsService.hasSectorAccessToCrmTool(
+          authContext,
+          accessPolicy.supportSectorCrmTool,
+        )))
     ) {
       return false;
     }

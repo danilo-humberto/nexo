@@ -4,6 +4,10 @@ import { isNonEmptyString } from '@sniptt/guards';
 import { isDefined } from 'twenty-shared/utils';
 
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
+import { workspaceAuthContextStorage } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
+import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
+import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
 import { findFlatEntityByIdInFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps-or-throw.util';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
@@ -50,20 +54,77 @@ export class PageLayoutService {
     private readonly workspaceManyOrAllFlatEntityMapsCacheService: WorkspaceManyOrAllFlatEntityMapsCacheService,
     private readonly applicationService: ApplicationService,
     private readonly dashboardSyncService: DashboardSyncService,
+    private readonly principalPermissionsReadService: PrincipalPermissionsReadService,
+    private readonly recordPermissionsReadService: RecordPermissionsReadService,
   ) {}
 
-  async findByWorkspaceId(workspaceId: string): Promise<PageLayoutDTO[]> {
+  private async resolveSectorLayoutFilter(
+    authContext = workspaceAuthContextStorage.getStore(),
+  ): Promise<((layout: FlatPageLayout) => boolean) | undefined> {
+    if (authContext?.type !== 'user') return undefined;
+
+    const principals =
+      await this.principalPermissionsReadService.resolvePermissionsPrincipals({
+        authContext,
+      });
+
+    if (!principals) return () => false;
+    if (principals.supportSectorCrmObjectIds === undefined) return undefined;
+
+    const readableIds =
+      await this.recordPermissionsReadService.findObjectMetadataIdsWithReadableRecords(
+        {
+          principals,
+        },
+      );
+
+    return (layout) =>
+      layout.objectMetadataId != null
+        ? readableIds.has(layout.objectMetadataId)
+        : principals.supportSectorCrmTools?.has('dashboard') === true;
+  }
+
+  async canReadSectorLayout({
+    workspaceId,
+    id,
+    authContext,
+  }: {
+    workspaceId: string;
+    id: string | null | undefined;
+    authContext?: WorkspaceAuthContext;
+  }): Promise<boolean> {
+    const canRead = await this.resolveSectorLayoutFilter(authContext);
+
+    if (!canRead) return true;
+    if (!id) return false;
+
+    const { flatPageLayoutMaps } =
+      await this.getPageLayoutFlatEntityMaps(workspaceId);
+    const layout = findFlatEntityByIdInFlatEntityMaps({
+      flatEntityId: id,
+      flatEntityMaps: flatPageLayoutMaps,
+    });
+
+    return isDefined(layout) && !isDefined(layout.deletedAt) && canRead(layout);
+  }
+
+  async findByWorkspaceId(
+    workspaceId: string,
+    authContext?: WorkspaceAuthContext,
+  ): Promise<PageLayoutDTO[]> {
     const {
       flatPageLayoutMaps,
       flatPageLayoutTabMaps,
       flatPageLayoutWidgetMaps,
     } = await this.getPageLayoutFlatEntityMaps(workspaceId);
 
+    const canReadLayout = await this.resolveSectorLayoutFilter(authContext);
     const activeLayouts = Object.values(
       flatPageLayoutMaps.byUniversalIdentifier,
     )
       .filter(isDefined)
       .filter((layout) => !isDefined(layout.deletedAt))
+      .filter((layout) => canReadLayout?.(layout) ?? true)
       .sort(compareFlatPageLayoutsByCreation);
 
     return activeLayouts.map((layout) =>
@@ -79,14 +140,17 @@ export class PageLayoutService {
 
   async findBy({
     workspaceId,
+    authContext,
     filter: { objectMetadataId, pageLayoutType },
   }: {
     workspaceId: string;
+    authContext?: WorkspaceAuthContext;
     filter: {
       objectMetadataId?: string;
       pageLayoutType?: PageLayoutType;
     };
   }): Promise<PageLayoutDTO[]> {
+    const canReadLayout = await this.resolveSectorLayoutFilter(authContext);
     const {
       flatObjectMetadataMaps,
       flatPageLayoutMaps,
@@ -99,7 +163,7 @@ export class PageLayoutService {
       pageLayoutType,
       flatObjectMetadataMaps,
       flatPageLayoutMaps,
-    });
+    }).filter((layout) => canReadLayout?.(layout) ?? true);
 
     return activeLayouts.map((layout) =>
       fromFlatPageLayoutWithTabsAndWidgetsToPageLayoutDto(
@@ -117,11 +181,13 @@ export class PageLayoutService {
     objectMetadataId,
     pageLayoutType,
     pagination,
+    authContext,
   }: {
     workspaceId: string;
     objectMetadataId?: string;
     pageLayoutType?: PageLayoutType;
     pagination: MetadataCursorPagination;
+    authContext?: WorkspaceAuthContext;
   }): Promise<MetadataCursorPage<PageLayoutDTO> & { totalCount: number }> {
     const {
       flatObjectMetadataMaps,
@@ -129,12 +195,13 @@ export class PageLayoutService {
       flatPageLayoutTabMaps,
       flatPageLayoutWidgetMaps,
     } = await this.getPageLayoutFlatEntityMaps(workspaceId);
+    const canReadLayout = await this.resolveSectorLayoutFilter(authContext);
     const activeLayouts = this.findActiveFlatPageLayouts({
       objectMetadataId,
       pageLayoutType,
       flatObjectMetadataMaps,
       flatPageLayoutMaps,
-    });
+    }).filter((layout) => canReadLayout?.(layout) ?? true);
     const page = paginateMetadataOrderedItems({
       items: activeLayouts,
       pagination,
@@ -157,9 +224,11 @@ export class PageLayoutService {
   async findByIdOrThrow({
     id,
     workspaceId,
+    authContext,
   }: {
     id: string;
     workspaceId: string;
+    authContext?: WorkspaceAuthContext;
   }): Promise<PageLayoutDTO> {
     const {
       flatPageLayoutMaps,
@@ -172,8 +241,11 @@ export class PageLayoutService {
       flatEntityMaps: flatPageLayoutMaps,
     });
 
+    const canReadLayout = await this.resolveSectorLayoutFilter(authContext);
     const isLayoutNotFound =
-      !isDefined(flatLayout) || isDefined(flatLayout.deletedAt);
+      !isDefined(flatLayout) ||
+      isDefined(flatLayout.deletedAt) ||
+      canReadLayout?.(flatLayout) === false;
 
     if (isLayoutNotFound) {
       throw new PageLayoutException(

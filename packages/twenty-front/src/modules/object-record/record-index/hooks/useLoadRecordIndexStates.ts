@@ -1,11 +1,13 @@
 import { contextStoreTargetedRecordsRuleComponentState } from '@/context-store/states/contextStoreTargetedRecordsRuleComponentState';
 import { useGetFieldMetadataItemByIdOrThrow } from '@/object-metadata/hooks/useGetFieldMetadataItemById';
+import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { availableFieldMetadataItemsForFilterFamilySelector } from '@/object-metadata/states/availableFieldMetadataItemsForFilterFamilySelector';
 import { availableFieldMetadataItemsForSortFamilySelector } from '@/object-metadata/states/availableFieldMetadataItemsForSortFamilySelector';
 import { flattenedFieldMetadataItemsSelector } from '@/object-metadata/states/flattenedFieldMetadataItemsSelector';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { formatFieldMetadataItemAsColumnDefinition } from '@/object-metadata/utils/formatFieldMetadataItemAsColumnDefinition';
 import { isHiddenSystemField } from '@/object-metadata/utils/isHiddenSystemField';
+import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
 import { currentRecordFieldsComponentState } from '@/object-record/record-field/states/currentRecordFieldsComponentState';
 import { isRecordFieldSupportedByViewType } from '@/object-record/record-field/utils/isRecordFieldSupportedByViewType';
 import { type FieldMetadata } from '@/object-record/record-field/ui/types/FieldMetadata';
@@ -28,6 +30,7 @@ import { recordIndexKanbanColumnWidthComponentState } from '@/object-record/reco
 import { recordIndexShouldDisplayGroupsAsTabsComponentState } from '@/object-record/record-index/states/recordIndexShouldDisplayGroupsAsTabsComponentState';
 import { recordIndexShouldHideEmptyRecordGroupsComponentState } from '@/object-record/record-index/states/recordIndexShouldHideEmptyRecordGroupsComponentState';
 import { recordIndexViewTypeState } from '@/object-record/record-index/states/recordIndexViewTypeState';
+import { getNonReadableFieldInfoForViewField } from '@/object-record/record-index/utils/getNonReadableInfoForViewField';
 import { viewFieldAggregateOperationState } from '@/object-record/record-table/record-table-footer/states/viewFieldAggregateOperationState';
 import { type ColumnDefinition } from '@/object-record/record-table/types/ColumnDefinition';
 import { convertAggregateOperationToExtendedAggregateOperation } from '@/object-record/utils/convertAggregateOperationToExtendedAggregateOperation';
@@ -40,6 +43,7 @@ import { hasInitializedCurrentRecordFieldsComponentFamilyState } from '@/views/s
 import { hasInitializedCurrentRecordFiltersComponentFamilyState } from '@/views/states/hasInitializedCurrentRecordFiltersComponentFamilyState';
 import { hasInitializedCurrentRecordSortsComponentFamilyState } from '@/views/states/hasInitializedCurrentRecordSortsComponentFamilyState';
 import { type View } from '@/views/types/View';
+import { ViewType } from '@/views/types/ViewType';
 import { mapViewFieldToRecordField } from '@/views/utils/mapViewFieldToRecordField';
 import { mapViewFieldsToColumnDefinitions } from '@/views/utils/mapViewFieldsToColumnDefinitions';
 import { mapViewFilterGroupsToRecordFilterGroups } from '@/views/utils/mapViewFilterGroupsToRecordFilterGroups';
@@ -52,6 +56,8 @@ import { ViewCalendarLayout } from '~/generated-metadata/graphql';
 
 export const useLoadRecordIndexStates = () => {
   const store = useStore();
+  const { objectMetadataItems } = useObjectMetadataItems();
+  const { objectPermissionsByObjectMetadataId } = useObjectPermissions();
 
   const contextStoreTargetedRecordsRuleAtom =
     useAtomComponentStateCallbackState(
@@ -262,10 +268,34 @@ export const useLoadRecordIndexStates = () => {
         flattenedFieldMetadataItems,
       );
 
+      const shouldUseTable =
+        view.type === ViewType.KANBAN &&
+        isDefined(view.mainGroupByFieldMetadataId) &&
+        isDefined(
+          getNonReadableFieldInfoForViewField({
+            fieldMetadataId: view.mainGroupByFieldMetadataId,
+            objectMetadataItem,
+            objectMetadataItems,
+            readableFieldIds: new Set(
+              objectMetadataItem.readableFields.map(({ id }) => id),
+            ),
+            objectPermissionsByObjectMetadataId,
+          }),
+        );
+      const effectiveView = shouldUseTable
+        ? {
+            ...view,
+            type: ViewType.TABLE,
+            mainGroupByFieldMetadataId: null,
+            shouldDisplayGroupsAsTabs: false,
+            viewGroups: [],
+          }
+        : view;
+
       let recordIndexGroupFieldMetadataItemValue = undefined;
-      if (isDefined(view.mainGroupByFieldMetadataId)) {
+      if (isDefined(effectiveView.mainGroupByFieldMetadataId)) {
         const { fieldMetadataItem } = getFieldMetadataItemByIdOrThrow(
-          view.mainGroupByFieldMetadataId,
+          effectiveView.mainGroupByFieldMetadataId,
         );
         recordIndexGroupFieldMetadataItemValue = fieldMetadataItem;
       }
@@ -324,7 +354,7 @@ export const useLoadRecordIndexStates = () => {
           familyKey: { viewId: view.id },
         });
 
-      syncRecordIndexViewFields(view, objectMetadataItem, {
+      syncRecordIndexViewFields(effectiveView, objectMetadataItem, {
         recordIndexId,
       });
 
@@ -344,7 +374,7 @@ export const useLoadRecordIndexStates = () => {
             filters: contextStoreFilters,
           });
 
-          batchSet(recordIndexViewTypeAtom, view.type);
+          batchSet(recordIndexViewTypeAtom, effectiveView.type);
 
           const recordCalendarInstanceId = recordIndexId;
 
@@ -370,7 +400,7 @@ export const useLoadRecordIndexStates = () => {
 
           batchSet(
             recordIndexShouldDisplayGroupsAsTabsAtom,
-            view.shouldDisplayGroupsAsTabs ?? false,
+            effectiveView.shouldDisplayGroupsAsTabs ?? false,
           );
 
           batchSet(
@@ -386,7 +416,10 @@ export const useLoadRecordIndexStates = () => {
             view.groupLoadLimit ?? DEFAULT_VIEW_GROUP_LOAD_LIMIT,
           );
 
-          if (isDefined(recordIndexGroupFieldMetadataItemValue)) {
+          if (
+            shouldUseTable ||
+            isDefined(recordIndexGroupFieldMetadataItemValue)
+          ) {
             batchSet(
               recordIndexGroupFieldMetadataItemAtom,
               recordIndexGroupFieldMetadataItemValue,
@@ -411,14 +444,16 @@ export const useLoadRecordIndexStates = () => {
 
       setRecordGroupsFromViewGroups({
         viewId: view.id,
-        mainGroupByFieldMetadataId: view.mainGroupByFieldMetadataId ?? '',
-        viewGroups: view.viewGroups,
+        mainGroupByFieldMetadataId: effectiveView.mainGroupByFieldMetadataId ?? '',
+        viewGroups: effectiveView.viewGroups,
         objectMetadataItem,
         recordIndexId,
       });
     },
     [
       store,
+      objectMetadataItems,
+      objectPermissionsByObjectMetadataId,
       ambientViewInstanceId,
       contextStoreTargetedRecordsRuleAtom,
       recordIndexGroupFieldMetadataItemAtom,

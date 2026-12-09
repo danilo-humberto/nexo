@@ -12,6 +12,9 @@ import {
   Query,
   ResolveField,
 } from '@nestjs/graphql';
+import { type Request } from 'express';
+
+import { buildWorkspaceAuthContextFromRequest } from 'src/engine/core-modules/auth/utils/build-workspace-auth-context-from-request.util';
 import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorators/metadata-resolver.decorator';
 import { ResolverValidationPipe } from 'src/engine/core-modules/graphql/pipes/resolver-validation.pipe';
 import { type I18nContext } from 'src/engine/core-modules/i18n/types/i18n-context.type';
@@ -69,11 +72,13 @@ export class PageLayoutTabResolver {
   @Query(() => [PageLayoutTabDTO])
   @UseGuards(AccessPolicyGuard(PAGE_LAYOUT_TAB_READ_ACCESS_POLICY))
   async getPageLayoutTabs(
+    @Context() context: { req: Request },
     @AuthWorkspace() workspace: WorkspaceEntity,
     @Args('pageLayoutId', { type: () => String }) pageLayoutId: string,
   ): Promise<PageLayoutTabDTO[]> {
     return this.pageLayoutTabService.findByPageLayoutId({
       workspaceId: workspace.id,
+      authContext: buildWorkspaceAuthContextFromRequest(context.req),
       pageLayoutId,
     });
   }
@@ -81,12 +86,14 @@ export class PageLayoutTabResolver {
   @Query(() => PageLayoutTabDTO)
   @UseGuards(AccessPolicyGuard(PAGE_LAYOUT_TAB_READ_ACCESS_POLICY))
   async getPageLayoutTab(
+    @Context() context: { req: Request },
     @Args('id', { type: () => String }) id: string,
     @AuthWorkspace() workspace: WorkspaceEntity,
   ): Promise<PageLayoutTabDTO> {
     return this.pageLayoutTabService.findByIdOrThrow({
       id,
       workspaceId: workspace.id,
+      authContext: buildWorkspaceAuthContextFromRequest(context.req),
     });
   }
 

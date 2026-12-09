@@ -23,6 +23,15 @@ class SupportSectorMembership {
   supportSectorId: string | null;
 }
 
+@ObjectType()
+class SupportSectorCrmConfiguration {
+  @Field(() => [UUIDScalarType])
+  objectIds: string[];
+
+  @Field(() => [String])
+  tools: string[];
+}
+
 @UseGuards(
   AccessPolicyGuard({
     authPrincipals: {
@@ -115,6 +124,43 @@ export class SupportSectorResolver {
       id,
       sectorId,
       acceptsExternalRequests,
+    );
+  }
+
+  @Query(() => SupportSectorCrmConfiguration)
+  async supportSectorCrmConfiguration(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('sectorId', { type: () => UUIDScalarType }) sectorId: string,
+  ) {
+    await this.supportSectorService.assertCanManage(id, userWorkspaceId);
+
+    const sector = await this.supportSectorService.assertActiveSector(
+      id,
+      sectorId,
+    );
+
+    return {
+      objectIds: sector.crmObjectMetadataIds,
+      tools: sector.crmTools,
+    };
+  }
+
+  @Mutation(() => [UUIDScalarType])
+  async setSupportSectorCrmObjects(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('sectorId', { type: () => UUIDScalarType }) sectorId: string,
+    @Args('objectIds', { type: () => [UUIDScalarType] }) objectIds: string[],
+    @Args('tools', { type: () => [String] }) tools: string[],
+  ) {
+    await this.supportSectorService.assertCanManage(id, userWorkspaceId);
+
+    return this.supportSectorService.setCrmObjects(
+      id,
+      sectorId,
+      objectIds,
+      tools,
     );
   }
 

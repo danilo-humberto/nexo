@@ -1,6 +1,14 @@
 /* @license Enterprise */
 
 import { Injectable } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+
+import { FeatureFlagKey } from 'twenty-shared/types';
+import { DataSource, IsNull } from 'typeorm';
+
+import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
+import { RoleTargetEntity } from 'src/engine/metadata-modules/role-target/role-target.entity';
+import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
 
 import { isDefined } from 'twenty-shared/utils';
 
@@ -26,6 +34,7 @@ export class PrincipalPermissionsReadService {
   constructor(
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly applicationGrantRoleLookupService: ApplicationGrantRoleLookupService,
+    @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   async resolvePermissionsPrincipalsOrThrow({
@@ -57,13 +66,15 @@ export class PrincipalPermissionsReadService {
         'userWorkspaceRoleMap',
       ]);
 
-    return buildRolePermissionsPrincipals({
+    const principals = buildRolePermissionsPrincipals({
       workspaceId,
       roleIds: findUserWorkspaceRoleIdsOrThrow({
         userWorkspaceId,
         userWorkspaceRoleMap,
       }),
     });
+
+    return this.limitUserCrmObjects(principals, userWorkspaceId);
   }
 
   async resolvePermissionsPrincipals({
@@ -90,7 +101,9 @@ export class PrincipalPermissionsReadService {
       'flatApplicationMaps',
     ]);
 
-    return resolvePermissionsPrincipalsWithRoles({
+    const flatWorkspaceMemberMaps =
+      await this.findFlatWorkspaceMemberMaps(authContext);
+    const principals = resolvePermissionsPrincipalsWithRoles({
       authContext,
       roleMaps: {
         userWorkspaceRoleMap,
@@ -102,14 +115,81 @@ export class PrincipalPermissionsReadService {
             workspaceId,
           ),
         flatApplicationMaps,
-        flatWorkspaceMemberMaps:
-          await this.findFlatWorkspaceMemberMaps(authContext),
+        flatWorkspaceMemberMaps,
         flatRoleTargetMaps: await this.findFlatRoleTargetMaps(authContext),
         // TODO(@charlesBochet): remove the API key channel visibility exemption after 2026-11-30
         apiKeysIndividualRoleId:
           await this.findApiKeysIndividualRoleId(authContext),
       },
     });
+
+    if (!principals || authContext.type !== 'user') {
+      return principals;
+    }
+
+    const userId =
+      flatWorkspaceMemberMaps?.byId[authContext.workspaceMemberId]?.userId;
+
+    return this.limitUserCrmObjects(
+      principals,
+      userId
+        ? flatWorkspaceMemberMaps?.userWorkspaceIdByUserId[userId]
+        : undefined,
+    );
+  }
+
+  private async limitUserCrmObjects(
+    principals: PermissionsPrincipalsWithRolesContext,
+    userWorkspaceId: string | undefined,
+  ): Promise<PermissionsPrincipalsWithRolesContext> {
+    const { workspaceId } = principals;
+    const { featureFlagsMap } = await this.workspaceCacheService.getOrRecompute(
+      workspaceId,
+      ['featureFlagsMap'],
+    );
+
+    if (
+      !featureFlagsMap[FeatureFlagKey.IS_SUPPORT_CENTER_ENABLED] ||
+      !featureFlagsMap[FeatureFlagKey.IS_SUPPORT_SECTOR_CRM_ACCESS_ENABLED]
+    ) {
+      return principals;
+    }
+
+    const manager = this.dataSource.manager;
+    const member = userWorkspaceId
+      ? await manager.findOne(UserWorkspaceEntity, {
+          where: { id: userWorkspaceId, workspaceId, deletedAt: IsNull() },
+          relations: { supportSector: true },
+        })
+      : null;
+
+    if (
+      member &&
+      (await manager.exists(RoleTargetEntity, {
+        where: {
+          workspaceId,
+          userWorkspaceId: member.id,
+          role: {
+            workspaceId,
+            universalIdentifier: STANDARD_ROLE.admin.universalIdentifier,
+          },
+        },
+      }))
+    ) {
+      return principals;
+    }
+
+    return {
+      ...principals,
+      supportSectorCrmObjectIds: new Set(
+        member?.supportSector?.isActive
+          ? member.supportSector.crmObjectMetadataIds
+          : [],
+      ),
+      supportSectorCrmTools: new Set(
+        member?.supportSector?.isActive ? member.supportSector.crmTools : [],
+      ),
+    };
   }
 
   private async findFlatWorkspaceMemberMaps(
