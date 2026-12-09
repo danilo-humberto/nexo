@@ -1,5 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
-import { FeatureFlagKey, SettingsPath } from 'twenty-shared/types';
+import { SettingsPath } from 'twenty-shared/types';
 import { getSettingsPath, isDefined } from 'twenty-shared/utils';
 import { Section } from 'twenty-ui/components/layout';
 import { IconShield } from 'twenty-ui/icon';
@@ -12,7 +12,7 @@ import { useIsAiDataPolicyConfigurable } from '@/settings/privacy/hooks/useIsAiD
 import { useHasPermissionFlag } from '@/settings/roles/hooks/useHasPermissionFlag';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
-import { PermissionFlagType } from '~/generated-metadata/graphql';
+import { FeatureFlagKey, PermissionFlagType } from '~/generated-metadata/graphql';
 
 export const SettingsPrivacyAiDataPolicyCard = () => {
   const { t } = useLingui();

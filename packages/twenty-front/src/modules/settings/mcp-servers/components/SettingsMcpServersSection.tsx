@@ -1,5 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
-import { FeatureFlagKey, SettingsPath } from 'twenty-shared/types';
+import { SettingsPath } from 'twenty-shared/types';
 import { getSettingsPath } from 'twenty-shared/utils';
 import { Section } from 'twenty-ui/components/layout';
 import { IconPlus } from 'twenty-ui/icon';
@@ -9,7 +9,7 @@ import { SettingsMcpServersTable } from '@/settings/mcp-servers/components/Setti
 import { useHasPermissionFlag } from '@/settings/roles/hooks/useHasPermissionFlag';
 import { TableFooter } from '@/ui/layout/table/components/TableFooter';
 import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
-import { PermissionFlagType } from '~/generated-metadata/graphql';
+import { FeatureFlagKey, PermissionFlagType } from '~/generated-metadata/graphql';
 
 export const SettingsMcpServersSection = () => {
   const { t } = useLingui();

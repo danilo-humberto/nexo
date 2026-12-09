@@ -29,9 +29,9 @@ import { Card } from 'twenty-ui/primitives/surfaces';
 import { themeCssVariables } from 'twenty-ui/theme';
 import { useDebouncedCallback } from 'use-debounce';
 import { EVENT_LOG_RETENTION } from 'twenty-shared/constants';
-import { FeatureFlagKey } from 'twenty-shared/types';
 import {
   BillingEntitlementKey,
+  FeatureFlagKey,
   UpdateWorkspaceDocument,
 } from '~/generated-metadata/graphql';
 import { OrganizationAdornment } from '@/settings/enterprise/components/OrganizationAdornment';

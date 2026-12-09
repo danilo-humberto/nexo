@@ -6,7 +6,7 @@ import { recordIndexViewTypeState } from '@/object-record/record-index/states/re
 import { checkIfFeatureFlagIsEnabledOnWorkspace } from '@/workspace/utils/checkIfFeatureFlagIsEnabledOnWorkspace';
 import { createAtomComponentSelector } from '@/ui/utilities/state/jotai/utils/createAtomComponentSelector';
 import { ViewComponentInstanceContext } from '@/views/states/contexts/ViewComponentInstanceContext';
-import { FeatureFlagKey } from 'twenty-shared/types';
+import { FeatureFlagKey } from '~/generated-metadata/graphql';
 import { isNonEmptyArray } from 'twenty-shared/utils';
 
 export const isRecordGroupTabsDisplayedComponentSelector =

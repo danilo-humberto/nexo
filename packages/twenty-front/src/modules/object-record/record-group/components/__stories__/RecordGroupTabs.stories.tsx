@@ -20,7 +20,7 @@ import { ViewType } from '@/views/types/ViewType';
 import { styled } from '@linaria/react';
 import { type Meta, type StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { FeatureFlagKey } from 'twenty-shared/types';
+import { FeatureFlagKey } from '~/generated-metadata/graphql';
 import { ComponentDecorator } from 'twenty-ui/testing';
 import { ContextStoreDecorator } from '~/testing/decorators/ContextStoreDecorator';
 import { MemoryRouterDecorator } from '~/testing/decorators/MemoryRouterDecorator';

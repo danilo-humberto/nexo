@@ -1,4 +1,4 @@
-import { FeatureFlagKey } from 'twenty-shared/types';
+import { FeatureFlagKey } from '~/generated-metadata/graphql';
 
 import { isMultiWorkspaceEnabledState } from '@/client-config/states/isMultiWorkspaceEnabledState';
 import { useIsAiDataPolicyConfigurable } from '@/settings/privacy/hooks/useIsAiDataPolicyConfigurable';
