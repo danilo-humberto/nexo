@@ -61,6 +61,7 @@ import { hashUserSessionToken } from 'src/engine/core-modules/user-session/utils
 import { UserWorkspaceService } from 'src/engine/core-modules/user-workspace/user-workspace.service';
 import { fromUserEntityToFlat } from 'src/engine/core-modules/user/utils/from-user-entity-to-flat.util';
 import { fromWorkspaceEntityToFlat } from 'src/engine/core-modules/workspace/utils/from-workspace-entity-to-flat.util';
+import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { SettingPermissionsService } from 'src/engine/permissions/setting-permissions.service';
 import { wrapAsyncIteratorWithLifecycle } from 'src/engine/subscriptions/utils/wrap-async-iterator-with-lifecycle';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
@@ -97,6 +98,7 @@ export class RecordExportWorkspaceService {
     private readonly applicationGrantRoleLookupService: ApplicationGrantRoleLookupService,
     private readonly userWorkspaceService: UserWorkspaceService,
     private readonly settingPermissionsService: SettingPermissionsService,
+    private readonly principalPermissionsReadService: PrincipalPermissionsReadService,
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly recordExportQueryService: RecordExportQueryService,
     private readonly userSessionCookieService: UserSessionCookieService,
@@ -189,6 +191,9 @@ export class RecordExportWorkspaceService {
     const requester = await this.assertCanExport(authContext);
     const permissionsHash = await this.capturePermissionsHash({
       workspaceId: requester.workspace.id,
+      userWorkspaceId: isUserAuthContext(requester)
+        ? requester.userWorkspaceId
+        : undefined,
       applicationId: isUserAuthContext(requester)
         ? requester.application?.id
         : undefined,
@@ -645,9 +650,10 @@ export class RecordExportWorkspaceService {
   async capturePermissionsHash({
     workspaceId,
     applicationId,
+    userWorkspaceId,
   }: Pick<
     RecordExportRequester,
-    'workspaceId' | 'applicationId'
+    'workspaceId' | 'applicationId' | 'userWorkspaceId'
   >): Promise<string> {
     const permissionsHash =
       await this.workspaceCacheService.getOrRecomputeCombinedHash(
@@ -660,17 +666,24 @@ export class RecordExportWorkspaceService {
         { workspaceId, applicationId },
       );
 
+    const principals = isDefined(userWorkspaceId)
+      ? await this.principalPermissionsReadService.resolveUserWorkspacePermissionsPrincipalsOrThrow(
+          { workspaceId, userWorkspaceId },
+        )
+      : undefined;
+
     return computeRecordExportPermissionsHash({
       permissionsHash,
       application: flatApplication,
       grantRoleId,
+      sectorObjectIds: principals?.supportSectorCrmObjectIds,
     });
   }
 
   async assertPermissionsUnchanged(
     recordExport: Pick<
       RecordExport,
-      'workspaceId' | 'applicationId' | 'permissionsHash'
+      'workspaceId' | 'applicationId' | 'userWorkspaceId' | 'permissionsHash'
     >,
   ): Promise<void> {
     if (

@@ -19,6 +19,22 @@ const originalHash = computeRecordExportPermissionsHash({
 });
 
 describe('computeRecordExportPermissionsHash', () => {
+  it('changes when a sector loses read access to one object', () => {
+    const hash = (sectorObjectIds: Set<string>) =>
+      computeRecordExportPermissionsHash({
+        permissionsHash,
+        application,
+        grantRoleId,
+        sectorObjectIds,
+      });
+
+    const both = hash(new Set(['company', 'person']));
+
+    expect(hash(new Set(['person', 'company']))).toBe(both);
+    expect(hash(new Set(['person']))).not.toBe(both);
+    expect(hash(new Set())).not.toBe(originalHash);
+  });
+
   it('ignores application settings unrelated to permissions', () => {
     const updatedApplication = { ...application, autoUpgrade: true };
 
