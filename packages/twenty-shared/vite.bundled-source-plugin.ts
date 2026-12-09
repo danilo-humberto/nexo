@@ -44,7 +44,7 @@ export const createBundledSourcePlugin = (): Plugin => ({
 
       const { outputFiles, metafile, warnings } = await esbuild
         .build({
-          entryPoints: [entryPath],
+          entryPoints: [`./${path.basename(entryPath)}`],
           absWorkingDir: entryDirectory,
           bundle: true,
           format: 'esm',
