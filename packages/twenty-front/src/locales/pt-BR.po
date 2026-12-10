@@ -35956,3 +35956,124 @@ msgstr "Usuário indisponível"
 #: src/modules/support-ticket/hooks/useSupportTicketMetadata.ts
 msgid "Vencimento"
 msgstr "Vencimento"
+
+#. js-lingui-id: 58TAWF
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Não foi possível carregar o acesso ao CRM."
+msgstr "Não foi possível carregar o acesso ao CRM."
+
+#. js-lingui-id: RtjUmF
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Carregando acesso ao CRM…"
+msgstr "Carregando acesso ao CRM…"
+
+#. js-lingui-id: Z4emOW
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Painéis e páginas"
+msgstr "Painéis e páginas"
+
+#. js-lingui-id: EgyBJ1
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Agentes e chat"
+msgstr "Agentes e chat"
+
+#. js-lingui-id: pEpzD4
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Acesso ao CRM salvo."
+msgstr "Acesso ao CRM salvo."
+
+#. js-lingui-id: fkqVir
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Não foi possível salvar o acesso ao CRM."
+msgstr "Não foi possível salvar o acesso ao CRM."
+
+#. js-lingui-id: rEqFeM
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Objetos do CRM liberados"
+msgstr "Objetos do CRM liberados"
+
+#. js-lingui-id: 17ozPx
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Ferramentas do CRM liberadas"
+msgstr "Ferramentas do CRM liberadas"
+
+#. js-lingui-id: APUD4N
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Salvar acesso ao CRM"
+msgstr "Salvar acesso ao CRM"
+
+#. js-lingui-id: a1uuxB
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Gerencie os setores e o recebimento de chamados externos."
+msgstr "Gerencie os setores e o recebimento de chamados externos."
+
+#. js-lingui-id: LSbxTA
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Novo setor"
+msgstr "Novo setor"
+
+#. js-lingui-id: YlBBu9
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Buscar setor"
+msgstr "Buscar setor"
+
+#. js-lingui-id: CyZ6lC
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Situação"
+msgstr "Situação"
+
+#. js-lingui-id: nY+HiX
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Situação: todas"
+msgstr "Situação: todas"
+
+#. js-lingui-id: K8xd9y
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Chamados externos"
+msgstr "Chamados externos"
+
+#. js-lingui-id: qH7bOu
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Chamados externos: todos"
+msgstr "Chamados externos: todos"
+
+#. js-lingui-id: RuaCfZ
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Aceita chamados externos"
+msgstr "Aceita chamados externos"
+
+#. js-lingui-id: O4ApJS
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Não aceita chamados externos"
+msgstr "Não aceita chamados externos"
+
+#. js-lingui-id: OD084M
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Acesso ao CRM"
+msgstr "Acesso ao CRM"
+
+#. js-lingui-id: Q84SCt
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Nenhum setor encontrado."
+msgstr "Nenhum setor encontrado."
+
+#. js-lingui-id: rW+r/W
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Sim"
+msgstr "Sim"
+
+#. js-lingui-id: Hm17gn
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Não"
+msgstr "Não"
+
+#. js-lingui-id: SfSZU5
+#. placeholder {0}: sector.name
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Configurar acesso ao CRM em {0}"
+msgstr "Configurar acesso ao CRM em {0}"
+
+#. js-lingui-id: ZDBWFt
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Setores por página"
+msgstr "Setores por página"

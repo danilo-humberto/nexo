@@ -1,5 +1,5 @@
 import { UseFilters, UseGuards } from '@nestjs/common';
-import { Args, Field, Mutation, ObjectType, Query } from '@nestjs/graphql';
+import { Args, Field, Int, Mutation, ObjectType, Query } from '@nestjs/graphql';
 
 import { PermissionFlagType } from 'twenty-shared/constants';
 
@@ -13,6 +13,15 @@ import { AuthUserWorkspaceId } from 'src/engine/decorators/auth/auth-user-worksp
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
 import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
 import { PermissionsGraphqlApiExceptionFilter } from 'src/engine/permissions/utils/permissions-graphql-api-exception.filter';
+
+@ObjectType()
+class SupportSectorPage {
+  @Field(() => [SupportSectorEntity])
+  items: SupportSectorEntity[];
+
+  @Field(() => Int)
+  totalCount: number;
+}
 
 @ObjectType()
 class SupportSectorMembership {
@@ -66,6 +75,31 @@ export class SupportSectorResolver {
     }
 
     return this.supportSectorService.list(id);
+  }
+
+  @Query(() => SupportSectorPage, { nullable: true })
+  async supportSectorsPage(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('page', { type: () => Int }) page: number,
+    @Args('pageSize', { type: () => Int }) pageSize: number,
+    @Args('search', { type: () => String, nullable: true }) search?: string,
+    @Args('isActive', { type: () => Boolean, nullable: true })
+    isActive?: boolean,
+    @Args('acceptsExternalRequests', { type: () => Boolean, nullable: true })
+    acceptsExternalRequests?: boolean,
+  ) {
+    if (!(await this.supportSectorService.canManage(id, userWorkspaceId))) {
+      return null;
+    }
+
+    return this.supportSectorService.listPage(id, {
+      page,
+      pageSize,
+      search,
+      isActive,
+      acceptsExternalRequests,
+    });
   }
 
   @Query(() => [SupportSectorMembership])

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 
 import { FeatureFlagKey } from 'twenty-shared/types';
-import { type DataSource, type EntityManager } from 'typeorm';
+import { type DataSource, type EntityManager, ILike } from 'typeorm';
 
 import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
 import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
@@ -34,6 +34,7 @@ describe('SupportSectorService', () => {
   const findOne = jest.fn();
   const findMemberOrSector = jest.fn();
   const find = jest.fn();
+  const findAndCount = jest.fn();
   const deleteAssignments = jest.fn();
   const insert = jest.fn();
   const existsBy = jest.fn();
@@ -42,6 +43,7 @@ describe('SupportSectorService', () => {
   const transaction = jest.fn();
   const service = new SupportSectorService(
     {
+      findAndCount,
       withManager: () => ({ findOne }),
     } as unknown as WorkspaceScopedRepository<SupportSectorEntity>,
     { getOrRecompute } as unknown as WorkspaceCacheService,
@@ -101,6 +103,57 @@ describe('SupportSectorService', () => {
       service.assertCanManage(workspaceId, userWorkspaceId),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(exists).not.toHaveBeenCalled();
+  });
+
+  it('paginates and counts matching sectors in the workspace', async () => {
+    const items = [{ id: sectorId }];
+
+    findAndCount.mockResolvedValue([items, 83]);
+
+    await expect(
+      service.listPage(workspaceId, {
+        page: 2,
+        pageSize: 40,
+        search: '  QA_10%  ',
+        isActive: false,
+        acceptsExternalRequests: false,
+      }),
+    ).resolves.toEqual({ items, totalCount: 83 });
+    expect(findAndCount).toHaveBeenCalledWith(workspaceId, {
+      where: {
+        name: ILike('%QA\\_10\\%%'),
+        isActive: false,
+        acceptsExternalRequests: false,
+      },
+      order: { name: 'ASC', id: 'ASC' },
+      skip: 80,
+      take: 40,
+    });
+  });
+
+  it('returns the filtered count even when the requested page is empty', async () => {
+    findAndCount.mockResolvedValue([[], 20]);
+
+    await expect(
+      service.listPage(workspaceId, { page: 1, pageSize: 20, search: ' ' }),
+    ).resolves.toEqual({ items: [], totalCount: 20 });
+    expect(findAndCount).toHaveBeenCalledWith(workspaceId, {
+      where: {},
+      order: { name: 'ASC', id: 'ASC' },
+      skip: 20,
+      take: 20,
+    });
+  });
+
+  it.each([
+    { page: -1, pageSize: 20 },
+    { page: 0, pageSize: 100 },
+    { page: 0, pageSize: 20, search: 'x'.repeat(121) },
+  ])('rejects invalid sector page options before querying', async (options) => {
+    await expect(service.listPage(workspaceId, options)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(findAndCount).not.toHaveBeenCalled();
   });
 
   it('stores unique CRM objects on the active sector in the workspace', async () => {

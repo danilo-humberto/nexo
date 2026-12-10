@@ -16,8 +16,16 @@ import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLay
 import { SettingsTabBar } from '@/settings/components/layout/SettingsTabBar';
 import { useSettingsActiveTabId } from '@/settings/components/layout/useSettingsActiveTabId';
 import { useHasPermissionFlag } from '@/settings/roles/hooks/useHasPermissionFlag';
-import { useSupportSectors } from '@/settings/support-sectors/hooks/useSupportSectors';
-import { PermissionFlagType } from '~/generated-metadata/graphql';
+import {
+  GET_SUPPORT_SECTORS_PAGE,
+  SUPPORT_SECTORS_FIRST_PAGE,
+} from '@/settings/support-sectors/graphql/supportSectorsPage';
+import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
+import { useQuery } from '@apollo/client/react';
+import {
+  FeatureFlagKey,
+  PermissionFlagType,
+} from '~/generated-metadata/graphql';
 import coverDark from '~/pages/settings/members/assets/cover-dark.png';
 import coverLight from '~/pages/settings/members/assets/cover-light.png';
 import { SettingsWorkspaceMembersInviteTab } from '~/pages/settings/members/tabs/SettingsWorkspaceMembersInviteTab';
@@ -38,12 +46,24 @@ export const SettingsWorkspaceMembers = () => {
   const { t } = useLingui();
 
   const hasRolesPermission = useHasPermissionFlag(PermissionFlagType.ROLES);
-  const { sectors } = useSupportSectors();
+  const isSupportCenterEnabled = useIsFeatureEnabled(
+    FeatureFlagKey.IS_SUPPORT_CENTER_ENABLED,
+  );
+  const hasMembersPermission = useHasPermissionFlag(
+    PermissionFlagType.WORKSPACE_MEMBERS,
+  );
+  const canCheckSectorAccess = isSupportCenterEnabled && hasMembersPermission;
+  const { data: firstSectorPage } = useQuery(GET_SUPPORT_SECTORS_PAGE, {
+    variables: SUPPORT_SECTORS_FIRST_PAGE,
+    skip: !canCheckSectorAccess,
+  });
+  const canManageSectors =
+    canCheckSectorAccess && isDefined(firstSectorPage?.supportSectorsPage);
 
   const tabs = [
     { id: MEMBERS_TAB_TEAM_ID, title: t`Team`, Icon: IconUsers },
     { id: MEMBERS_TAB_INVITE_ID, title: t`Invite`, Icon: IconUserPlus },
-    ...(isDefined(sectors)
+    ...(canManageSectors
       ? [{ id: MEMBERS_TAB_SECTORS_ID, title: t`Setores`, Icon: IconHierarchy }]
       : []),
     ...(hasRolesPermission
@@ -55,15 +75,14 @@ export const SettingsWorkspaceMembers = () => {
     MEMBERS_TAB_LIST_ID,
     tabs.map((tab) => tab.id),
   );
+  const isSectorsTab = activeTabId === MEMBERS_TAB_SECTORS_ID;
 
   const renderActiveTabContent = () => {
     switch (activeTabId) {
       case MEMBERS_TAB_INVITE_ID:
         return <SettingsWorkspaceMembersInviteTab />;
       case MEMBERS_TAB_SECTORS_ID:
-        return isDefined(sectors) ? (
-          <SettingsSupportSectorsTab sectors={sectors} />
-        ) : null;
+        return canManageSectors ? <SettingsSupportSectorsTab /> : null;
       case MEMBERS_TAB_ROLES_ID:
         return hasRolesPermission ? (
           <SettingsWorkspaceMembersRolesTab />
@@ -93,24 +112,26 @@ export const SettingsWorkspaceMembers = () => {
         { children: <Trans>Members</Trans> },
       ]}
     >
-      <SettingsPageContainer>
-        <Section.Root>
-          <SettingsDiscoveryHeroCard
-            lightSrc={coverLight}
-            darkSrc={coverDark}
-            instanceIdPrefix={SETTINGS_MEMBERS_HERO_INSTANCE_ID_PREFIX}
-            tabs={[
-              {
-                id: 'members_walkthrough',
-                title: t`Walkthrough`,
-                Icon: IconSparkle2,
-                vimeoId: '1217964364',
-                hasSound: true,
-              },
-            ]}
-            playButtonAriaLabel={t`Watch members demo`}
-          />
-        </Section.Root>
+      <SettingsPageContainer maxWidth={isSectorsTab ? 1200 : undefined}>
+        {!isSectorsTab && (
+          <Section.Root>
+            <SettingsDiscoveryHeroCard
+              lightSrc={coverLight}
+              darkSrc={coverDark}
+              instanceIdPrefix={SETTINGS_MEMBERS_HERO_INSTANCE_ID_PREFIX}
+              tabs={[
+                {
+                  id: 'members_walkthrough',
+                  title: t`Walkthrough`,
+                  Icon: IconSparkle2,
+                  vimeoId: '1217964364',
+                  hasSound: true,
+                },
+              ]}
+              playButtonAriaLabel={t`Watch members demo`}
+            />
+          </Section.Root>
+        )}
         {renderActiveTabContent()}
       </SettingsPageContainer>
     </SettingsPageLayout>

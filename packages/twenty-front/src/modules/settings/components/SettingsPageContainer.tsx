@@ -25,6 +25,7 @@ const getMatchingSettingsPath = (pathname: string) =>
 
 const StyledSettingsPageContainer = styled.div<{
   width?: number;
+  maxWidth: number;
   isMobile?: boolean;
   isInSidePanel?: boolean;
   overflow?: 'auto' | 'visible';
@@ -38,7 +39,7 @@ const StyledSettingsPageContainer = styled.div<{
   flex-direction: column;
   gap: ${themeCssVariables.spacing[8]};
   margin: 0 auto;
-  max-width: ${SETTINGS_CONTENT_MAX_WIDTH}px;
+  max-width: ${({ maxWidth }) => maxWidth}px;
   overflow: ${({ overflow = 'auto' }) => overflow};
   padding: var(--settings-page-container-padding-top)
     ${({ isInSidePanel }) =>
@@ -61,9 +62,11 @@ const StyledSettingsPageContainer = styled.div<{
 export const SettingsPageContainer = ({
   children,
   overflow = 'auto',
+  maxWidth = SETTINGS_CONTENT_MAX_WIDTH,
 }: {
   children: ReactNode;
   overflow?: 'auto' | 'visible';
+  maxWidth?: number;
 }) => {
   const isMobile = useIsMobile();
   const workspaceSurface = useWorkspaceSurface();
@@ -79,6 +82,7 @@ export const SettingsPageContainer = ({
   return (
     <ScrollWrapper componentInstanceId={componentInstanceId}>
       <StyledSettingsPageContainer
+        maxWidth={maxWidth}
         isMobile={isMobile}
         isInSidePanel={workspaceSurface.type === 'side-panel'}
         overflow={overflow}

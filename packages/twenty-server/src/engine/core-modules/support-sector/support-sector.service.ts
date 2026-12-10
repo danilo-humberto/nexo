@@ -10,6 +10,7 @@ import { FeatureFlagKey } from 'twenty-shared/types';
 import {
   DataSource,
   type EntityManager,
+  ILike,
   In,
   IsNull,
   MoreThan,
@@ -124,6 +125,61 @@ export class SupportSectorService {
     return this.sectorRepository.find(workspaceId, {
       order: { name: 'ASC', id: 'ASC' },
     });
+  }
+
+  async listPage(
+    workspaceId: string,
+    {
+      page,
+      pageSize,
+      search,
+      isActive,
+      acceptsExternalRequests,
+    }: {
+      page: number;
+      pageSize: number;
+      search?: string | null;
+      isActive?: boolean | null;
+      acceptsExternalRequests?: boolean | null;
+    },
+  ) {
+    if (!Number.isInteger(page) || page < 0) {
+      throw new BadRequestException(
+        'The sector page must be a nonnegative integer.',
+      );
+    }
+
+    if (pageSize !== 20 && pageSize !== 40) {
+      throw new BadRequestException('The sector page size must be 20 or 40.');
+    }
+
+    const name = search?.trim();
+
+    if (name && name.length > 120) {
+      throw new BadRequestException(
+        'Search for a sector name of up to 120 characters.',
+      );
+    }
+
+    const [items, totalCount] = await this.sectorRepository.findAndCount(
+      workspaceId,
+      {
+        where: {
+          ...(name
+            ? { name: ILike(`%${name.replace(/[\\%_]/g, '\\$&')}%`) }
+            : {}),
+          ...(typeof isActive === 'boolean' ? { isActive } : {}),
+          ...(typeof acceptsExternalRequests === 'boolean'
+            ? { acceptsExternalRequests }
+            : {}),
+        },
+        order: { name: 'ASC', id: 'ASC' },
+        skip: page * pageSize,
+        take: pageSize,
+      },
+    );
+
+    return { items, totalCount };
   }
 
   async create(
