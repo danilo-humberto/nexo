@@ -9,7 +9,9 @@ import { SENTRY_REPLAY_IGNORE_MUTATIONS_ATTRIBUTE } from '@/error-handler/consta
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useEffect, useState } from 'react';
 import { isNonEmptyString } from '@sniptt/guards';
+import { matchPath } from 'react-router-dom';
 import { isAiContentRecordingAllowed } from 'twenty-shared/ai';
+import { AppPath } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { REACT_APP_SERVER_BASE_URL } from '~/config';
 
@@ -26,6 +28,13 @@ export const SentryInitEffect = () => {
   const [isSentryUserDefined, setIsSentryUserDefined] = useState(false);
 
   useEffect(() => {
+    // The public conversation can contain confidential text and attachments.
+    if (
+      matchPath(AppPath.PublicSupportTicketTracking, window.location.pathname)
+    ) {
+      return;
+    }
+
     const initializeSentry = async () => {
       if (
         isNonEmptyString(sentryConfig?.dsn) &&
@@ -37,6 +46,15 @@ export const SentryInitEffect = () => {
         try {
           const { init, browserTracingIntegration, globalHandlersIntegration } =
             await import('@sentry/react');
+
+          if (
+            matchPath(
+              AppPath.PublicSupportTicketTracking,
+              window.location.pathname,
+            )
+          ) {
+            return;
+          }
 
           init({
             environment: sentryConfig?.environment ?? undefined,

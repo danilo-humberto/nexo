@@ -31,6 +31,7 @@ import {
   REPLY_TO_PUBLIC_SUPPORT_TICKET,
   TRANSITION_PUBLIC_SUPPORT_TICKET,
 } from '@/support-ticket/graphql/publicSupportTickets';
+import { getPublicSupportTicketToken } from '@/support-ticket/utils/capturePublicSupportTicketToken';
 import {
   SUPPORT_TICKET_STATUS_COLORS,
   useSupportTicketStatusLabels,
@@ -159,14 +160,15 @@ const PublicOpening = ({ workspaceId }: { workspaceId: string }) => {
 const PublicTracking = ({
   workspaceId,
   ticketId,
+  token,
 }: {
   workspaceId: string;
   ticketId: string;
+  token: string;
 }) => {
   const { i18n, t } = useLingui();
   const headingId = useId();
   const statusLabels = useSupportTicketStatusLabels();
-  const token = useLocation().hash.slice(1);
   const validToken = /^[A-Za-z0-9_-]{43}$/.test(token);
   const variables = { workspaceId, ticketId };
   const context = { headers: { 'x-support-ticket-token': token } };
@@ -346,7 +348,8 @@ const PublicTracking = ({
 
 export const PublicSupportTicketPage = () => {
   const { workspaceId, ticketId } = useParams();
-  const { hash } = useLocation();
+  const { key: locationKey } = useLocation();
+  const trackingToken = getPublicSupportTicketToken();
   const { t } = useLingui();
   const client = useMemo(
     () =>
@@ -384,9 +387,10 @@ export const PublicSupportTicketPage = () => {
               {valid && workspaceId ? (
                 ticketId ? (
                   <PublicTracking
-                    key={`${workspaceId}/${ticketId}/${hash}`}
+                    key={`${workspaceId}/${ticketId}/${locationKey}`}
                     workspaceId={workspaceId}
                     ticketId={ticketId}
+                    token={trackingToken}
                   />
                 ) : (
                   <PublicOpening key={workspaceId} workspaceId={workspaceId} />
