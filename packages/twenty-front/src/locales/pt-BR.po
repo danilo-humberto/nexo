@@ -36077,3 +36077,34 @@ msgstr "Configurar acesso ao CRM em {0}"
 #: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
 msgid "Setores por página"
 msgstr "Setores por página"
+
+#. js-lingui-id: Dke/BZ
+#: src/modules/settings/support-sectors/components/SupportSectorCrmAccessDrawer.tsx
+msgid "Fechar"
+msgstr "Fechar"
+
+#. js-lingui-id: J6p+sA
+#: src/modules/settings/support-sectors/components/SupportSectorCrmAccessDrawer.tsx
+msgid "Objetos"
+msgstr "Objetos"
+
+#. js-lingui-id: hKMtLF
+#: src/modules/settings/support-sectors/components/SupportSectorCrmAccessDrawer.tsx
+msgid "Ferramentas"
+msgstr "Ferramentas"
+
+#. js-lingui-id: ta+6dQ
+#: src/modules/settings/support-sectors/components/SupportSectorCrmAccessDrawer.tsx
+msgid "Buscar objeto"
+msgstr "Buscar objeto"
+
+#. js-lingui-id: vPNqpT
+#. placeholder {0}: selected.length
+#: src/modules/settings/support-sectors/components/SupportSectorCrmAccessDrawer.tsx
+msgid "Objetos selecionados: {0}"
+msgstr "Objetos selecionados: {0}"
+
+#. js-lingui-id: 7iBecg
+#: src/modules/settings/support-sectors/components/SupportSectorCrmAccessDrawer.tsx
+msgid "Nenhum objeto encontrado."
+msgstr "Nenhum objeto encontrado."

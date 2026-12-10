@@ -1,0 +1,115 @@
+.backdrop.backdrop {
+  background: var(--t-background-overlay-tertiary);
+}
+
+.viewport.viewport {
+  align-items: stretch;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding: 0;
+}
+
+.drawer.drawer {
+  background: var(--t-background-primary);
+  border-inline-start: 1px solid var(--t-border-color-medium);
+  border-radius: 0;
+  inline-size: clamp(26rem, 42vw, 42rem);
+  max-block-size: none;
+  overflow: hidden;
+}
+
+.header.header {
+  align-items: flex-start;
+  flex-direction: row;
+  gap: var(--t-spacing-3);
+  justify-content: space-between;
+  padding-block-end: var(--t-spacing-3);
+}
+
+.heading {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.sectorName.sectorName {
+  margin-block-end: var(--t-spacing-1);
+}
+
+.title.title {
+  font-size: var(--t-font-size-xl);
+}
+
+.form,
+.tabs.tabs,
+.panel.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.tabList {
+  flex-shrink: 0;
+  padding-inline: var(--t-spacing-6);
+}
+
+.search {
+  display: grid;
+  flex-shrink: 0;
+  gap: var(--t-spacing-4);
+  padding: var(--t-spacing-5) var(--t-spacing-6) var(--t-spacing-2);
+}
+
+.feedback,
+.selection {
+  color: var(--t-font-color-secondary);
+  margin: 0;
+}
+
+.feedback {
+  padding: var(--t-spacing-5) var(--t-spacing-6);
+}
+
+.options {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--t-spacing-6) var(--t-spacing-4);
+}
+
+.fieldset {
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.option {
+  align-items: center;
+  border-block-end: 1px solid var(--t-border-color-light);
+  cursor: pointer;
+  display: flex;
+  gap: var(--t-spacing-3);
+  min-block-size: 44px;
+  overflow-wrap: anywhere;
+}
+
+.option input {
+  accent-color: var(--t-color-blue);
+  block-size: 16px;
+  flex-shrink: 0;
+  inline-size: 16px;
+  margin: 0;
+}
+
+.footer.footer {
+  border-block-start: 1px solid var(--t-border-color-medium);
+  gap: var(--t-spacing-3);
+  justify-content: space-between;
+  padding: var(--t-spacing-4) var(--t-spacing-6);
+}
