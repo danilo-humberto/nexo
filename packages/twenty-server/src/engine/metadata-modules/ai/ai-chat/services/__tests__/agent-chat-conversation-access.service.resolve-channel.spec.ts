@@ -15,6 +15,9 @@ const buildApplication = (id: string) => ({
 });
 
 const buildService = () => {
+  const sharingService = {
+    getAuthContextOrThrow: jest.fn().mockResolvedValue(undefined),
+  };
   const agentRunService = {
     resolveConversationThreadIdOrThrow: jest
       .fn()
@@ -23,11 +26,12 @@ const buildService = () => {
 
   return {
     service: new AgentChatConversationAccessService(
-      {} as never,
+      sharingService as never,
       agentRunService as never,
       {} as never,
     ),
     agentRunService,
+    sharingService,
   };
 };
 
@@ -116,6 +120,28 @@ describe('AgentChatConversationAccessService.resolveReadableChannelOrThrow', () 
   });
 
   describe('for a run started from a member session', () => {
+    it('requires the current AI permission each time the member channel is resolved', async () => {
+      const { service, sharingService } = buildService();
+      const resolve = () =>
+        service.resolveReadableChannelOrThrow({
+          workspace: WORKSPACE,
+          callerApplication: undefined,
+          workspaceMemberId: 'member-a',
+          source: { runId: RUN_ID },
+        });
+
+      await expect(resolve()).resolves.toMatchObject({ kind: 'run' });
+      sharingService.getAuthContextOrThrow.mockRejectedValueOnce(
+        new Error('AI permission denied'),
+      );
+      await expect(resolve()).rejects.toThrow('AI permission denied');
+      expect(sharingService.getAuthContextOrThrow).toHaveBeenCalledTimes(2);
+      expect(sharingService.getAuthContextOrThrow).toHaveBeenCalledWith({
+        workspaceId: WORKSPACE.id,
+        workspaceMemberId: 'member-a',
+      });
+    });
+
     const resolveFor = ({
       callerApplication,
       workspaceMemberId,

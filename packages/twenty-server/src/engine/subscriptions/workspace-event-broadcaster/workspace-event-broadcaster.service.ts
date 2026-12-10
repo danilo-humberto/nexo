@@ -16,8 +16,8 @@ import { type EventStreamData } from 'src/engine/subscriptions/types/event-strea
 import { type EventStreamPayload } from 'src/engine/subscriptions/types/event-stream-payload.type';
 import { type QueueJobEvent } from 'src/engine/subscriptions/types/queue-job-event.type';
 import {
-  invalidateLayoutEvents,
-  LAYOUT_EVENT_ENTITIES,
+  invalidateSectorScopedMetadataEvents,
+  isSectorScopedMetadataEvent,
 } from 'src/engine/subscriptions/workspace-event-broadcaster/layout-event-invalidation.util';
 import { type WorkspaceBroadcastEvent } from 'src/engine/subscriptions/workspace-event-broadcaster/types/workspace-broadcast-event.type';
 
@@ -67,10 +67,10 @@ export class WorkspaceEventBroadcaster {
             : event,
         )
       : events;
-    const unrestrictedLayoutUsers =
+    const unrestrictedMetadataUsers =
       isSectorAccessEnabled &&
-      events.some((event) => LAYOUT_EVENT_ENTITIES.has(event.entityName))
-        ? await this.resolveUnrestrictedLayoutUsers(workspaceId)
+      events.some((event) => isSectorScopedMetadataEvent(event.entityName))
+        ? await this.resolveUnrestrictedMetadataUsers(workspaceId)
         : new Set<string>();
 
     const allowedUserWorkspaceIdsByPermissionFlag =
@@ -126,13 +126,13 @@ export class WorkspaceEventBroadcaster {
           updatedCollectionHash,
         }));
 
-      const mayReceiveLayoutSnapshots =
+      const mayReceiveMetadataSnapshots =
         isDefined(streamUserWorkspaceId) &&
         isStreamScopedToItsUser(streamData) &&
-        unrestrictedLayoutUsers.has(streamUserWorkspaceId);
+        unrestrictedMetadataUsers.has(streamUserWorkspaceId);
       const metadataEvents =
-        isSectorAccessEnabled && !mayReceiveLayoutSnapshots
-          ? invalidateLayoutEvents(metadataEventsForStream)
+        isSectorAccessEnabled && !mayReceiveMetadataSnapshots
+          ? invalidateSectorScopedMetadataEvents(metadataEventsForStream)
           : metadataEventsForStream;
 
       if (metadataEvents.length === 0) {
@@ -167,14 +167,16 @@ export class WorkspaceEventBroadcaster {
     );
   }
 
-  private async resolveUnrestrictedLayoutUsers(
+  private async resolveUnrestrictedMetadataUsers(
     workspaceId: string,
   ): Promise<Set<string>> {
     const unrestrictedUsers = new Set<string>();
     const streamIds =
       await this.eventStreamService.getActiveStreamIds(workspaceId);
 
-    if (streamIds.length === 0) return unrestrictedUsers;
+    if (streamIds.length === 0) {
+      return unrestrictedUsers;
+    }
 
     const streams = await this.eventStreamService.getStreamsData(
       workspaceId,
@@ -257,7 +259,9 @@ export class WorkspaceEventBroadcaster {
       );
       for (const [, stream] of streams) {
         const userWorkspaceId = stream?.authContext.userWorkspaceId;
-        if (userWorkspaceId) activeUsers.add(userWorkspaceId);
+        if (userWorkspaceId) {
+          activeUsers.add(userWorkspaceId);
+        }
       }
     }
 

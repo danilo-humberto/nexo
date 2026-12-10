@@ -70,6 +70,16 @@ export class AgentChatConversationAccessService {
       );
     }
 
+    if (
+      !isDefined(reader.callerApplication) &&
+      isDefined(reader.workspaceMemberId)
+    ) {
+      await this.sharingService.getAuthContextOrThrow({
+        workspaceId: reader.workspace.id,
+        workspaceMemberId: reader.workspaceMemberId,
+      });
+    }
+
     return {
       kind: 'run',
       channelId: resolveOwnAgentRunStreamChannelIdOrThrow({

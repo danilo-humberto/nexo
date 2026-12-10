@@ -95,10 +95,10 @@ export class NavigationMenuItemResolver {
     @Args('id', { type: () => UUIDScalarType }) id: string,
     @AuthWorkspace() workspace: WorkspaceEntity,
   ): Promise<NavigationMenuItemDTO | null> {
-    return await this.navigationMenuItemService.findById({
+    return await this.navigationMenuItemService.findReadableById(
       id,
-      workspaceId: workspace.id,
-    });
+      workspace.id,
+    );
   }
 
   @Mutation(() => [NavigationMenuItemDTO])

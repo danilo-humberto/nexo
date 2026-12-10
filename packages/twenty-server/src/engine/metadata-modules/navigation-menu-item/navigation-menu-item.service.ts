@@ -92,9 +92,27 @@ export class NavigationMenuItemService {
       .filter((item) => !isDefined(type) || item.type === type)
       .sort((a, b) => a.position - b.position);
 
-    const bounded = isDefined(limit) ? filtered.slice(0, limit) : filtered;
+    const readable =
+      await this.navigationMenuItemAccessService.filterReadableNavigationMenuItems(
+        filtered.map(fromFlatNavigationMenuItemToNavigationMenuItemDto),
+      );
 
-    return bounded.map(fromFlatNavigationMenuItemToNavigationMenuItemDto);
+    return isDefined(limit) ? readable.slice(0, limit) : readable;
+  }
+
+  async findReadableById(id: string, workspaceId: string) {
+    const item = await this.findById({ id, workspaceId });
+
+    if (!isDefined(item)) {
+      return null;
+    }
+
+    const [readable] =
+      await this.navigationMenuItemAccessService.filterReadableNavigationMenuItems(
+        [item],
+      );
+
+    return readable ?? null;
   }
 
   async findById({

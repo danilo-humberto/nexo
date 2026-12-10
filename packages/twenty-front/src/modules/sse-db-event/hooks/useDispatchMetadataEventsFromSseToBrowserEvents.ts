@@ -3,8 +3,9 @@ import { useLoadStaleMetadataEntities } from '@/metadata-store/hooks/useLoadStal
 import { FIND_ALL_STANDALONE_PAGE_LAYOUTS } from '@/page-layout/graphql/queries/findAllStandalonePageLayouts';
 import { type BroadcastEntityName } from '@/browser-event/types/BroadcastEntityName';
 import { dispatchMetadataOperationBrowserEvent } from '@/browser-event/utils/dispatchMetadataOperationBrowserEvent';
+import { createSerialTaskQueuesByKey } from '@/sse-db-event/utils/createSerialTaskQueuesByKey';
 import { turnSseMetadataEventsToMetadataOperationBrowserEvents } from '@/sse-db-event/utils/turnSseMetadataEventsToMetadataOperationBrowserEvents';
-import { useCallback, useRef } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
   FindOnePageLayoutDocument,
   type MetadataEvent,
@@ -31,38 +32,56 @@ export const useDispatchMetadataEventsFromSseToBrowserEvents = <
 >() => {
   const client = useApolloClient();
   const { loadStaleMetadataEntities } = useLoadStaleMetadataEntities();
-  const pendingLayoutReload = useRef(Promise.resolve());
+  const reloadQueues = useMemo(() => createSerialTaskQueuesByKey(), []);
 
   const dispatchMetadataEventsFromSseToBrowserEvents = useCallback(
     (metadataEvents: MetadataEvent[]) => {
       const layoutInvalidated = (event: MetadataEvent) =>
         event.metadataName === 'pageLayout' && event.recordId === '';
+      const navigationInvalidated = (event: MetadataEvent) =>
+        event.metadataName === 'navigationMenuItem' && event.recordId === '';
 
       if (metadataEvents.some(layoutInvalidated)) {
-        pendingLayoutReload.current = pendingLayoutReload.current
-          .then(async () => {
-            const results = await Promise.allSettled([
-              loadStaleMetadataEntities(['pageLayouts']),
-              client.refetchQueries({
-                include: [
-                  FIND_ALL_STANDALONE_PAGE_LAYOUTS,
-                  FindOnePageLayoutDocument,
-                ],
-              }),
-            ]);
-            for (const result of results) {
-              if (result.status === 'rejected') {
-                console.error('Could not reload page layouts', result.reason);
+        void reloadQueues
+          .enqueue({
+            key: 'pageLayouts',
+            task: async () => {
+              const results = await Promise.allSettled([
+                loadStaleMetadataEntities(['pageLayouts']),
+                client.refetchQueries({
+                  include: [
+                    FIND_ALL_STANDALONE_PAGE_LAYOUTS,
+                    FindOnePageLayoutDocument,
+                  ],
+                }),
+              ]);
+              for (const result of results) {
+                if (result.status === 'rejected') {
+                  console.error('Could not reload page layouts', result.reason);
+                }
               }
-            }
+            },
           })
           .catch((error: unknown) => {
             console.error('Could not reload page layouts', error);
           });
       }
 
+      if (metadataEvents.some(navigationInvalidated)) {
+        void reloadQueues
+          .enqueue({
+            key: 'navigationMenuItems',
+            task: () => loadStaleMetadataEntities(['navigationMenuItems']),
+          })
+          .catch((error: unknown) => {
+            console.error('Could not reload navigation menu items', error);
+          });
+      }
+
       const eventsByEntityName = groupSseMetadataEventsByEntityName(
-        metadataEvents.filter((event) => !layoutInvalidated(event)),
+        metadataEvents.filter(
+          (event) => !layoutInvalidated(event) && !navigationInvalidated(event),
+        ),
       );
 
       for (const [metadataName, events] of eventsByEntityName) {
@@ -77,7 +96,7 @@ export const useDispatchMetadataEventsFromSseToBrowserEvents = <
         }
       }
     },
-    [client, loadStaleMetadataEntities],
+    [client, loadStaleMetadataEntities, reloadQueues],
   );
 
   return { dispatchMetadataEventsFromSseToBrowserEvents };

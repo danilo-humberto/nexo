@@ -273,6 +273,32 @@ describe('Shared conversation subscriptions', () => {
     expect(jest.getTimerCount()).toBe(0);
   });
 
+  it('checks current member access before delivering the next run event', async () => {
+    const context = buildResolver();
+    const resolveAccess =
+      context.conversationAccessService.resolveReadableChannelOrThrow;
+
+    resolveAccess.mockResolvedValue({ kind: 'run', channelId: 'run-channel' });
+    const subscription = await context.resolver.onAgentChatEvent(
+      { runId: 'run-id' },
+      WORKSPACE,
+      undefined,
+      VIEWER_ID,
+    );
+
+    await subscription.next();
+    const pending = subscription.next();
+
+    resolveAccess.mockRejectedValue(denied());
+    context.deliver();
+
+    await expect(pending).rejects.toMatchObject({
+      extensions: { code: 'NOT_FOUND' },
+    });
+    expect(context.iterator.return).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
   it('streams a run channel as published, without a thread to filter or name', async () => {
     const context = buildResolver();
     const runChannelId = 'run-channel-id';

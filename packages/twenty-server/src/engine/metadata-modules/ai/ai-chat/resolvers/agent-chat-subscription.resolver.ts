@@ -91,6 +91,10 @@ export class AgentChatSubscriptionResolver {
     await authorize();
 
     const { kind, channelId } = channel;
+    const recheckMemberRunOnDelivery =
+      kind === 'run' &&
+      !isDefined(callerApplication) &&
+      isDefined(workspaceMemberId);
     const threadId = kind === 'thread' ? channelId : null;
     const filterVisibleEvent = isDefined(threadId)
       ? this.conversationAccessService.createLiveEventFilter({
@@ -146,7 +150,7 @@ export class AgentChatSubscriptionResolver {
         },
         heartbeatIntervalMs: AGENT_CHAT_KEEPALIVE_INTERVAL_MS,
       }),
-      authorize,
+      authorize: () => authorize(recheckMemberRunOnDelivery),
     });
   }
 
