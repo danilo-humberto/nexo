@@ -1,275 +1,189 @@
 import * as Sentry from '@sentry/node';
 import { type Request } from 'express';
+import { type ExecutionResult, parse } from 'graphql';
 
 import { useCachedMetadata } from 'src/engine/api/graphql/graphql-config/hooks/use-cached-metadata';
+import { JwtTokenTypeEnum } from 'src/engine/core-modules/auth/types/jwt-token-type.enum';
 
 jest.mock('@sentry/node', () => ({
   captureException: jest.fn(),
-  getCurrentScope: jest.fn(),
-  setTags: jest.fn(),
   startSpan: jest.fn(),
 }));
 
 describe('useCachedMetadata', () => {
-  const mockScope = {
-    setTransactionName: jest.fn(),
-  };
-  const mockSpan = {
-    setAttribute: jest.fn(),
-  };
+  const mockSpan = { setAttribute: jest.fn() };
 
-  const expectedSpanOptions = (phase: 'request' | 'response') => ({
-    name: 'metadata GraphQL cache lookup',
-    op: 'cache.get',
-    onlyIfParent: true,
-    attributes: {
-      'cache.phase': phase,
-      'graphql.operation.name': 'FindAllViews',
-      'graphql.operation.type': 'query',
-    },
-  });
-
-  const createRequest = (
-    overrides: Partial<
-      Pick<Request, 'body' | 'locale' | 'userWorkspaceId' | 'workspace'>
-    > = {},
-  ) =>
+  const createRequest = (overrides: Partial<Request> = {}) =>
     ({
-      body: {
-        operationName: 'FindAllViews',
-        query: 'query FindAllViews { views { id } }',
-      },
       locale: 'en',
+      tokenType: JwtTokenTypeEnum.ACCESS,
+      user: { id: 'user-id' },
       userWorkspaceId: 'user-workspace-id',
       workspace: { id: 'workspace-id' },
       ...overrides,
     }) as Request;
 
-  const createPlugin = ({
-    cacheGetter = jest.fn().mockResolvedValue(undefined),
-    cacheSetter = jest.fn(),
-    dependencyHashGetter = jest.fn().mockResolvedValue('dependency-hash'),
-  } = {}) =>
-    useCachedMetadata({
+  const createHarness = (
+    scope: 'workspace' | 'userWorkspace' = 'userWorkspace',
+  ) => {
+    const cacheGetter = jest.fn().mockResolvedValue(undefined);
+    const cacheSetter = jest.fn().mockResolvedValue(undefined);
+    const dependencyHashGetter = jest.fn().mockResolvedValue('dependency-hash');
+    const plugin = useCachedMetadata({
       cacheGetter,
       cacheSetter,
       operationsToCache: {
         FindAllViews: {
-          scope: 'userWorkspace',
+          rootField: 'getViews',
+          scope,
           dependencies: ['flatViewMaps'],
         },
       },
       dependencyHashGetter,
     });
 
+    const execute = async ({
+      query = 'query FindAllViews { getViews { id } }',
+      operationName = 'FindAllViews',
+      req = createRequest(),
+      variables,
+      result = { data: { getViews: [] } },
+    }: {
+      query?: string;
+      operationName?: string;
+      req?: Request;
+      variables?: Record<string, unknown>;
+      result?: ExecutionResult;
+    } = {}) => {
+      const args = {
+        document: parse(query),
+        operationName,
+        contextValue: { req },
+        variableValues: variables,
+      };
+      const setResultAndStopExecution = jest.fn();
+      const hooks = await plugin.onExecute?.({
+        args,
+        setResultAndStopExecution,
+      } as never);
+
+      await hooks?.onExecuteDone?.({ result } as never);
+
+      return setResultAndStopExecution;
+    };
+
+    return { cacheGetter, cacheSetter, dependencyHashGetter, execute };
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.mocked(Sentry.getCurrentScope).mockReturnValue(mockScope as never);
     jest
       .mocked(Sentry.startSpan)
       .mockImplementation((_options, callback) => callback(mockSpan as never));
   });
 
-  it('reads the cache once when returning a cached response', async () => {
-    const cachedResponse = { data: { views: [{ id: 'view-id' }] } };
-    const cacheGetter = jest.fn().mockResolvedValue(cachedResponse);
-    const cacheSetter = jest.fn();
-    const plugin = createPlugin({ cacheGetter, cacheSetter });
-    const request = createRequest();
-    const serverContext = { req: request };
-    const endResponse = jest.fn();
+  it('returns a cached metadata result without executing the resolver again', async () => {
+    const { cacheGetter, cacheSetter, execute } = createHarness();
+    const result = { data: { getViews: [{ id: 'view-id' }] } };
+    cacheGetter.mockResolvedValue(result);
 
-    await plugin.onRequest?.({ endResponse, serverContext } as never);
+    const stopExecution = await execute();
 
-    const response = endResponse.mock.calls[0][0] as Response;
-
-    await plugin.onResponse?.({ response, serverContext } as never);
-
+    expect(stopExecution).toHaveBeenCalledWith(result);
     expect(cacheGetter).toHaveBeenCalledTimes(1);
     expect(cacheSetter).not.toHaveBeenCalled();
-    expect(await response.json()).toEqual(cachedResponse);
-    expect(Sentry.setTags).toHaveBeenCalledWith({
-      operationName: 'FindAllViews',
-      operation: 'query',
-    });
-    expect(mockScope.setTransactionName).toHaveBeenCalledWith('FindAllViews');
-    expect(Sentry.startSpan).toHaveBeenCalledTimes(1);
-    expect(Sentry.startSpan).toHaveBeenCalledWith(
-      expectedSpanOptions('request'),
-      expect.any(Function),
-    );
     expect(mockSpan.setAttribute).toHaveBeenCalledWith('cache.hit', true);
   });
 
-  it('preserves a value populated after the request cache miss', async () => {
-    const responseCachedByAnotherRequest = {
-      data: { views: [{ id: 'view-id' }] },
-    };
-    const cacheGetter = jest
-      .fn()
+  it('preserves a value populated after the initial cache miss', async () => {
+    const { cacheGetter, cacheSetter, execute } = createHarness();
+    cacheGetter
       .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(responseCachedByAnotherRequest);
-    const cacheSetter = jest.fn();
-    const plugin = createPlugin({ cacheGetter, cacheSetter });
-    const request = createRequest();
-    const serverContext = { req: request };
-    const response = Response.json({ data: { views: [] } });
+      .mockResolvedValueOnce({ data: { getViews: [{ id: 'view-id' }] } });
 
-    await plugin.onRequest?.({
-      endResponse: jest.fn(),
-      serverContext,
-    } as never);
-    await plugin.onResponse?.({ response, serverContext } as never);
+    const stopExecution = await execute();
 
+    expect(stopExecution).not.toHaveBeenCalled();
     expect(cacheGetter).toHaveBeenCalledTimes(2);
     expect(cacheSetter).not.toHaveBeenCalled();
-    expect(Sentry.startSpan).toHaveBeenNthCalledWith(
-      1,
-      expectedSpanOptions('request'),
-      expect.any(Function),
-    );
-    expect(Sentry.startSpan).toHaveBeenNthCalledWith(
-      2,
-      expectedSpanOptions('response'),
-      expect.any(Function),
-    );
-    expect(mockSpan.setAttribute).toHaveBeenNthCalledWith(
-      1,
-      'cache.hit',
-      false,
-    );
-    expect(mockSpan.setAttribute).toHaveBeenNthCalledWith(2, 'cache.hit', true);
   });
 
-  it('resolves dependency hashes once per request and caches the response under that key', async () => {
-    const cacheGetter = jest.fn().mockResolvedValue(undefined);
-    const cacheSetter = jest.fn();
-    const dependencyHashGetter = jest.fn().mockResolvedValue('dependency-hash');
-    const plugin = createPlugin({
-      cacheGetter,
-      cacheSetter,
-      dependencyHashGetter,
-    });
-    const request = createRequest();
-    const serverContext = { req: request };
-    const responseBody = { data: { views: [] } };
+  it('stores valid metadata in the new namespace scoped to the workspace member', async () => {
+    const { cacheGetter, cacheSetter, dependencyHashGetter, execute } =
+      createHarness();
+    const result = { data: { getViews: [] } };
 
-    await plugin.onRequest?.({
-      endResponse: jest.fn(),
-      serverContext,
-    } as never);
-    await plugin.onResponse?.({
-      response: Response.json(responseBody),
-      serverContext,
-    } as never);
+    await execute({ result });
 
     expect(dependencyHashGetter).toHaveBeenCalledTimes(1);
     expect(dependencyHashGetter).toHaveBeenCalledWith('workspace-id', [
       'flatViewMaps',
     ]);
-
     const cacheKey = cacheGetter.mock.calls[0][0];
-
-    expect(cacheKey).toContain('dependency-hash');
-    expect(cacheKey).toContain('user-workspace-id');
-    expect(cacheSetter).toHaveBeenCalledWith(cacheKey, responseBody);
+    expect(cacheKey).toMatch(/^graphql:operations:v2:FindAllViews:/);
+    expect(cacheKey).toContain(':user-workspace-id:en:');
+    expect(cacheSetter).toHaveBeenCalledWith(cacheKey, result);
   });
 
-  it('shares cache entries across users for workspace-scoped operations', async () => {
-    const cacheGetter = jest.fn().mockResolvedValue(undefined);
-    const plugin = useCachedMetadata({
-      cacheGetter,
-      cacheSetter: jest.fn(),
-      operationsToCache: {
-        FindAllViews: { scope: 'workspace', dependencies: ['flatViewMaps'] },
-      },
-      dependencyHashGetter: jest.fn().mockResolvedValue('dependency-hash'),
+  it('separates different variables while sharing workspace-scoped metadata', async () => {
+    const { cacheGetter, execute } = createHarness('workspace');
+
+    const query =
+      'query FindAllViews($types: [ViewType!]) { getViews(viewTypes: $types) { id } }';
+    await execute({ query, variables: { types: ['TABLE'] } });
+    await execute({
+      query,
+      variables: { types: ['TABLE'] },
+      req: createRequest({ userWorkspaceId: 'another-member' }),
     });
-    const request = createRequest();
-    const serverContext = { req: request };
+    await execute({ query, variables: { types: ['KANBAN'] } });
 
-    await plugin.onRequest?.({
-      endResponse: jest.fn(),
-      serverContext,
-    } as never);
-
-    const cacheKey = cacheGetter.mock.calls[0][0];
-
-    expect(cacheKey).not.toContain('user-workspace-id');
-    expect(cacheKey).toContain(':en:');
+    const [first, same, different] = cacheGetter.mock.calls.filter(
+      (_, index) => index % 2 === 0,
+    );
+    expect(first[0]).toBe(same[0]);
+    expect(first[0]).not.toBe(different[0]);
   });
 
-  it('serves the request uncached when dependency hashes cannot be resolved', async () => {
-    const cacheGetter = jest.fn();
-    const cacheSetter = jest.fn();
-    const dependencyHashGetter = jest
-      .fn()
-      .mockRejectedValue(new Error('cache storage unavailable'));
-    const plugin = createPlugin({
-      cacheGetter,
-      cacheSetter,
-      dependencyHashGetter,
-    });
-    const request = createRequest();
-    const serverContext = { req: request };
+  it.each([
+    ['query Other { getViews { id } }', 'Other'],
+    ['query constructor { getViews { id } }', 'constructor'],
+    ['query FindAllViews { object { id } }', 'FindAllViews'],
+    ['query FindAllViews { getViews { id } object { id } }', 'FindAllViews'],
+    ['query FindAllViews { ... on Query { getViews { id } } }', 'FindAllViews'],
+    ['mutation FindAllViews { updateView { id } }', 'FindAllViews'],
+  ])('leaves %s outside the response cache', async (query, operationName) => {
+    const { cacheGetter, cacheSetter, dependencyHashGetter, execute } =
+      createHarness();
 
-    await plugin.onRequest?.({
-      endResponse: jest.fn(),
-      serverContext,
-    } as never);
-    await plugin.onResponse?.({
-      response: Response.json({ data: { views: [] } }),
-      serverContext,
-    } as never);
+    const stopExecution = await execute({ query, operationName });
+
+    expect(stopExecution).not.toHaveBeenCalled();
+    expect(dependencyHashGetter).not.toHaveBeenCalled();
+    expect(cacheGetter).not.toHaveBeenCalled();
+    expect(cacheSetter).not.toHaveBeenCalled();
+  });
+
+  it('does not cache metadata without an authenticated workspace member', async () => {
+    const { cacheGetter, cacheSetter, execute } = createHarness();
+
+    await execute({ req: createRequest({ userWorkspaceId: undefined }) });
+
+    expect(cacheGetter).not.toHaveBeenCalled();
+    expect(cacheSetter).not.toHaveBeenCalled();
+  });
+
+  it('serves the request uncached if dependency hashes cannot be resolved', async () => {
+    const { cacheGetter, cacheSetter, dependencyHashGetter, execute } =
+      createHarness();
+    dependencyHashGetter.mockRejectedValue(
+      new Error('cache storage unavailable'),
+    );
+
+    await execute();
 
     expect(cacheGetter).not.toHaveBeenCalled();
     expect(cacheSetter).not.toHaveBeenCalled();
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not trace client-controlled operations outside the cache allowlist', async () => {
-    const cacheGetter = jest.fn();
-    const plugin = createPlugin({ cacheGetter });
-    const request = createRequest({
-      body: {
-        operationName: 'UncachedOperation',
-        query: 'query UncachedOperation { views { id } }',
-      },
-    });
-    const serverContext = { req: request };
-
-    await plugin.onRequest?.({
-      endResponse: jest.fn(),
-      serverContext,
-    } as never);
-    await plugin.onResponse?.({
-      response: Response.json({ data: {} }),
-      serverContext,
-    } as never);
-
-    expect(cacheGetter).not.toHaveBeenCalled();
-    expect(Sentry.setTags).not.toHaveBeenCalled();
-    expect(Sentry.startSpan).not.toHaveBeenCalled();
-  });
-
-  it('ignores operation names inherited from Object.prototype', async () => {
-    const cacheGetter = jest.fn();
-    const dependencyHashGetter = jest.fn();
-    const plugin = createPlugin({ cacheGetter, dependencyHashGetter });
-    const request = createRequest({
-      body: {
-        operationName: 'constructor',
-        query: 'query { views { id } }',
-      },
-    });
-    const serverContext = { req: request };
-
-    await plugin.onRequest?.({
-      endResponse: jest.fn(),
-      serverContext,
-    } as never);
-
-    expect(cacheGetter).not.toHaveBeenCalled();
-    expect(dependencyHashGetter).not.toHaveBeenCalled();
   });
 });

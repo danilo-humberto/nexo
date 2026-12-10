@@ -6,6 +6,7 @@ export const METADATA_GRAPHQL_OPERATIONS_TO_CACHE: Record<
   CachedOperationConfig
 > = {
   ObjectMetadataItems: {
+    rootField: 'objects',
     scope: 'workspace',
     dependencies: [
       'flatObjectMetadataMaps',
@@ -18,6 +19,7 @@ export const METADATA_GRAPHQL_OPERATIONS_TO_CACHE: Record<
     ],
   },
   [FIND_ALL_VIEWS_GRAPHQL_OPERATION]: {
+    rootField: 'getViews',
     scope: 'userWorkspace',
     dependencies: [
       'flatViewMaps',
