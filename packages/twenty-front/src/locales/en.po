@@ -36105,3 +36105,29 @@ msgstr "Objects selected: {0}"
 #: src/modules/settings/support-sectors/components/SupportSectorCrmAccessDrawer.tsx
 msgid "Nenhum objeto encontrado."
 msgstr "No objects found."
+
+#. js-lingui-id: rykSbt
+#: src/modules/support-ticket/components/SupportTicketFormEditor.tsx
+msgid "Edição"
+msgstr "Editing"
+
+#. js-lingui-id: ekm86V
+#: src/modules/support-ticket/components/SupportTicketFormEditor.tsx
+msgid "Obrigatório"
+msgstr "Required"
+
+#. js-lingui-id: 9AmK6z
+#. placeholder {0}: optionIndex + 1
+#: src/modules/support-ticket/components/SupportTicketFormEditor.tsx
+msgid "Remover opção {0}"
+msgstr "Remove option {0}"
+
+#. js-lingui-id: tmnlCs
+#: src/modules/support-ticket/components/SupportTicketFormPreview.tsx
+msgid "Prévia"
+msgstr "Preview"
+
+#. js-lingui-id: a5F3bx
+#: src/modules/support-ticket/components/SupportTicketFormPreview.tsx
+msgid "Adicione um campo para visualizar o formulário."
+msgstr "Add a field to preview the form."
