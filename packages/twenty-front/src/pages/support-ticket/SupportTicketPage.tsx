@@ -18,6 +18,7 @@ import { AppPath } from 'twenty-shared/types';
 import { getAppPath, isValidUuid } from 'twenty-shared/utils';
 import { IconInbox, IconListDetails, IconPlus } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
+import { Heading } from 'twenty-ui/primitives/typography';
 import { MOBILE_VIEWPORT, themeCssVariables, useTheme } from 'twenty-ui/theme';
 import { FeatureFlagKey } from '~/generated-metadata/graphql';
 
@@ -127,6 +128,10 @@ const StyledPagination = styled.div`
   gap: ${themeCssVariables.spacing[3]};
   justify-content: flex-end;
   padding: ${themeCssVariables.spacing[2]} ${themeCssVariables.spacing[3]};
+`;
+
+const StyledFormSectorField = styled(StyledSupportTicketField)`
+  inline-size: min(100%, 24rem);
 `;
 
 type Mode = 'mine' | 'queue' | 'forms' | 'create';
@@ -311,9 +316,13 @@ const CopyPublicSupportTicketLink = () => {
 const SupportTicketForms = ({
   access,
   destinations,
+  headingId,
+  title,
 }: {
   access: SupportTicketAccess;
   destinations: SupportTicketDestination[];
+  headingId: string;
+  title: string;
 }) => {
   const { t } = useLingui();
   const { sectorId } = useParams();
@@ -323,39 +332,43 @@ const SupportTicketForms = ({
   );
   const selectedSectorId =
     sectorId ?? (editable.length === 1 ? editable[0]?.id : undefined);
-  const canEditSelectedSector = editable.some(
-    ({ id }) => id === selectedSectorId,
-  );
+  const selectedSector = editable.find(({ id }) => id === selectedSectorId);
 
   return (
     <StyledSupportTicketStack>
-      <StyledSupportTicketField>
-        {t`Setor do formulário`}
-        <select
-          value={canEditSelectedSector ? selectedSectorId : ''}
-          onChange={(event) =>
-            navigate(
-              getAppPath(AppPath.SupportTicketForms, {
-                sectorId: event.target.value || null,
-              }),
-            )
-          }
-        >
-          <option value="">{t`Selecione um setor`}</option>
-          {editable.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </StyledSupportTicketField>
-      {selectedSectorId && canEditSelectedSector && (
+      <StyledSupportTicketBar>
+        <Heading id={headingId} level={1} size="xxl">
+          {title}
+        </Heading>
+        <StyledFormSectorField>
+          {t`Setor do formulário`}
+          <select
+            value={selectedSector?.id ?? ''}
+            onChange={(event) =>
+              navigate(
+                getAppPath(AppPath.SupportTicketForms, {
+                  sectorId: event.target.value || null,
+                }),
+              )
+            }
+          >
+            <option value="">{t`Selecione um setor`}</option>
+            {editable.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </StyledFormSectorField>
+      </StyledSupportTicketBar>
+      {selectedSector && (
         <SupportTicketFormEditor
-          key={selectedSectorId}
-          sectorId={selectedSectorId}
+          key={selectedSector.id}
+          sectorId={selectedSector.id}
+          sectorName={selectedSector.name}
         />
       )}
-      {selectedSectorId && !canEditSelectedSector && (
+      {selectedSectorId && !selectedSector && (
         <StyledSupportTicketError role="alert">{t`Você não pode editar o formulário deste setor.`}</StyledSupportTicketError>
       )}
       {editable.length > 0 && <CopyPublicSupportTicketLink />}
@@ -480,21 +493,27 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
   const Header = showSplitDetail
     ? StyledMyTicketHeader
     : StyledSupportTicketBar;
+  const showFormsHeader =
+    mode === 'forms' && !loading && !failed && canAccessMode;
 
   return (
     <Page>
-      {(isCreating || showSplitDetail) && <PageTitle title={title} />}
+      {(isCreating || showSplitDetail || mode === 'forms') && (
+        <PageTitle title={title} />
+      )}
       <Content>
-        <Header>
-          <h1
-            id={headingId}
-            ref={headingRef}
-            tabIndex={isCreating ? -1 : undefined}
-          >
-            {title}
-          </h1>
-          {openTicketAction}
-        </Header>
+        {!showFormsHeader && (
+          <Header>
+            <h1
+              id={headingId}
+              ref={headingRef}
+              tabIndex={isCreating ? -1 : undefined}
+            >
+              {title}
+            </h1>
+            {openTicketAction}
+          </Header>
+        )}
         {loading && <p role="status">{loadingMessage}</p>}
         {failed && (
           <StyledSupportTicketError role="alert">
@@ -522,7 +541,12 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
                 <p>{noDestinationsMessage}</p>
               )
             ) : mode === 'forms' ? (
-              <SupportTicketForms access={access} destinations={destinations} />
+              <SupportTicketForms
+                access={access}
+                destinations={destinations}
+                headingId={headingId}
+                title={title}
+              />
             ) : (
               <>
                 {!showSplitDetail && (
