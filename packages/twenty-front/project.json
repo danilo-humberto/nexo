@@ -332,7 +332,7 @@
       "dependsOn": ["^build"],
       "options": {
         "cwd": "{projectRoot}",
-        "command": "lingui compile --typescript"
+        "command": "lingui compile --strict"
       }
     }
   }
