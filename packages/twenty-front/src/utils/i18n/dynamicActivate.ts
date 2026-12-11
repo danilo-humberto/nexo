@@ -6,6 +6,19 @@ import {
 } from 'twenty-shared/translations';
 
 let latestRequestedLocale: keyof typeof APP_LOCALES | undefined;
+const reportedMissingTranslations = new Set<string>();
+
+i18n.on('missing', ({ locale, id }) => {
+  const key = `${locale}:${id}`;
+
+  if (reportedMissingTranslations.has(key)) {
+    return;
+  }
+
+  reportedMissingTranslations.add(key);
+  // oxlint-disable-next-line no-console
+  console.warn(`[i18n] Missing translation "${id}" for "${locale}"`);
+});
 
 const applyDocumentLocale = (locale: keyof typeof APP_LOCALES) => {
   document.documentElement.lang = locale;

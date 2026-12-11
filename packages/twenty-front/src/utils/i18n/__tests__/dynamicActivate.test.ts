@@ -69,4 +69,48 @@ describe('dynamicActivate', () => {
     expect(document.documentElement.lang).toBe('en');
     expect(document.documentElement.dir).toBe('ltr');
   });
+
+  it('loads the Portuguese ticket labels by their compiled message IDs', async () => {
+    await dynamicActivate('pt-BR');
+
+    expect(i18n._('b/WN/K')).toBe('Meus Chamados');
+    expect(i18n._('MBKHT0')).toBe('Chamados do setor');
+    expect(i18n._('tJ565m')).toBe('Formulários');
+    expect(i18n._('tkEuxs')).toBe('Abrir chamado');
+    expect(i18n._('hRKEHp')).toBe('Assunto');
+    expect(i18n._('utvFRI')).toBe('Em atendimento');
+    expect(i18n._('7yhRjz')).toBe('Fechado');
+    expect(i18n._('98SiJI')).toBe('Aguardando solicitante');
+    expect(i18n._('LBU8Cy')).toBe('Aberto por');
+    expect(i18n._('1W/Z1i')).toBe('Usuário indisponível');
+    expect(i18n._('BTsS0Y')).toBe('Data de abertura');
+    expect(i18n._('tvd891')).toBe('Vencimento');
+    expect(i18n._('Pg/yjn')).toBe('Sem vencimento');
+    expect(i18n._('l4dkgI')).toBe('Responsável');
+    expect(i18n._('SA98Lm')).toBe('Não atribuído');
+  });
+
+  it('reports a missing message once per locale', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      await dynamicActivate('pt-BR');
+      i18n._('test-missing-message');
+      i18n._('test-missing-message');
+      await dynamicActivate('en');
+      i18n._('test-missing-message');
+
+      const translationWarnings = warn.mock.calls.filter(
+        ([message]) =>
+          typeof message === 'string' && message.startsWith('[i18n]'),
+      );
+
+      expect(translationWarnings).toEqual([
+        ['[i18n] Missing translation "test-missing-message" for "pt-BR"'],
+        ['[i18n] Missing translation "test-missing-message" for "en"'],
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
