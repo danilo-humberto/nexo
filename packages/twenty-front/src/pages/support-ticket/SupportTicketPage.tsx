@@ -134,6 +134,71 @@ const StyledFormSectorField = styled(StyledSupportTicketField)`
   inline-size: min(100%, 24rem);
 `;
 
+const StyledCreateTicketContent = styled(StyledSupportTicketContent)`
+  container: support-ticket-create / inline-size;
+`;
+
+const StyledCreateTicketLayout = styled.div`
+  align-items: start;
+  display: grid;
+  gap: ${themeCssVariables.spacing[8]};
+  grid-template-columns: minmax(0, 1fr);
+
+  @container support-ticket-create (min-width: 660px) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+`;
+
+const StyledCreateTicketGuide = styled.header`
+  display: grid;
+  gap: ${themeCssVariables.spacing[3]};
+
+  h1 {
+    font-size: ${themeCssVariables.font.size.xxl};
+    margin: 0;
+  }
+
+  p {
+    color: ${themeCssVariables.font.color.secondary};
+    line-height: 1.5;
+    margin: 0;
+  }
+`;
+
+const StyledCreateTicketTip = styled.div`
+  border-inline-start: 2px solid ${themeCssVariables.border.color.strong};
+  display: grid;
+  gap: ${themeCssVariables.spacing[1]};
+  margin-block-start: ${themeCssVariables.spacing[4]};
+  padding-inline-start: ${themeCssVariables.spacing[3]};
+
+  h2 {
+    font-size: ${themeCssVariables.font.size.md};
+    margin: 0;
+  }
+`;
+
+const StyledCreateTicketFormColumn = styled.div`
+  display: grid;
+  gap: ${themeCssVariables.spacing[4]};
+  min-width: 0;
+
+  @container support-ticket-create (min-width: 660px) {
+    border-inline-start: 1px solid ${themeCssVariables.border.color.strong};
+    padding-inline-start: ${themeCssVariables.spacing[8]};
+  }
+
+  form > label > :is(input, select, textarea) {
+    border-color: ${themeCssVariables.border.color.strong};
+    min-height: 40px;
+  }
+
+  form > label > :is(input, textarea)::placeholder {
+    color: ${themeCssVariables.font.color.secondary};
+    opacity: 1;
+  }
+`;
+
 type Mode = 'mine' | 'queue' | 'forms' | 'create';
 
 type SupportTicketListProps = {
@@ -448,6 +513,80 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
   const accessMessage = t`Você não tem acesso a esta área da central de chamados.`;
   const noDestinationsMessage = t`Nenhum setor ativo recebe chamados neste espaço.`;
 
+  if (mode === 'create') {
+    const canOpenTicket =
+      !loading && !failed && canAccessMode && destinations.length > 0;
+
+    return (
+      <StyledSupportTicketPage>
+        <PageTitle title={title} />
+        <StyledCreateTicketContent>
+          <StyledCreateTicketLayout>
+            <StyledCreateTicketGuide>
+              <h1 id={headingId} ref={headingRef} tabIndex={-1}>
+                {title}
+              </h1>
+              {canOpenTicket && (
+                <>
+                  <p>
+                    {t`Escolha o setor responsável e descreva o que aconteceu.`}
+                  </p>
+                  <StyledCreateTicketTip>
+                    <h2>{t`O que incluir`}</h2>
+                    <p>
+                      {t`Diga onde ocorreu o problema, o que você esperava e o que aconteceu.`}
+                    </p>
+                  </StyledCreateTicketTip>
+                </>
+              )}
+            </StyledCreateTicketGuide>
+            <StyledCreateTicketFormColumn>
+              {loading && <p role="status">{loadingMessage}</p>}
+              {failed && (
+                <StyledSupportTicketError role="alert">
+                  {failureMessage}
+                </StyledSupportTicketError>
+              )}
+              {!loading && !failed && access && !canAccessMode && (
+                <StyledSupportTicketError role="alert">
+                  {accessMessage}
+                </StyledSupportTicketError>
+              )}
+              {!loading &&
+                !failed &&
+                canAccessMode &&
+                destinations.length === 0 && <p>{noDestinationsMessage}</p>}
+              {canOpenTicket && (
+                <OpenSupportTicketForm
+                  destinations={destinations}
+                  headingId={headingId}
+                  onCancel={cancelCreation}
+                  onCreated={(id) => {
+                    navigate(
+                      getAppPath(AppPath.MySupportTickets, { ticketId: id }),
+                      { replace: true },
+                    );
+                  }}
+                />
+              )}
+              {!loading && (failed || destinations.length === 0) && (
+                <div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={cancelCreation}
+                  >
+                    {t`Voltar aos chamados`}
+                  </Button>
+                </div>
+              )}
+            </StyledCreateTicketFormColumn>
+          </StyledCreateTicketLayout>
+        </StyledCreateTicketContent>
+      </StyledSupportTicketPage>
+    );
+  }
+
   if (isTicketView && !ticketId) {
     const Icon = mode === 'mine' ? IconListDetails : IconInbox;
 
@@ -498,19 +637,11 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
 
   return (
     <Page>
-      {(isCreating || showSplitDetail || mode === 'forms') && (
-        <PageTitle title={title} />
-      )}
+      {(showSplitDetail || mode === 'forms') && <PageTitle title={title} />}
       <Content>
         {!showFormsHeader && (
           <Header>
-            <h1
-              id={headingId}
-              ref={headingRef}
-              tabIndex={isCreating ? -1 : undefined}
-            >
-              {title}
-            </h1>
+            <h1 id={headingId}>{title}</h1>
             {openTicketAction}
           </Header>
         )}
@@ -524,23 +655,7 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
           !failed &&
           access &&
           (canAccessMode ? (
-            mode === 'create' ? (
-              destinations.length > 0 ? (
-                <OpenSupportTicketForm
-                  destinations={destinations}
-                  headingId={headingId}
-                  onCancel={cancelCreation}
-                  onCreated={(id) => {
-                    navigate(
-                      getAppPath(AppPath.MySupportTickets, { ticketId: id }),
-                      { replace: true },
-                    );
-                  }}
-                />
-              ) : (
-                <p>{noDestinationsMessage}</p>
-              )
-            ) : mode === 'forms' ? (
+            mode === 'forms' ? (
               <SupportTicketForms
                 access={access}
                 destinations={destinations}
@@ -588,13 +703,6 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
               {accessMessage}
             </StyledSupportTicketError>
           ))}
-        {isCreating && !loading && (failed || destinations.length === 0) && (
-          <div>
-            <Button type="button" variant="outline" onClick={cancelCreation}>
-              {t`Voltar aos chamados`}
-            </Button>
-          </div>
-        )}
       </Content>
     </Page>
   );

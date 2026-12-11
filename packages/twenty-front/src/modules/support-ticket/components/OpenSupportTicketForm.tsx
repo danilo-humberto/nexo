@@ -313,6 +313,9 @@ export const OpenSupportTicketForm = ({
         <input
           required
           maxLength={160}
+          placeholder={
+            publicWorkspaceId ? undefined : t`Resuma o chamado em uma frase`
+          }
           value={subject}
           disabled={isOpening}
           onChange={(event) => setSubject(event.target.value)}
@@ -322,8 +325,11 @@ export const OpenSupportTicketForm = ({
         {t`Descrição`}
         <textarea
           required
-          rows={4}
+          rows={publicWorkspaceId ? 4 : 6}
           maxLength={20000}
+          placeholder={
+            publicWorkspaceId ? undefined : t`Descreva o que aconteceu`
+          }
           value={description}
           disabled={isOpening}
           onChange={(event) => setDescription(event.target.value)}

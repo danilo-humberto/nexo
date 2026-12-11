@@ -36134,3 +36134,28 @@ msgstr "Prévia"
 #: src/modules/support-ticket/components/SupportTicketFormPreview.tsx
 msgid "Adicione um campo para visualizar o formulário."
 msgstr "Adicione um campo para visualizar o formulário."
+
+#. js-lingui-id: iAtEGm
+#: src/pages/support-ticket/SupportTicketPage.tsx
+msgid "O que incluir"
+msgstr "O que incluir"
+
+#. js-lingui-id: RJXsWa
+#: src/pages/support-ticket/SupportTicketPage.tsx
+msgid "Escolha o setor responsável e descreva o que aconteceu."
+msgstr "Escolha o setor responsável e descreva o que aconteceu."
+
+#. js-lingui-id: jxjRy8
+#: src/pages/support-ticket/SupportTicketPage.tsx
+msgid "Diga onde ocorreu o problema, o que você esperava e o que aconteceu."
+msgstr "Diga onde ocorreu o problema, o que você esperava e o que aconteceu."
+
+#. js-lingui-id: YDhzVq
+#: src/modules/support-ticket/components/OpenSupportTicketForm.tsx
+msgid "Resuma o chamado em uma frase"
+msgstr "Resuma o chamado em uma frase"
+
+#. js-lingui-id: DEEgZf
+#: src/modules/support-ticket/components/OpenSupportTicketForm.tsx
+msgid "Descreva o que aconteceu"
+msgstr "Descreva o que aconteceu"
