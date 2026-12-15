@@ -21,7 +21,7 @@ export const SupportSectorSelect = ({
   return (
     <Select
       dropdownId={instanceId}
-      pinnedOption={{ label: t`Sem setor`, value: '' }}
+      pinnedOption={{ label: t`No sector`, value: '' }}
       options={sectors
         .filter((sector) => sector.isActive || sector.id === sectorId)
         .map((sector) => ({

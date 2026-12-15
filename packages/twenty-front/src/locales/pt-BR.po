@@ -36159,3 +36159,8 @@ msgstr "Resuma o chamado em uma frase"
 #: src/modules/support-ticket/components/OpenSupportTicketForm.tsx
 msgid "Descreva o que aconteceu"
 msgstr "Descreva o que aconteceu"
+
+#. js-lingui-id: BfEsga
+#: src/modules/settings/support-sectors/components/SupportSectorSelect.tsx
+msgid "No sector"
+msgstr "Sem setor"
