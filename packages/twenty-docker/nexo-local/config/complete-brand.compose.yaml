@@ -1,6 +1,6 @@
 services:
   server:
-    image: nexo-local-chamados:20261215-compacto
+    image: nexo-local-chamados:20261215-formularios-01a27a11
     pull_policy: never
   worker:
     image: nexo-local-worker:20261215-preservado
