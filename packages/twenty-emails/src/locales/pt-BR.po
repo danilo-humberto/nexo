@@ -471,3 +471,28 @@ msgstr "Seu workspace foi excluído"
 #: src/emails/warn-suspended-workspace.email.tsx
 msgid "Your workspace is paused"
 msgstr "Seu workspace está em pausa"
+
+#. js-lingui-explicit-id
+#: src/emails/send-invite-link.email.tsx
+msgid "Let's work together?"
+msgstr "Vamos trabalhar juntos?"
+
+#. js-lingui-explicit-id
+#: src/emails/send-invite-link.email.tsx
+msgid "Workspace"
+msgstr "Espaço de trabalho"
+
+#. js-lingui-explicit-id
+#: src/emails/send-invite-link.email.tsx
+msgid "Invited by"
+msgstr "Convite enviado por"
+
+#. js-lingui-explicit-id
+#: src/emails/send-invite-link.email.tsx
+msgid "If you were not expecting this invitation, ignore this email."
+msgstr "Se você não esperava este convite, ignore este e-mail."
+
+#. js-lingui-explicit-id
+#: src/emails/send-invite-link.email.tsx
+msgid "<0>{senderName}</0> invited you to join the <1>{workspaceName}</1> workspace on Nexo."
+msgstr "<0>{senderName}</0> convidou você para participar do espaço de trabalho <1>{workspaceName}</1> no Nexo."
