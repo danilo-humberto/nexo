@@ -1,0 +1,19 @@
+services:
+  server:
+    ports: !override
+      - "127.0.0.1:3001:3000"
+    healthcheck:
+      start_period: 10m
+  redis:
+    volumes:
+      - redis-data:/data
+volumes:
+  db-data:
+    external: true
+    name: nexo-local_db-data
+  server-local-data:
+    external: true
+    name: nexo-local_server-local-data
+  redis-data:
+    external: true
+    name: nexo-local_redis-data

@@ -1,0 +1,7 @@
+name: nexo-local
+include:
+  - path:
+      - ../docker-compose.yml
+      - ./config/compose.override.yaml
+      - ./config/complete-brand.compose.yaml
+    env_file: "${NEXO_RUNTIME_ENV:?Set NEXO_RUNTIME_ENV to the absolute path of the local runtime.env file}"

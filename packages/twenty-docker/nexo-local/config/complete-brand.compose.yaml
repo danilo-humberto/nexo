@@ -1,0 +1,7 @@
+services:
+  server:
+    image: nexo-local-chamados:20261215-compacto
+    pull_policy: never
+  worker:
+    image: nexo-local-worker:20261215-preservado
+    pull_policy: never
