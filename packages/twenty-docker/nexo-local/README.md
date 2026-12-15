@@ -24,3 +24,9 @@ docker compose -f $compose up -d --force-recreate --pull never --wait --wait-tim
 ```
 
 Confira o [formulário de abertura](http://localhost:3001/chamados/novo) e um chamado existente com anexo após a recriação.
+
+## Inicialização do servidor
+
+Ao reabrir o Docker Desktop, os serviços podem iniciar em paralelo. O script `config/wait-for-postgres.sh` verifica a conexão do Nexo e aguarda o PostgreSQL aceitar gravações antes de iniciar as migrações. Se a conexão falhar ou estiver em modo somente leitura, ele tenta novamente após dois segundos. Se a espera persistir, confira os registros do servidor e do banco com `docker compose -f $compose logs --tail 30 server db`.
+
+Ao trocar a imagem do servidor, confirme se ela mantém o cliente `psql`, o inicializador `/app/entrypoint.sh` e o comando `node dist/main`.
