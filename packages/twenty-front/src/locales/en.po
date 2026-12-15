@@ -36161,3 +36161,33 @@ msgstr "or drop them here"
 #: src/modules/settings/support-sectors/components/SupportSectorSelect.tsx
 msgid "No sector"
 msgstr "No sector"
+
+#. js-lingui-id: dQp2Ms
+#: src/modules/support-ticket/components/SupportTicketFormPreview.tsx
+msgid "Editar"
+msgstr "Edit"
+
+#. js-lingui-id: /tXFt1
+#: src/modules/support-ticket/components/SupportTicketFormSortableList.tsx
+msgid "Reordenar {label}"
+msgstr "Reorder {label}"
+
+#. js-lingui-id: Wp/+Wz
+#: src/modules/support-ticket/components/SupportTicketFormEditor.tsx
+msgid "Configurar campo"
+msgstr "Configure field"
+
+#. js-lingui-id: BajBbK
+#: src/modules/support-ticket/components/SupportTicketFormEditor.tsx
+msgid "Campos do formulário"
+msgstr "Form fields"
+
+#. js-lingui-id: c+/8uC
+#: src/pages/support-ticket/SupportTicketPage.tsx
+msgid "Copiar link público"
+msgstr "Copy public link"
+
+#. js-lingui-id: aK52D4
+#: src/modules/support-ticket/components/SupportTicketFormEditor.tsx
+msgid "Opções"
+msgstr "Options"

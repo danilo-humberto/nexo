@@ -78,7 +78,27 @@ export const StyledPagination = styled.div`
 `;
 
 export const StyledFormSectorField = styled(StyledSupportTicketField)`
-  inline-size: min(100%, 24rem);
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  select {
+    width: min(100%, 190px);
+  }
+`;
+
+export const StyledFormsPage = styled(StyledSupportTicketPage)`
+  padding: 0;
+`;
+
+export const StyledFormsContent = styled.div`
+  container: ticket-builder / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  > p {
+    padding: 12px 24px;
+    margin: 0;
+  }
 `;
 
 export const StyledCreateTicketPage = styled(StyledSupportTicketPage)`

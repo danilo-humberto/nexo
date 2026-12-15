@@ -1,3 +1,4 @@
+import { StyledFormsHeader } from '@/support-ticket/components/SupportTicketFormEditorStyles';
 import { NetworkStatus } from '@apollo/client';
 import { skipToken, useQuery } from '@apollo/client/react';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
@@ -15,7 +16,7 @@ import {
 } from 'react-router-dom';
 import { AppPath } from 'twenty-shared/types';
 import { getAppPath, isValidUuid } from 'twenty-shared/utils';
-import { IconInbox, IconListDetails, IconPlus } from 'twenty-ui/icon';
+import { IconLink, IconInbox, IconListDetails, IconPlus } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 import { Heading } from 'twenty-ui/primitives/typography';
 import { useTheme } from 'twenty-ui/theme';
@@ -35,7 +36,6 @@ import {
   StyledSupportTicketError,
   StyledSupportTicketPage,
   StyledTicketRequiredMark,
-  StyledSupportTicketStack,
 } from '@/support-ticket/components/SupportTicketLayout';
 import {
   MY_SUPPORT_TICKETS,
@@ -61,6 +61,8 @@ import {
   StyledCreateTicketHeader,
   StyledCreateTicketPage,
   StyledFormSectorField,
+  StyledFormsContent,
+  StyledFormsPage,
   StyledListMessage,
   StyledListPage,
   StyledListTitle,
@@ -244,8 +246,12 @@ const CopyPublicSupportTicketLink = () => {
 
   return (
     <StyledSupportTicketBar>
-      <Button variant="outline" onClick={() => copyToClipboard(url)}>
-        {t`Copiar link de abertura pública`}
+      <Button
+        variant="outline"
+        startIcon={<IconLink />}
+        onClick={() => copyToClipboard(url)}
+      >
+        {t`Copiar link público`}
       </Button>
     </StyledSupportTicketBar>
   );
@@ -272,48 +278,57 @@ const SupportTicketForms = ({
     sectorId ?? (editable.length === 1 ? editable[0]?.id : undefined);
   const selectedSector = editable.find(({ id }) => id === selectedSectorId);
 
+  const controls = (
+    <>
+      <Heading id={headingId} level={1} size="xxl">
+        {title}
+      </Heading>
+      <StyledFormSectorField>
+        {t`Setor do formulário`}
+        <select
+          value={selectedSector?.id ?? ''}
+          onChange={(event) =>
+            navigate(
+              getAppPath(AppPath.SupportTicketForms, {
+                sectorId: event.target.value || null,
+              }),
+            )
+          }
+        >
+          <option value="">{t`Selecione um setor`}</option>
+          {editable.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </StyledFormSectorField>
+      {editable.length > 0 && <CopyPublicSupportTicketLink />}
+    </>
+  );
+
+  if (selectedSector) {
+    return (
+      <SupportTicketFormEditor
+        key={selectedSector.id}
+        sectorId={selectedSector.id}
+        sectorName={selectedSector.name}
+        controls={controls}
+      />
+    );
+  }
+
   return (
-    <StyledSupportTicketStack>
-      <StyledSupportTicketBar>
-        <Heading id={headingId} level={1} size="xxl">
-          {title}
-        </Heading>
-        <StyledFormSectorField>
-          {t`Setor do formulário`}
-          <select
-            value={selectedSector?.id ?? ''}
-            onChange={(event) =>
-              navigate(
-                getAppPath(AppPath.SupportTicketForms, {
-                  sectorId: event.target.value || null,
-                }),
-              )
-            }
-          >
-            <option value="">{t`Selecione um setor`}</option>
-            {editable.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </StyledFormSectorField>
-      </StyledSupportTicketBar>
-      {selectedSector && (
-        <SupportTicketFormEditor
-          key={selectedSector.id}
-          sectorId={selectedSector.id}
-          sectorName={selectedSector.name}
-        />
-      )}
+    <>
+      <StyledFormsHeader>{controls}</StyledFormsHeader>
       {selectedSectorId && !selectedSector && (
         <StyledSupportTicketError role="alert">{t`Você não pode editar o formulário deste setor.`}</StyledSupportTicketError>
       )}
-      {editable.length > 0 && <CopyPublicSupportTicketLink />}
+
       {editable.length === 0 && (
         <p>{t`Nenhum setor disponível para edição.`}</p>
       )}
-    </StyledSupportTicketStack>
+    </>
   );
 };
 
@@ -494,10 +509,18 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
   }
 
   const showSplitDetail = isTicketView;
-  const Page = showSplitDetail ? StyledMyTicketPage : StyledSupportTicketPage;
-  const Content = showSplitDetail
-    ? StyledMyTicketContent
-    : StyledSupportTicketContent;
+  const Page =
+    mode === 'forms'
+      ? StyledFormsPage
+      : showSplitDetail
+        ? StyledMyTicketPage
+        : StyledSupportTicketPage;
+  const Content =
+    mode === 'forms'
+      ? StyledFormsContent
+      : showSplitDetail
+        ? StyledMyTicketContent
+        : StyledSupportTicketContent;
   const Header = showSplitDetail
     ? StyledMyTicketHeader
     : StyledSupportTicketBar;

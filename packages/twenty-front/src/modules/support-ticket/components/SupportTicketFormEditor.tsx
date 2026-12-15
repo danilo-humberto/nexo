@@ -1,26 +1,41 @@
 import { CombinedGraphQLErrors } from '@apollo/client';
 import { useMutation, useQuery } from '@apollo/client/react';
 import { useLingui } from '@lingui/react/macro';
-import { styled } from '@linaria/react';
-import { useState } from 'react';
+import {
+  StyledEditorLayout,
+  StyledEditorPane,
+  StyledFieldButton,
+  StyledFormsHeader,
+  StyledRequiredLabel,
+} from '@/support-ticket/components/SupportTicketFormEditorStyles';
+import { SupportTicketFormSortableList } from '@/support-ticket/components/SupportTicketFormSortableList';
+import { type ReactNode, useState } from 'react';
 import {
   supportTicketFormFieldsSchema,
   type SupportTicketForm,
   type SupportTicketFormField,
 } from 'twenty-shared/support-ticket-form';
 import { IconButton } from 'twenty-ui/components/input';
-import { IconChevronDown, IconPlus, IconTrash } from 'twenty-ui/icon';
+import {
+  IconTextSize,
+  IconAlignLeft,
+  IconHash,
+  IconCalendar,
+  IconList,
+  IconListCheck,
+  IconPaperclip,
+  IconDeviceFloppy,
+  IconPlus,
+  IconTrash,
+} from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
-import { Heading, Text } from 'twenty-ui/primitives/typography';
-import { themeCssVariables } from 'twenty-ui/theme';
+import { Heading } from 'twenty-ui/primitives/typography';
 
 import { SupportTicketFormPreview } from '@/support-ticket/components/SupportTicketFormPreview';
 import {
-  StyledSupportTicketBar,
+  StyledTicketRequiredMark,
   StyledSupportTicketError,
   StyledSupportTicketField,
-  StyledSupportTicketForm,
-  StyledSupportTicketPanel,
   StyledSupportTicketStack,
 } from '@/support-ticket/components/SupportTicketLayout';
 import {
@@ -28,78 +43,15 @@ import {
   SUPPORT_TICKET_FORM,
 } from '@/support-ticket/graphql/supportTickets';
 
-const StyledEditorContainer = styled.div`
-  container: ticket-form-editor / inline-size;
-`;
-
-const StyledEditorLayout = styled.div`
-  display: grid;
-  gap: ${themeCssVariables.spacing[4]};
-  grid-template-columns: minmax(0, 1fr);
-
-  @container ticket-form-editor (min-width: 720px) {
-    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
-  }
-`;
-
-const StyledEditorPane = styled(StyledSupportTicketPanel)`
-  align-content: start;
-  gap: ${themeCssVariables.spacing[4]};
-`;
-
-const StyledEditorField = styled.details`
-  border: 1px solid ${themeCssVariables.border.color.medium};
-  border-radius: ${themeCssVariables.border.radius.md};
-  min-inline-size: 0;
-
-  &[open] > summary {
-    border-block-end: 1px solid ${themeCssVariables.border.color.medium};
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  &[open] > summary > svg {
-    transform: rotate(180deg);
-  }
-`;
-
-const StyledFieldSummary = styled.summary`
-  align-items: center;
-  background: ${themeCssVariables.background.secondary};
-  border-radius: ${themeCssVariables.border.radius.md};
-  cursor: pointer;
-  display: grid;
-  gap: ${themeCssVariables.spacing[3]};
-  grid-template-columns: minmax(0, 1fr) auto;
-  list-style: none;
-  overflow-wrap: anywhere;
-  padding: ${themeCssVariables.spacing[3]};
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  > span {
-    display: grid;
-  }
-`;
-
-const StyledFieldBody = styled(StyledSupportTicketStack)`
-  padding: ${themeCssVariables.spacing[3]};
-`;
-
-const StyledRequiredLabel = styled.label`
-  align-items: center;
-  display: flex;
-  gap: ${themeCssVariables.spacing[2]};
-`;
-
-const StyledOptionRow = styled.div`
-  align-items: end;
-  display: grid;
-  gap: ${themeCssVariables.spacing[2]};
-  grid-template-columns: minmax(0, 1fr) auto;
-`;
+const fieldIcons = {
+  SHORT_TEXT: IconTextSize,
+  LONG_TEXT: IconAlignLeft,
+  NUMBER: IconHash,
+  DATE: IconCalendar,
+  SINGLE_SELECT: IconList,
+  MULTI_SELECT: IconListCheck,
+  ATTACHMENTS: IconPaperclip,
+};
 
 type SupportTicketFieldType = SupportTicketFormField['type'];
 
@@ -126,15 +78,23 @@ const changeType = (
 
 const SupportTicketFormFieldsEditor = ({
   initialForm,
+  controls,
   sectorName,
   onReload,
 }: {
   initialForm: SupportTicketForm;
+  controls: ReactNode;
   sectorName: string;
   onReload: () => void;
 }) => {
   const { t } = useLingui();
   const [form, setForm] = useState(initialForm);
+  const [selectedId, selectField] = useState<string | undefined>(
+    initialForm.fields[0]?.id,
+  );
+  const field =
+    form.fields.find(({ id }) => id === selectedId) ?? form.fields[0];
+  const [preview, setPreview] = useState(false);
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
   const [canReload, setCanReload] = useState(false);
@@ -152,22 +112,24 @@ const SupportTicketFormFieldsEditor = ({
   };
   const fieldTypes = Object.keys(labels) as SupportTicketFieldType[];
 
+  const replaceFields = (fields: SupportTicketFormField[]) => {
+    setForm((current) => ({ ...current, fields }));
+    if (!canReload) setMessage('');
+  };
+
   const changeField = (next: SupportTicketFormField) => {
-    setForm((current) => ({
-      ...current,
-      fields: current.fields.map((field) =>
-        field.id === next.id ? next : field,
-      ),
-    }));
-    if (!canReload) {
-      setMessage('');
-    }
+    replaceFields(
+      form.fields.map((item) => (item.id === next.id ? next : item)),
+    );
   };
 
   const save = async () => {
     const validated = supportTicketFormFieldsSchema.safeParse(form.fields);
     setIsError(true);
     if (!validated.success) {
+      const index = validated.error.issues[0]?.path[0];
+      if (typeof index === 'number') selectField(form.fields[index]?.id);
+      setPreview(false);
       setMessage(t`Preencha o nome de cada campo e das opções de seleção.`);
       return;
     }
@@ -203,96 +165,157 @@ const SupportTicketFormFieldsEditor = ({
   };
 
   return (
-    <StyledEditorContainer>
-      <StyledEditorLayout>
-        <StyledEditorPane aria-label={t`Edição`}>
-          <Heading size="lg">{t`Edição`}</Heading>
-          <StyledSupportTicketForm
-            aria-busy={loading}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save();
-            }}
+    <>
+      <StyledFormsHeader>
+        {controls}
+        {canReload ? (
+          <Button
+            variant="outline"
+            onClick={onReload}
+          >{t`Descartar rascunho e carregar versão atual`}</Button>
+        ) : (
+          <Button
+            variant="solid"
+            color="accent"
+            startIcon={<IconDeviceFloppy />}
+            disabled={loading}
+            onClick={() => void save()}
           >
-            {form.fields.length === 0 && (
-              <p>{t`Este setor ainda não tem campos personalizados.`}</p>
-            )}
-            {form.fields.map((field, index) => (
-              <StyledEditorField
-                key={field.id}
-                open
-                onInvalidCapture={(event) => {
-                  // Let the browser focus invalid inputs inside a collapsed field.
-                  event.currentTarget.open = true;
-                }}
-              >
-                <StyledFieldSummary>
-                  <span>
-                    <Text render={<span />} weight="semibold">
-                      {field.label.trim() || t`Campo ${index + 1}`}
-                    </Text>
-                    <Text render={<span />} color="secondary" size="sm">
-                      {labels[field.type]}
-                      {field.required && <> · {t`Obrigatório`}</>}
-                    </Text>
-                  </span>
-                  <IconChevronDown size={16} aria-hidden="true" />
-                </StyledFieldSummary>
-                <StyledFieldBody>
-                  <StyledSupportTicketField>
-                    {t`Nome do campo`}
-                    <input
-                      value={field.label}
-                      maxLength={160}
-                      required
-                      disabled={loading}
-                      onChange={(event) =>
-                        changeField({ ...field, label: event.target.value })
+            {loading ? t`Salvando…` : t`Salvar formulário`}
+          </Button>
+        )}
+      </StyledFormsHeader>
+      {message &&
+        (isError ? (
+          <StyledSupportTicketError role="alert">
+            {message}
+          </StyledSupportTicketError>
+        ) : (
+          <p role="status">{message}</p>
+        ))}
+      <StyledEditorLayout data-preview={preview} aria-busy={loading}>
+        {!preview && (
+          <StyledEditorPane aria-label={t`Campos do formulário`}>
+            <Heading size="lg">{t`Campos do formulário`}</Heading>
+            <SupportTicketFormSortableList
+              items={form.fields}
+              selectedId={field?.id}
+              disabled={loading}
+              onReorder={replaceFields}
+            >
+              {(item, index) => {
+                const Icon = fieldIcons[item.type];
+                return (
+                  <StyledFieldButton
+                    type="button"
+                    aria-pressed={field?.id === item.id}
+                    onClick={() => selectField(item.id)}
+                  >
+                    <Icon size={19} />
+                    <span>
+                      <strong>
+                        {item.label.trim() || t`Campo ${index + 1}`}
+                      </strong>
+                      {item.required && (
+                        <StyledTicketRequiredMark> *</StyledTicketRequiredMark>
+                      )}
+                      <small>{labels[item.type]}</small>
+                    </span>
+                  </StyledFieldButton>
+                );
+              }}
+            </SupportTicketFormSortableList>
+            <Button
+              type="button"
+              variant="outline"
+              startIcon={<IconPlus />}
+              disabled={loading || form.fields.length >= 50}
+              onClick={() => {
+                const id = crypto.randomUUID();
+                replaceFields([
+                  ...form.fields,
+                  { id, type: 'SHORT_TEXT', label: '', required: false },
+                ]);
+                selectField(id);
+              }}
+            >{t`Adicionar campo`}</Button>
+          </StyledEditorPane>
+        )}
+        <SupportTicketFormPreview
+          fields={form.fields}
+          sectorName={sectorName}
+          selectedId={field?.id}
+          onSelect={selectField}
+          preview={preview}
+          onPreviewChange={setPreview}
+        />
+        {!preview && (
+          <StyledEditorPane key={field?.id} aria-label={t`Configurar campo`}>
+            <Heading size="lg">{t`Configurar campo`}</Heading>
+            {field ? (
+              <>
+                <StyledSupportTicketField>
+                  {t`Nome do campo`}
+                  <input
+                    value={field.label}
+                    maxLength={160}
+                    required
+                    disabled={loading}
+                    onChange={(event) =>
+                      changeField({ ...field, label: event.target.value })
+                    }
+                  />
+                </StyledSupportTicketField>
+                <StyledSupportTicketField>
+                  {t`Tipo de campo`}
+                  <select
+                    value={field.type}
+                    disabled={loading}
+                    onChange={(event) => {
+                      const nextType = fieldTypes.find(
+                        (type) => type === event.target.value,
+                      );
+                      if (nextType) {
+                        changeField(changeType(field, nextType));
                       }
-                    />
-                  </StyledSupportTicketField>
-                  <StyledSupportTicketField>
-                    {t`Tipo de campo`}
-                    <select
-                      value={field.type}
+                    }}
+                  >
+                    {fieldTypes.map((type) => (
+                      <option key={type} value={type}>
+                        {labels[type]}
+                      </option>
+                    ))}
+                  </select>
+                </StyledSupportTicketField>
+                <StyledRequiredLabel>
+                  <input
+                    type="checkbox"
+                    checked={field.required}
+                    disabled={loading}
+                    onChange={(event) =>
+                      changeField({
+                        ...field,
+                        required: event.target.checked,
+                      })
+                    }
+                  />
+                  {t`Obrigatório`}
+                </StyledRequiredLabel>
+                {'options' in field && (
+                  <StyledSupportTicketStack>
+                    <strong>{t`Opções`}</strong>
+                    <SupportTicketFormSortableList
+                      items={field.options}
                       disabled={loading}
-                      onChange={(event) => {
-                        const nextType = fieldTypes.find(
-                          (type) => type === event.target.value,
-                        );
-                        if (nextType) {
-                          changeField(changeType(field, nextType));
-                        }
-                      }}
+                      onReorder={(options) =>
+                        changeField({ ...field, options })
+                      }
                     >
-                      {fieldTypes.map((type) => (
-                        <option key={type} value={type}>
-                          {labels[type]}
-                        </option>
-                      ))}
-                    </select>
-                  </StyledSupportTicketField>
-                  <StyledRequiredLabel>
-                    <input
-                      type="checkbox"
-                      checked={field.required}
-                      disabled={loading}
-                      onChange={(event) =>
-                        changeField({
-                          ...field,
-                          required: event.target.checked,
-                        })
-                      }
-                    />
-                    {t`Respostas obrigatórias`}
-                  </StyledRequiredLabel>
-                  {'options' in field && (
-                    <StyledSupportTicketStack>
-                      {field.options.map((option, optionIndex) => (
-                        <StyledOptionRow key={option.id}>
+                      {(option, optionIndex) => (
+                        <>
                           <StyledSupportTicketField>
-                            {t`Opção ${optionIndex + 1}`}
                             <input
+                              aria-label={t`Opção ${optionIndex + 1}`}
                               value={option.label}
                               maxLength={160}
                               required
@@ -325,102 +348,60 @@ const SupportTicketFormFieldsEditor = ({
                           >
                             <IconTrash />
                           </IconButton>
-                        </StyledOptionRow>
-                      ))}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        startIcon={<IconPlus />}
-                        disabled={loading || field.options.length >= 100}
-                        onClick={() =>
-                          changeField({
-                            ...field,
-                            options: [...field.options, emptyOption()],
-                          })
-                        }
-                      >{t`Adicionar opção`}</Button>
-                    </StyledSupportTicketStack>
-                  )}
-                  <div>
+                        </>
+                      )}
+                    </SupportTicketFormSortableList>
                     <Button
                       type="button"
-                      variant="ghost"
-                      color="danger"
-                      disabled={loading}
+                      variant="outline"
+                      startIcon={<IconPlus />}
+                      disabled={loading || field.options.length >= 100}
                       onClick={() =>
-                        setForm((current) => ({
-                          ...current,
-                          fields: current.fields.filter(
-                            ({ id }) => id !== field.id,
-                          ),
-                        }))
+                        changeField({
+                          ...field,
+                          options: [...field.options, emptyOption()],
+                        })
                       }
-                    >{t`Remover campo`}</Button>
-                  </div>
-                </StyledFieldBody>
-              </StyledEditorField>
-            ))}
-            {message &&
-              (isError ? (
-                <StyledSupportTicketError role="alert">
-                  {message}
-                </StyledSupportTicketError>
-              ) : (
-                <p role="status">{message}</p>
-              ))}
-            <StyledSupportTicketBar>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={loading || form.fields.length >= 50}
-                onClick={() => {
-                  setForm((current) => ({
-                    ...current,
-                    fields: [
-                      ...current.fields,
-                      {
-                        id: crypto.randomUUID(),
-                        type: 'SHORT_TEXT',
-                        label: '',
-                        required: false,
-                      },
-                    ],
-                  }));
-                }}
-              >{t`Adicionar campo`}</Button>
-              {canReload ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onReload}
-                >{t`Descartar rascunho e carregar versão atual`}</Button>
-              ) : (
-                <Button
-                  type="submit"
-                  variant="solid"
-                  color="accent"
-                  disabled={loading}
-                >
-                  {loading ? t`Salvando…` : t`Salvar formulário`}
-                </Button>
-              )}
-            </StyledSupportTicketBar>
-          </StyledSupportTicketForm>
-        </StyledEditorPane>
-        <SupportTicketFormPreview
-          sectorName={sectorName}
-          fields={form.fields}
-        />
+                    >{t`Adicionar opção`}</Button>
+                  </StyledSupportTicketStack>
+                )}
+                <div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    color="danger"
+                    startIcon={<IconTrash />}
+                    disabled={loading}
+                    onClick={() => {
+                      const remaining = form.fields.filter(
+                        (item) => item.id !== field.id,
+                      );
+                      selectField(
+                        remaining[form.fields.indexOf(field)]?.id ??
+                          remaining.at(-1)?.id,
+                      );
+                      replaceFields(remaining);
+                    }}
+                  >{t`Remover campo`}</Button>
+                </div>
+              </>
+            ) : (
+              <p>{t`Este setor ainda não tem campos personalizados.`}</p>
+            )}
+          </StyledEditorPane>
+        )}
       </StyledEditorLayout>
-    </StyledEditorContainer>
+    </>
   );
 };
 
 export const SupportTicketFormEditor = ({
   sectorId,
+  controls,
   sectorName,
 }: {
   sectorId: string;
+  controls: ReactNode;
   sectorName: string;
 }) => {
   const { t } = useLingui();
@@ -429,18 +410,23 @@ export const SupportTicketFormEditor = ({
     fetchPolicy: 'no-cache',
   });
   const form = data?.supportTicketForm;
-  if (loading) {
-    return <p role="status">{t`Carregando formulário…`}</p>;
-  }
-  if (error || !form) {
+  if (loading || error || !form) {
     return (
-      <StyledSupportTicketError role="alert">{t`Não foi possível acessar o formulário deste setor.`}</StyledSupportTicketError>
+      <>
+        <StyledFormsHeader>{controls}</StyledFormsHeader>
+        {loading ? (
+          <p role="status">{t`Carregando formulário…`}</p>
+        ) : (
+          <StyledSupportTicketError role="alert">{t`Não foi possível acessar o formulário deste setor.`}</StyledSupportTicketError>
+        )}
+      </>
     );
   }
   return (
     <SupportTicketFormFieldsEditor
       key={form.version}
       initialForm={form}
+      controls={controls}
       sectorName={sectorName}
       onReload={() => {
         void refetch().catch(() => undefined);
