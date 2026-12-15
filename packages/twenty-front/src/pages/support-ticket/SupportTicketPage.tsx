@@ -34,6 +34,7 @@ import {
   StyledSupportTicketContent,
   StyledSupportTicketError,
   StyledSupportTicketPage,
+  StyledTicketRequiredMark,
   StyledSupportTicketStack,
 } from '@/support-ticket/components/SupportTicketLayout';
 import {
@@ -56,11 +57,9 @@ import { PageTitle } from '@/ui/utilities/page-title/components/PageTitle';
 import { ViewType } from '@/views/types/ViewType';
 import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
 import {
-  StyledCreateTicketContent,
-  StyledCreateTicketFormColumn,
-  StyledCreateTicketGuide,
-  StyledCreateTicketLayout,
-  StyledCreateTicketTip,
+  StyledCreateTicketCard,
+  StyledCreateTicketHeader,
+  StyledCreateTicketPage,
   StyledFormSectorField,
   StyledListMessage,
   StyledListPage,
@@ -392,72 +391,68 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
       !loading && !failed && canAccessMode && destinations.length > 0;
 
     return (
-      <StyledSupportTicketPage>
+      <StyledCreateTicketPage>
         <PageTitle title={title} />
-        <StyledCreateTicketContent>
-          <StyledCreateTicketLayout>
-            <StyledCreateTicketGuide>
-              <h1 id={headingId} ref={headingRef} tabIndex={-1}>
-                {title}
-              </h1>
-              {canOpenTicket && (
-                <>
-                  <p>
-                    {t`Escolha o setor responsável e descreva o que aconteceu.`}
-                  </p>
-                  <StyledCreateTicketTip>
-                    <h2>{t`O que incluir`}</h2>
-                    <p>
-                      {t`Diga onde ocorreu o problema, o que você esperava e o que aconteceu.`}
-                    </p>
-                  </StyledCreateTicketTip>
-                </>
-              )}
-            </StyledCreateTicketGuide>
-            <StyledCreateTicketFormColumn>
-              {loading && <p role="status">{loadingMessage}</p>}
-              {failed && (
-                <StyledSupportTicketError role="alert">
-                  {failureMessage}
-                </StyledSupportTicketError>
-              )}
-              {!loading && !failed && access && !canAccessMode && (
-                <StyledSupportTicketError role="alert">
-                  {accessMessage}
-                </StyledSupportTicketError>
-              )}
-              {!loading &&
-                !failed &&
-                canAccessMode &&
-                destinations.length === 0 && <p>{noDestinationsMessage}</p>}
-              {canOpenTicket && (
-                <OpenSupportTicketForm
-                  destinations={destinations}
-                  headingId={headingId}
-                  onCancel={cancelCreation}
-                  onCreated={(id) => {
-                    navigate(
-                      getAppPath(AppPath.MySupportTickets, { ticketId: id }),
-                      { replace: true },
-                    );
-                  }}
-                />
-              )}
-              {!loading && (failed || destinations.length === 0) && (
-                <div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={cancelCreation}
-                  >
-                    {t`Voltar aos chamados`}
-                  </Button>
-                </div>
-              )}
-            </StyledCreateTicketFormColumn>
-          </StyledCreateTicketLayout>
-        </StyledCreateTicketContent>
-      </StyledSupportTicketPage>
+        <StyledCreateTicketCard>
+          <StyledCreateTicketHeader>
+            <h1 id={headingId} ref={headingRef} tabIndex={-1}>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              >
+                <path d="M4 4h16a2 2 0 0 1 2 2v4a2 2 0 0 0 0 4v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 0 0-4V6a2 2 0 0 1 2-2Z" />
+                <path d="M9 12h6m-3-3v6" />
+              </svg>
+              {title}
+            </h1>
+            {canOpenTicket && (
+              <span>
+                <StyledTicketRequiredMark>*</StyledTicketRequiredMark>{' '}
+                {t`Campo obrigatório`}
+              </span>
+            )}
+          </StyledCreateTicketHeader>
+          {loading && <p role="status">{loadingMessage}</p>}
+          {failed && (
+            <StyledSupportTicketError role="alert">
+              {failureMessage}
+            </StyledSupportTicketError>
+          )}
+          {!loading && !failed && access && !canAccessMode && (
+            <StyledSupportTicketError role="alert">
+              {accessMessage}
+            </StyledSupportTicketError>
+          )}
+          {!loading &&
+            !failed &&
+            canAccessMode &&
+            destinations.length === 0 && <p>{noDestinationsMessage}</p>}
+          {canOpenTicket && (
+            <OpenSupportTicketForm
+              destinations={destinations}
+              headingId={headingId}
+              onCancel={cancelCreation}
+              onCreated={(id) => {
+                navigate(
+                  getAppPath(AppPath.MySupportTickets, { ticketId: id }),
+                  { replace: true },
+                );
+              }}
+            />
+          )}
+          {!loading && (failed || destinations.length === 0) && (
+            <div>
+              <Button type="button" variant="outline" onClick={cancelCreation}>
+                {t`Voltar aos chamados`}
+              </Button>
+            </div>
+          )}
+        </StyledCreateTicketCard>
+      </StyledCreateTicketPage>
     );
   }
 

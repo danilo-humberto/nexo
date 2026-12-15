@@ -35,6 +35,11 @@ export const StyledSupportTicketForm = styled.form`
   gap: ${themeCssVariables.spacing[4]};
 `;
 
+export const StyledTicketRequiredMark = styled.span`
+  color: ${themeCssVariables.font.color.danger};
+  font-weight: ${themeCssVariables.font.weight.semiBold};
+`;
+
 export const StyledSupportTicketField = styled.label`
   color: ${themeCssVariables.font.color.primary};
   display: grid;

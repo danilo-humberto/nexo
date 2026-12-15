@@ -11,6 +11,7 @@ import {
   type SupportTicketForm,
   validateSupportTicketFormSubmission,
 } from 'twenty-shared/support-ticket-form';
+import { IconHierarchy } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 import { themeCssVariables } from 'twenty-ui/theme';
 
@@ -19,6 +20,7 @@ import {
   StyledSupportTicketError,
   StyledSupportTicketField,
   StyledSupportTicketForm,
+  StyledTicketRequiredMark,
 } from '@/support-ticket/components/SupportTicketLayout';
 import {
   OPEN_SUPPORT_TICKET,
@@ -33,8 +35,16 @@ import {
 
 import { getPublicSupportTicketSubmission } from '@/support-ticket/utils/getPublicSupportTicketSubmission';
 
-const StyledOpenTicketForm = styled(StyledSupportTicketForm)`
-  max-width: 680px;
+const StyledSectorField = styled(StyledSupportTicketField)`
+  position: relative;
+
+  svg {
+    bottom: 10px;
+    color: ${themeCssVariables.accent.accent11};
+    inset-inline-start: ${themeCssVariables.spacing[3]};
+    pointer-events: none;
+    position: absolute;
+  }
 `;
 
 const StyledCustomFields = styled.fieldset`
@@ -44,6 +54,21 @@ const StyledCustomFields = styled.fieldset`
   margin: 0;
   min-width: 0;
   padding: 0;
+
+  &[data-compact='true'] {
+    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+
+    > * {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    > label:not(:has(textarea)) {
+      flex-basis: max(45%, 240px);
+    }
+  }
 `;
 
 const StyledFormActions = styled.div`
@@ -263,8 +288,12 @@ export const OpenSupportTicketForm = ({
     }
   };
 
+  const requiredMark = !publicWorkspaceId && (
+    <StyledTicketRequiredMark aria-hidden="true"> *</StyledTicketRequiredMark>
+  );
+
   return (
-    <StyledOpenTicketForm
+    <StyledSupportTicketForm
       aria-labelledby={headingId}
       aria-busy={isOpening}
       onSubmit={(event) => {
@@ -287,8 +316,12 @@ export const OpenSupportTicketForm = ({
           />
         </StyledSupportTicketField>
       )}
-      <StyledSupportTicketField>
-        {t`Setor de destino`}
+      <StyledSectorField>
+        <span>
+          {t`Setor de destino`}
+          {requiredMark}
+        </span>
+        {!publicWorkspaceId && <IconHierarchy size={20} aria-hidden="true" />}
         <select
           required
           value={sectorId}
@@ -307,14 +340,17 @@ export const OpenSupportTicketForm = ({
             </option>
           ))}
         </select>
-      </StyledSupportTicketField>
+      </StyledSectorField>
       <StyledSupportTicketField>
-        {t`Assunto`}
+        <span>
+          {t`Assunto`}
+          {requiredMark}
+        </span>
         <input
           required
           maxLength={160}
           placeholder={
-            publicWorkspaceId ? undefined : t`Resuma o chamado em uma frase`
+            publicWorkspaceId ? undefined : t`Resuma sua solicitação`
           }
           value={subject}
           disabled={isOpening}
@@ -322,13 +358,16 @@ export const OpenSupportTicketForm = ({
         />
       </StyledSupportTicketField>
       <StyledSupportTicketField>
-        {t`Descrição`}
+        <span>
+          {t`Descrição`}
+          {requiredMark}
+        </span>
         <textarea
           required
-          rows={publicWorkspaceId ? 4 : 6}
+          rows={4}
           maxLength={20000}
           placeholder={
-            publicWorkspaceId ? undefined : t`Descreva o que aconteceu`
+            publicWorkspaceId ? undefined : t`Conte o que aconteceu.`
           }
           value={description}
           disabled={isOpening}
@@ -347,45 +386,51 @@ export const OpenSupportTicketForm = ({
           >{t`Tentar novamente`}</button>
         </StyledSupportTicketError>
       )}
-      <StyledCustomFields disabled={isOpening}>
-        {form?.fields.map((field) => {
-          const value = answers[field.id];
-          return (
-            <SupportTicketCustomField
-              key={field.id}
-              field={field}
-              value={value}
-              uploadNames={
-                Array.isArray(value)
-                  ? value.flatMap((id) => filesById[id]?.name ?? [])
-                  : []
-              }
-              onChange={(next) => changeAnswer(field.id, next)}
-              onFilesChange={(selectedFiles) => {
-                const entries = selectedFiles.map(
-                  (file) => [crypto.randomUUID(), file] as const,
-                );
-                setFilesById((current) => {
-                  const next = { ...current };
-                  if (Array.isArray(value)) {
-                    for (const id of value) {
-                      delete next[id];
+      {form && form.fields.length > 0 && (
+        <StyledCustomFields
+          disabled={isOpening}
+          data-compact={!publicWorkspaceId}
+        >
+          {form.fields.map((field) => {
+            const value = answers[field.id];
+            return (
+              <SupportTicketCustomField
+                key={field.id}
+                compact={!publicWorkspaceId}
+                field={field}
+                value={value}
+                uploadNames={
+                  Array.isArray(value)
+                    ? value.flatMap((id) => filesById[id]?.name ?? [])
+                    : []
+                }
+                onChange={(next) => changeAnswer(field.id, next)}
+                onFilesChange={(selectedFiles) => {
+                  const entries = selectedFiles.map(
+                    (file) => [crypto.randomUUID(), file] as const,
+                  );
+                  setFilesById((current) => {
+                    const next = { ...current };
+                    if (Array.isArray(value)) {
+                      for (const id of value) {
+                        delete next[id];
+                      }
                     }
-                  }
-                  return {
-                    ...next,
-                    ...Object.fromEntries(entries),
-                  };
-                });
-                changeAnswer(
-                  field.id,
-                  entries.map(([id]) => id),
-                );
-              }}
-            />
-          );
-        })}
-      </StyledCustomFields>
+                    return {
+                      ...next,
+                      ...Object.fromEntries(entries),
+                    };
+                  });
+                  changeAnswer(
+                    field.id,
+                    entries.map(([id]) => id),
+                  );
+                }}
+              />
+            );
+          })}
+        </StyledCustomFields>
+      )}
       {message && (
         <StyledSupportTicketError role="alert">
           {message}
@@ -424,6 +469,6 @@ export const OpenSupportTicketForm = ({
           {isOpening ? t`Abrindo…` : t`Abrir chamado`}
         </Button>
       </StyledFormActions>
-    </StyledOpenTicketForm>
+    </StyledSupportTicketForm>
   );
 };

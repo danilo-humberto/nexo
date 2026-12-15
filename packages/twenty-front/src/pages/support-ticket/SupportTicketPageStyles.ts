@@ -3,7 +3,7 @@ import { MOBILE_VIEWPORT, themeCssVariables } from 'twenty-ui/theme';
 
 import {
   StyledSupportTicketBar,
-  StyledSupportTicketContent,
+  StyledSupportTicketPage,
   StyledSupportTicketField,
 } from '@/support-ticket/components/SupportTicketLayout';
 import { PageContainer } from '@/ui/layout/page/components/PageContainer';
@@ -81,67 +81,123 @@ export const StyledFormSectorField = styled(StyledSupportTicketField)`
   inline-size: min(100%, 24rem);
 `;
 
-export const StyledCreateTicketContent = styled(StyledSupportTicketContent)`
-  container: support-ticket-create / inline-size;
+export const StyledCreateTicketPage = styled(StyledSupportTicketPage)`
+  background: ${themeCssVariables.background.primary};
+  padding: clamp(12px, 3vw, 32px);
 `;
 
-export const StyledCreateTicketLayout = styled.div`
-  align-items: start;
+export const StyledCreateTicketCard = styled.div`
+  background: ${themeCssVariables.background.secondary};
+  border: 1px solid ${themeCssVariables.background.transparent.strong};
+  border-radius: ${themeCssVariables.border.radius.lg};
+  box-shadow: ${themeCssVariables.boxShadow.strong};
   display: grid;
-  gap: ${themeCssVariables.spacing[8]};
+  gap: ${themeCssVariables.spacing[5]};
   grid-template-columns: minmax(0, 1fr);
+  margin-inline: auto;
+  max-width: 800px;
+  overflow-wrap: anywhere;
+  padding: clamp(16px, 2vw, 24px);
 
-  @container support-ticket-create (min-width: 660px) {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  }
-`;
-
-export const StyledCreateTicketGuide = styled.header`
-  display: grid;
-  gap: ${themeCssVariables.spacing[3]};
-
-  h1 {
-    font-size: ${themeCssVariables.font.size.xxl};
-    margin: 0;
+  form {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  p {
-    color: ${themeCssVariables.font.color.secondary};
-    line-height: 1.5;
-    margin: 0;
-  }
-`;
-
-export const StyledCreateTicketTip = styled.div`
-  border-inline-start: 2px solid ${themeCssVariables.border.color.strong};
-  display: grid;
-  gap: ${themeCssVariables.spacing[1]};
-  margin-block-start: ${themeCssVariables.spacing[4]};
-  padding-inline-start: ${themeCssVariables.spacing[3]};
-
-  h2 {
-    font-size: ${themeCssVariables.font.size.md};
-    margin: 0;
-  }
-`;
-
-export const StyledCreateTicketFormColumn = styled.div`
-  display: grid;
-  gap: ${themeCssVariables.spacing[4]};
-  min-width: 0;
-
-  @container support-ticket-create (min-width: 660px) {
-    border-inline-start: 1px solid ${themeCssVariables.border.color.strong};
-    padding-inline-start: ${themeCssVariables.spacing[8]};
-  }
-
-  form > label > :is(input, select, textarea) {
+  form input:not([type='checkbox'], [type='file']),
+  form select,
+  form textarea {
     border-color: ${themeCssVariables.border.color.strong};
+    border-radius: ${themeCssVariables.border.radius.md};
+    font-weight: ${themeCssVariables.font.weight.regular};
+    line-height: 1.5;
     min-height: 40px;
+    padding-inline: ${themeCssVariables.spacing[3]};
   }
 
-  form > label > :is(input, textarea)::placeholder {
+  form :is(input, textarea)::placeholder,
+  select:required:invalid {
     color: ${themeCssVariables.font.color.secondary};
     opacity: 1;
+  }
+
+  form svg + select {
+    padding-inline-start: ${themeCssVariables.spacing[10]};
+  }
+
+  form :is(input:not([type='file']), select, textarea):focus-visible {
+    outline: 2px solid ${themeCssVariables.accent.accent10};
+    outline-offset: 1px;
+  }
+
+  form > div > button {
+    min-height: 40px;
+    padding-inline: ${themeCssVariables.spacing[4]};
+  }
+
+  @media (max-width: ${MOBILE_VIEWPORT}px) {
+    form > div > button {
+      flex: 1 1 auto;
+      padding-inline: ${themeCssVariables.spacing[2]};
+    }
+  }
+
+  form > div > button[data-variant='outline'] {
+    border-color: ${themeCssVariables.border.color.strong};
+  }
+
+  form fieldset fieldset {
+    border: 1px solid ${themeCssVariables.border.color.strong};
+    border-radius: ${themeCssVariables.border.radius.md};
+    margin: 0;
+    min-width: 0;
+    padding: ${themeCssVariables.spacing[3]};
+  }
+
+  form fieldset fieldset label {
+    align-items: center;
+    display: flex;
+    gap: ${themeCssVariables.spacing[2]};
+  }
+
+  form fieldset button {
+    background: transparent;
+    border: 0;
+    color: ${themeCssVariables.accent.accent11};
+    cursor: pointer;
+    font: inherit;
+    text-decoration: underline;
+  }
+`;
+
+export const StyledCreateTicketHeader = styled.header`
+  align-items: center;
+  border-bottom: 1px solid ${themeCssVariables.background.transparent.strong};
+  color: ${themeCssVariables.font.color.secondary};
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${themeCssVariables.spacing[3]};
+  justify-content: space-between;
+  padding-bottom: ${themeCssVariables.spacing[4]};
+
+  h1 {
+    align-items: center;
+    color: ${themeCssVariables.font.color.primary};
+    display: flex;
+    font-size: ${themeCssVariables.font.size.xxl};
+    gap: ${themeCssVariables.spacing[3]};
+    letter-spacing: -0.025em;
+    margin: 0;
+    outline: none;
+  }
+
+  svg {
+    background: ${themeCssVariables.accent.accent3};
+    border-radius: ${themeCssVariables.border.radius.lgRound};
+    box-sizing: content-box;
+    color: ${themeCssVariables.accent.accent10};
+    flex-shrink: 0;
+    height: 24px;
+    padding: ${themeCssVariables.spacing[3]};
+    width: 24px;
   }
 `;
