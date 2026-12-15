@@ -4,6 +4,8 @@ Este Compose recria o projeto existente `nexo-local` em http://localhost:3001. E
 
 Antes de recriar, confirme que o Docker tem as imagens definidas em `config/complete-brand.compose.yaml` e os volumes externos `nexo-local_db-data`, `nexo-local_server-local-data` e `nexo-local_redis-data`. Eles guardam os bancos, os anexos e as filas. Se algum volume estiver ausente, recupere os dados antes de iniciar o projeto.
 
+O serviço `vite` usa a imagem local `nexo-complete-brand-frontend:local` e requer `packages/twenty-shared/dist` compilado. Ao abrir o Docker Desktop, os contêineres existentes voltam a iniciar. A interface de desenvolvimento em http://localhost:3002 usa os mesmos dados do Nexo da porta 3001. O Vite verifica os arquivos carregados a cada 2,5 segundos para detectar edições feitas no Windows. O primeiro carregamento pode levar alguns minutos.
+
 Na raiz do repositório, indique o caminho absoluto do arquivo privado de configuração e valide o Compose pelo PowerShell.
 
 ```powershell
@@ -15,7 +17,7 @@ docker compose -f $compose ps
 
 O arquivo `runtime.env` contém as credenciais e a chave original da aplicação. Mantenha-o fora do Git. A saída de `config` sem `--quiet` pode revelar esses valores.
 
-Para recriar os quatro contêineres, faça uma cópia de segurança atual e reserve alguns minutos de indisponibilidade. O servidor executa as migrações antes de iniciar o serviço de tarefas.
+Para recriar os cinco contêineres, faça uma cópia de segurança atual e reserve alguns minutos de indisponibilidade. O servidor executa as migrações antes de iniciar o serviço de tarefas.
 
 ```powershell
 docker compose -f $compose up -d --force-recreate --pull never --wait --wait-timeout 1050

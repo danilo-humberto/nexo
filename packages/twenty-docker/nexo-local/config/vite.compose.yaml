@@ -1,0 +1,85 @@
+services:
+  vite:
+    image: nexo-complete-brand-frontend:local
+    pull_policy: never
+    restart: always
+    init: true
+    working_dir: /app/packages/twenty-front
+    entrypoint: ["node", "nexo-vite.mjs"]
+    command: []
+    ports:
+      - "127.0.0.1:3002:3002"
+    depends_on:
+      server:
+        condition: service_healthy
+    environment:
+      REACT_APP_SERVER_BASE_URL: http://server:3000
+      REACT_APP_PORT: "3002"
+      NODE_OPTIONS: --max-old-space-size=6144
+      RAYON_NUM_THREADS: "3"
+      GOMAXPROCS: "3"
+    volumes:
+      - type: bind
+        source: ./nexo-local/config/nexo-vite.mjs
+        target: /app/packages/twenty-front/nexo-vite.mjs
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "../twenty-front/src"
+        target: /app/packages/twenty-front/src
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "../twenty-front/public"
+        target: /app/packages/twenty-front/public
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "../twenty-front/index.html"
+        target: /app/packages/twenty-front/index.html
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "../twenty-front/package.json"
+        target: /app/packages/twenty-front/package.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "../twenty-front/tsconfig.json"
+        target: /app/packages/twenty-front/tsconfig.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "../twenty-front/vite.config.ts"
+        target: /app/packages/twenty-front/vite.config.ts
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "../twenty-shared/package.json"
+        target: /app/packages/twenty-shared/package.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "../twenty-shared/dist"
+        target: /app/packages/twenty-shared/dist
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/@vite/client').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+      start_period: 5m
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "2"
