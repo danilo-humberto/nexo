@@ -69,6 +69,10 @@ describe('DispatchSupportTicketNotificationsJob', () => {
     } as unknown as TwentyConfigService,
   );
 
+  beforeAll(() => {
+    jest.useRealTimers();
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     manager.getRepository.mockReturnValue({
@@ -124,7 +128,7 @@ describe('DispatchSupportTicketNotificationsJob', () => {
 
     const html = email.send.mock.calls[0][0].html;
 
-    expect(html).toContain('/images/branding/nexo-mark.png');
+    expect(html).toContain('/images/branding/nexo-logo.png');
     expect(html).toContain('Acompanhar chamado');
     expect(html).toContain('&lt;Cadastro &amp; acesso&gt;');
     expect(html).not.toContain('<Cadastro & acesso>');
@@ -161,6 +165,33 @@ describe('DispatchSupportTicketNotificationsJob', () => {
     expect(text).toContain('/acompanhar/ticket#tracking-test-only');
     expect(html).not.toContain('Mensagem exclusiva do chamado');
   });
+
+  it.each([
+    ['OPENED', null, 'OPEN', 'opening'],
+    ['TEAM_REPLIED', 'IN_PROGRESS', 'WAITING_FOR_REQUESTER', 'reply'],
+    ['FORWARDED', 'IN_PROGRESS', 'OPEN', 'forwarded'],
+    ['STATUS_CHANGED', 'OPEN', 'IN_PROGRESS', 'progress'],
+    ['STATUS_CHANGED', 'IN_PROGRESS', 'WAITING_FOR_REQUESTER', 'waiting'],
+    ['REQUESTER_REPLIED', 'WAITING_FOR_REQUESTER', 'IN_PROGRESS', 'resumed'],
+    ['STATUS_CHANGED', 'IN_PROGRESS', 'RESOLVED', 'resolved'],
+    ['STATUS_CHANGED', 'RESOLVED', 'IN_PROGRESS', 'reopened'],
+    ['STATUS_CHANGED', 'RESOLVED', 'CLOSED', 'closed'],
+  ])(
+    'illustrates %s from %s to %s with %s',
+    async (kind, previousStatus, status, asset) => {
+      query.getMany.mockResolvedValue([
+        { ...event, kind, previousStatus, status },
+      ]);
+      await worker.handle();
+      const { html, text } = email.send.mock.calls[0][0];
+      expect(html).toContain(
+        'https://nexo.example.test/images/branding/email/' + asset + '.png',
+      );
+      expect(html).toContain('Protocolo');
+      expect(html).not.toContain('Twenty');
+      expect(text).toContain('Protocolo: ticket');
+    },
+  );
 
   it('keeps a pending event if the email queue is unavailable', async () => {
     email.send.mockRejectedValueOnce(new Error('Queue unavailable'));
@@ -200,9 +231,7 @@ describe('DispatchSupportTicketNotificationsJob', () => {
       'support-ticket-ticket-7',
     );
     expect(tracking.issue).not.toHaveBeenCalled();
-    expect(email.send.mock.calls[0][0].html).toContain(
-      'Seu chamado mudou de status',
-    );
+    expect(email.send.mock.calls[0][0].html).toContain('O atendimento começou');
     expect(email.send.mock.calls[0][0].html).toContain('Em atendimento');
   });
 });

@@ -99,11 +99,14 @@ export class DispatchSupportTicketNotificationsJob {
           const isReply = event.kind === SupportTicketEventKind.TEAM_REPLIED;
           const status = statusLabels[event.status];
           const trackingUrl = url.href;
-          const notice = isOpening
-            ? 'Seu chamado foi aberto.'
-            : isReply
-              ? 'A equipe respondeu ao seu chamado.'
-              : `O status do seu chamado mudou para ${status}.`;
+          const notice =
+            event.kind === SupportTicketEventKind.FORWARDED
+              ? 'Seu chamado foi encaminhado.'
+              : isOpening
+                ? 'Seu chamado foi aberto.'
+                : isReply
+                  ? 'A equipe respondeu ao seu chamado.'
+                  : `O status do seu chamado mudou para ${status}.`;
 
           await this.email.send(
             {
@@ -113,9 +116,9 @@ export class DispatchSupportTicketNotificationsJob {
               },
               to: { name: '', address: recipient },
               subject: `Nexo | ${notice}`,
-              text: `${notice}\n\n${ticket.subject}\n\nAcompanhe o chamado: ${trackingUrl}`,
-              html: renderSupportTicketNotificationEmail({
-                kind: isOpening ? 'opening' : isReply ? 'reply' : 'status',
+              text: `${notice}\n\n${ticket.subject}\n\nProtocolo: ${ticketId}\nStatus: ${status}\n\nAcompanhe o chamado: ${trackingUrl}`,
+              html: await renderSupportTicketNotificationEmail({
+                event,
                 subject: ticket.subject,
                 protocol: ticketId,
                 status,
