@@ -36191,3 +36191,143 @@ msgstr "Copy public link"
 #: src/modules/support-ticket/components/SupportTicketFormEditor.tsx
 msgid "Opções"
 msgstr "Options"
+
+#. js-lingui-id: 7sNC+c
+#: src/modules/support-ticket/components/SupportTicketDetailPanel.tsx
+msgid "Aberto em"
+msgstr "Opened on"
+
+#. js-lingui-id: iDYMtC
+#: src/modules/support-ticket/components/SupportTicketDetailPanel.tsx
+msgid "Selecione os responsáveis"
+msgstr "Select assignees"
+
+#. js-lingui-id: JKv/HW
+#: src/modules/support-ticket/components/SupportTicketDetailPanel.tsx
+msgid "Ações"
+msgstr "Actions"
+
+#. js-lingui-id: iSjyXI
+#: src/modules/support-ticket/components/SupportTicketDetailPanel.tsx
+msgid "Selecionar ação"
+msgstr "Select action"
+
+#. js-lingui-id: YmlqAq
+#: src/modules/support-ticket/components/SupportTicketDetailPanel.tsx
+msgid "Dados técnicos"
+msgstr "Technical details"
+
+#. js-lingui-id: RqwuYB
+#: src/modules/support-ticket/components/SupportTicketDetailPanel.tsx
+msgid "Inicie o atendimento para registrar a comunicação com o solicitante."
+msgstr "Start work to communicate with the requester."
+
+#. js-lingui-id: 8mZIV2
+#: src/modules/support-ticket/components/SupportTicketDetailPanel.tsx
+msgid "Escreva uma resposta para iniciar a conversa."
+msgstr "Write a reply to start the conversation."
+
+#. js-lingui-id: DuVXEc
+#: src/modules/support-ticket/components/TicketComposer.tsx
+msgid "Negrito"
+msgstr "Bold"
+
+#. js-lingui-id: H420UI
+#: src/modules/support-ticket/components/TicketComposer.tsx
+msgid "texto"
+msgstr "text"
+
+#. js-lingui-id: +H7E3x
+#: src/modules/support-ticket/components/TicketComposer.tsx
+msgid "Itálico"
+msgstr "Italic"
+
+#. js-lingui-id: foeHQc
+#: src/modules/support-ticket/components/TicketComposer.tsx
+msgid "Tachado"
+msgstr "Strikethrough"
+
+#. js-lingui-id: hHk3Iq
+#: src/modules/support-ticket/components/TicketComposer.tsx
+msgid "Inserir link"
+msgstr "Insert link"
+
+#. js-lingui-id: MEZqpJ
+#: src/modules/support-ticket/components/TicketComposer.tsx
+msgid "Lista com marcadores"
+msgstr "Bulleted list"
+
+#. js-lingui-id: KTYqKL
+#: src/modules/support-ticket/components/TicketComposer.tsx
+msgid "Lista numerada"
+msgstr "Numbered list"
+
+#. js-lingui-id: YSPOKC
+#: src/modules/support-ticket/components/TicketComposer.tsx
+msgid "A resposta ultrapassa o limite de 20.000 caracteres."
+msgstr "Your reply exceeds the 20,000 character limit."
+
+#. js-lingui-id: vnOBK7
+#: src/modules/support-ticket/components/TicketComposer.tsx
+msgid "Referenciar anexo do chamado"
+msgstr "Reference ticket attachment"
+
+#. js-lingui-id: WtnXrf
+#: src/modules/support-ticket/components/TicketComposer.tsx
+msgid "Anexos do chamado"
+msgstr "Ticket attachments"
+
+#. js-lingui-id: KO40Wx
+#: src/modules/support-ticket/components/SupportTicketViewBar.tsx
+msgid "Agrupar por vencimento"
+msgstr "Group by due date"
+
+#. js-lingui-id: Q1gNqw
+#: src/modules/support-ticket/components/SupportTicketViewBar.tsx
+msgid "Buscar chamados"
+msgstr "Search tickets"
+
+#. js-lingui-id: x8bDRL
+#: src/modules/support-ticket/components/SupportTicketViewBar.tsx
+msgid "Buscar por assunto"
+msgstr "Search by subject"
+
+#. js-lingui-id: n5GiTv
+#: src/modules/support-ticket/components/SupportTicketTable.tsx
+msgid "Em atraso"
+msgstr "Overdue"
+
+#. js-lingui-id: sCluhv
+#: src/modules/support-ticket/components/SupportTicketTable.tsx
+msgid "Vencem hoje"
+msgstr "Due today"
+
+#. js-lingui-id: 8DT0on
+#: src/modules/support-ticket/components/SupportTicketTable.tsx
+msgid "Próximos dias"
+msgstr "Upcoming"
+
+#. js-lingui-id: f4InZ6
+#: src/modules/support-ticket/components/SupportTicketTable.tsx
+msgid "Resolvidos"
+msgstr "Resolved"
+
+#. js-lingui-id: ZWFoNn
+#: src/pages/support-ticket/SupportTicketPage.tsx
+msgid "chamados nesta página"
+msgstr "tickets on this page"
+
+#. js-lingui-id: 0tYxl7
+#: src/pages/support-ticket/SupportTicketPage.tsx
+msgid "Detalhes do chamado"
+msgstr "Ticket details"
+
+#. js-lingui-id: kBF0hc
+#: src/pages/support-ticket/SupportTicketPage.tsx
+msgid "Abrir em tela cheia"
+msgstr "Open full screen"
+
+#. js-lingui-id: z6fhQh
+#: src/pages/support-ticket/SupportTicketPage.tsx
+msgid "Fechar painel"
+msgstr "Close panel"
