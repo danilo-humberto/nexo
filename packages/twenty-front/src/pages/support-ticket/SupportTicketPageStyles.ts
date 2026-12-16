@@ -20,6 +20,8 @@ export const StyledMyTicketPage = styled(PageContainer)`
 `;
 
 export const StyledMyTicketContent = styled.div`
+  background: ${themeCssVariables.background.primary};
+  color: ${themeCssVariables.font.color.primary};
   container: support-ticket-detail / inline-size;
   display: flex;
   flex: 1;
@@ -36,11 +38,21 @@ export const StyledMyTicketContent = styled.div`
 `;
 
 export const StyledMyTicketHeader = styled(StyledSupportTicketBar)`
-  border-bottom: 1px solid ${themeCssVariables.border.color.light};
-  padding: ${themeCssVariables.spacing[3]} ${themeCssVariables.spacing[6]};
-
+  padding: 13px 20px;
+  > a {
+    padding: 6px 14px;
+    min-height: 34px;
+    border-radius: 8px;
+  }
   h1 {
-    font-size: ${themeCssVariables.font.size.lg};
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 21px;
+    a {
+      color: inherit;
+      display: flex;
+    }
     margin: 0;
   }
 `;

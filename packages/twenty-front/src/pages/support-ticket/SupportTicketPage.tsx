@@ -16,7 +16,7 @@ import {
 } from 'react-router-dom';
 import { AppPath } from 'twenty-shared/types';
 import { getAppPath, isValidUuid } from 'twenty-shared/utils';
-import { IconLink, IconInbox, IconListDetails, IconPlus } from 'twenty-ui/icon';
+import { IconArrowLeft, IconLink, IconInbox, IconListDetails, IconPlus } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 import { Heading } from 'twenty-ui/primitives/typography';
 import { useTheme } from 'twenty-ui/theme';
@@ -533,7 +533,20 @@ const SupportTicketPageContent = ({ mode }: { mode: Mode }) => {
       <Content>
         {!showFormsHeader && (
           <Header>
-            <h1 id={headingId}>{title}</h1>
+            <h1 id={headingId}>
+              {showSplitDetail && (
+                <Link
+                  aria-label={t`Voltar aos chamados`}
+                  to={{
+                    pathname: getAppPath(listRoute, { ticketId: null }),
+                    search,
+                  }}
+                >
+                  <IconArrowLeft size={22} />
+                </Link>
+              )}
+              {title}
+            </h1>
             {openTicketAction}
           </Header>
         )}

@@ -32,7 +32,7 @@ export const useSupportTicketMetadata = () => {
         : t`Sem vencimento`,
     },
     {
-      label: t`Responsável`,
+      label: t`Responsáveis`,
       value:
         ticket.assigneeNames.length > 0
           ? ticket.assigneeNames
