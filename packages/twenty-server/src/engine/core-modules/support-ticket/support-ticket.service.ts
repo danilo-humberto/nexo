@@ -11,7 +11,19 @@ import {
   supportTicketFormFieldsSchema,
   validateSupportTicketFormSubmission,
 } from 'twenty-shared/support-ticket-form';
-import { DataSource, type EntityManager, IsNull } from 'typeorm';
+import {
+  DataSource,
+  type EntityManager,
+  type SelectQueryBuilder,
+  And,
+  Between,
+  In,
+  IsNull,
+  LessThan,
+  MoreThanOrEqual,
+  Or,
+  Raw,
+} from 'typeorm';
 
 import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
 import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
@@ -49,8 +61,19 @@ type TicketPage = {
 };
 
 type TicketListOptions = TicketPage & {
+  groupDate?: string;
+  search?: string;
+  assigneeIds?: string[];
+  openedFrom?: Date;
+  openedBefore?: Date;
+  dueFrom?: string;
+  dueThrough?: string;
+  includeNoDueDate?: boolean;
+  includeUnassigned?: boolean;
   sectorId?: string;
+  sectorIds?: string[];
   status?: SupportTicketStatus;
+  statuses?: SupportTicketStatus[];
 };
 
 const TICKET_SORT_COLUMNS = {
@@ -184,58 +207,301 @@ export class SupportTicketService {
     );
   }
 
+  private selectedSectorIds({ sectorIds, sectorId }: TicketListOptions) {
+    const ids = sectorIds?.length ? sectorIds : sectorId ? [sectorId] : [];
+
+    return [...new Set(ids.map((id) => id.toLowerCase()))];
+  }
+
+  private isValidDueDate(value: string) {
+    return (
+      /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+      value >= '0001-01-01' &&
+      Number.isFinite(Date.parse(value)) &&
+      new Date(value).toISOString().slice(0, 10) === value
+    );
+  }
+
+  private dueDateFilter({
+    dueFrom,
+    dueThrough,
+    includeNoDueDate,
+  }: TicketListOptions) {
+    if (dueFrom == null && dueThrough == null) {
+      return includeNoDueDate ? IsNull() : undefined;
+    }
+
+    if (
+      !dueFrom ||
+      !dueThrough ||
+      !this.isValidDueDate(dueFrom) ||
+      !this.isValidDueDate(dueThrough) ||
+      dueFrom > dueThrough
+    ) {
+      throw new BadRequestException('Invalid ticket due date range.');
+    }
+
+    const range = Between(dueFrom, dueThrough);
+
+    return includeNoDueDate ? Or(range, IsNull()) : range;
+  }
+
+  private openingFilter({ openedFrom, openedBefore }: TicketListOptions) {
+    if (!openedFrom && !openedBefore) {
+      return undefined;
+    }
+
+    if (!openedFrom || !openedBefore || !(openedFrom < openedBefore)) {
+      throw new BadRequestException('Invalid ticket opening range.');
+    }
+
+    return And(MoreThanOrEqual(openedFrom), LessThan(openedBefore));
+  }
+
+  private statusFilter({ statuses, status }: TicketListOptions) {
+    // Older clients still send the single status argument.
+    return statuses?.length ? In(statuses) : status;
+  }
+
+  private assigneeFilter(
+    workspaceId: string,
+    { assigneeIds, includeUnassigned }: TicketListOptions,
+  ) {
+    if (!assigneeIds?.length && !includeUnassigned) {
+      return undefined;
+    }
+
+    return Raw(
+      (ticketId) => {
+        const conditions: string[] = [];
+
+        if (assigneeIds?.length) {
+          conditions.push(`${ticketId} IN (
+            SELECT a."ticketId" FROM core."supportTicketAssignment" a
+            WHERE a."workspaceId" = :assignmentWorkspaceId
+              AND a."userWorkspaceId" = ANY(:assigneeIds::uuid[])
+          )`);
+        }
+
+        if (includeUnassigned) {
+          // Match the active memberships used to display assignee names.
+          conditions.push(`NOT EXISTS (
+            SELECT 1 FROM core."supportTicketAssignment" a
+            JOIN core."userWorkspace" m ON m.id = a."userWorkspaceId"
+              AND m."workspaceId" = a."workspaceId" AND m."deletedAt" IS NULL
+            WHERE ${ticketId} = a."ticketId" AND a."workspaceId" = :assignmentWorkspaceId
+          )`);
+        }
+
+        return `(${conditions.join(' OR ')})`;
+      },
+      { assignmentWorkspaceId: workspaceId, assigneeIds },
+    );
+  }
+
+  listFilterAssignees(session: SupportTicketSession, mine: boolean) {
+    return this.withActor(
+      session,
+      false,
+      async (manager, { member, isAdmin }) => {
+        if (!mine && !isAdmin && !member.supportSectorId) {
+          throw new ForbiddenException('You cannot access this support queue.');
+        }
+
+        const scope = mine
+          ? `EXISTS (
+            SELECT 1 FROM core."supportTicketAssignment" a
+            JOIN core."supportTicket" t ON t.id = a."ticketId" AND t."workspaceId" = a."workspaceId"
+            WHERE a."workspaceId" = m."workspaceId" AND a."userWorkspaceId" = m.id
+              AND t."requesterUserId" = $2
+          )`
+          : 'm."supportSectorId" IS NOT NULL AND ($2::uuid IS NULL OR m."supportSectorId" = $2)';
+
+        const candidates: Array<{
+          userWorkspaceId: string;
+          displayName: string;
+        }> = await manager.query(
+          `SELECT m.id AS "userWorkspaceId",
+                  trim(concat_ws(' ', u."firstName", u."lastName")) AS "displayName"
+           FROM core."userWorkspace" m JOIN core."user" u ON u.id = m."userId"
+           WHERE m."workspaceId" = $1 AND m."deletedAt" IS NULL AND ${scope}
+           ORDER BY "displayName", m.id`,
+          [
+            session.workspaceId,
+            mine ? member.userId : isAdmin ? null : member.supportSectorId,
+          ],
+        );
+
+        return candidates;
+      },
+    );
+  }
+
+  private loadTicketPage(
+    query: SelectQueryBuilder<SupportTicketEntity>,
+    options: TicketListOptions,
+  ) {
+    const page = this.pageOptions(options);
+    const search = options.search?.trim();
+    if (search) {
+      query.andWhere('strpos(lower(ticket.subject), lower(:search)) > 0', {
+        search,
+      });
+    }
+
+    const sortField = `ticket.${page.field}`;
+    if (options.groupDate) {
+      if (!this.isValidDueDate(options.groupDate)) {
+        throw new BadRequestException('Invalid ticket grouping date.');
+      }
+      // Apply the same buckets as the table before limiting the result.
+      query
+        .setParameter('groupDate', options.groupDate)
+        .orderBy(
+          `CASE
+            WHEN ticket.status IN ('RESOLVED', 'CLOSED') THEN 4
+            WHEN ticket."dueDate" IS NULL THEN 3
+            WHEN ticket."dueDate" < :groupDate THEN 0
+            WHEN ticket."dueDate" = :groupDate THEN 1
+            ELSE 2 END`,
+          'ASC',
+        )
+        .addOrderBy(sortField, page.direction);
+    } else {
+      query.orderBy(sortField, page.direction);
+    }
+
+    return query
+      .addOrderBy('ticket.id', 'ASC')
+      .skip(page.skip)
+      .take(page.take)
+      .getMany();
+  }
+
   listMine(session: SupportTicketSession, options: TicketListOptions) {
     return this.withActor(session, false, async (manager, { member }) => {
-      const { skip, take, field, direction } = this.pageOptions(options);
-
-      const tickets = await manager.find(SupportTicketEntity, {
-        where: {
-          workspaceId: member.workspaceId,
-          requesterUserId: member.userId,
-          ...(options.sectorId ? { sectorId: options.sectorId } : {}),
-          ...(options.status ? { status: options.status } : {}),
-        },
-        skip,
-        take,
-        order: { [field]: direction, id: 'ASC' },
-      });
+      const sectorIds = this.selectedSectorIds(options);
+      const status = this.statusFilter(options);
+      const createdAt = this.openingFilter(options);
+      const dueDate = this.dueDateFilter(options);
+      const assigneeFilter = this.assigneeFilter(member.workspaceId, options);
+      const query = manager
+        .createQueryBuilder(SupportTicketEntity, 'ticket')
+        .setFindOptions({
+          where: {
+            workspaceId: member.workspaceId,
+            requesterUserId: member.userId,
+            ...(assigneeFilter ? { id: assigneeFilter } : {}),
+            ...(sectorIds.length
+              ? {
+                  sectorId:
+                    sectorIds.length === 1 ? sectorIds[0] : In(sectorIds),
+                }
+              : {}),
+            ...(status ? { status } : {}),
+            ...(createdAt ? { createdAt } : {}),
+            ...(dueDate ? { dueDate } : {}),
+          },
+        });
+      const tickets = await this.loadTicketPage(query, options);
       return this.enrichTickets(manager, tickets);
+    });
+  }
+
+  private queueSectorIds(actor: SupportTicketActor, requested: string[] = []) {
+    if (actor.isAdmin) {
+      return requested;
+    }
+
+    const ownSectorId = actor.member.supportSectorId;
+
+    if (!ownSectorId || requested.some((id) => id !== ownSectorId)) {
+      throw new ForbiddenException('You cannot access this support queue.');
+    }
+
+    return [ownSectorId];
+  }
+
+  listFilterRequesters(session: SupportTicketSession) {
+    return this.withActor(session, false, async (manager, actor) => {
+      const [sectorId] = this.queueSectorIds(actor);
+      const requesters: Array<{ userId: string; displayName: string }> =
+        await manager.query(
+          `SELECT DISTINCT t."requesterUserId" AS "userId",
+                  trim(concat_ws(' ', u."firstName", u."lastName")) AS "displayName"
+           FROM core."supportTicket" t
+           LEFT JOIN core."user" u ON u.id = t."requesterUserId"
+           WHERE t."workspaceId" = $1 AND t."requesterUserId" IS NOT NULL
+             AND ($2::uuid IS NULL OR t."sectorId" = $2)
+           ORDER BY "displayName", "userId"`,
+          [session.workspaceId, sectorId ?? null],
+        );
+
+      return requesters;
     });
   }
 
   listQueue(
     session: SupportTicketSession,
-    options: TicketListOptions & { assignedToMe: boolean },
+    options: TicketListOptions & {
+      assignedToMe: boolean;
+      requesterIds?: string[];
+      includeExternal?: boolean;
+    },
   ) {
     return this.withActor(session, false, async (manager, actor) => {
-      const sectorId =
-        options.sectorId?.toLowerCase() ??
-        (actor.isAdmin ? undefined : actor.member.supportSectorId);
-
-      if (
-        !actor.isAdmin &&
-        (!sectorId || sectorId !== actor.member.supportSectorId)
-      ) {
-        throw new ForbiddenException('You cannot access this support queue.');
-      }
-
-      const page = this.pageOptions(options);
+      const sectorIds = this.queueSectorIds(
+        actor,
+        this.selectedSectorIds(options),
+      );
       const query = manager
         .createQueryBuilder(SupportTicketEntity, 'ticket')
         .where('ticket."workspaceId" = :workspaceId', {
           workspaceId: session.workspaceId,
-        })
-        .andWhere(
-          options.status
-            ? 'ticket.status = :status'
-            : 'ticket.status != :status',
-          {
-            status: options.status ?? SupportTicketStatus.CLOSED,
-          },
-        );
+        });
+      const status = this.statusFilter(options);
+      const createdAt = this.openingFilter(options);
+      const dueDate = this.dueDateFilter(options);
 
-      if (sectorId) {
-        query.andWhere('ticket."sectorId" = :sectorId', { sectorId });
+      if (dueDate) {
+        query.andWhere({ dueDate });
+      }
+
+      if (createdAt) {
+        query.andWhere({ createdAt });
+      }
+
+      if (status) {
+        query.andWhere({ status });
+      } else {
+        query.andWhere('ticket.status != :status', {
+          status: SupportTicketStatus.CLOSED,
+        });
+      }
+
+      if (sectorIds.length === 1) {
+        query.andWhere('ticket."sectorId" = :sectorId', {
+          sectorId: sectorIds[0],
+        });
+      } else if (sectorIds.length > 1) {
+        query.andWhere({ sectorId: In(sectorIds) });
+      }
+
+      if (options.requesterIds?.length) {
+        const selected = In(options.requesterIds);
+        query.andWhere({
+          requesterUserId: options.includeExternal
+            ? Or(selected, IsNull())
+            : selected,
+        });
+      } else if (options.includeExternal) {
+        query.andWhere({ requesterUserId: IsNull() });
+      }
+
+      const assigneeFilter = this.assigneeFilter(session.workspaceId, options);
+
+      if (assigneeFilter) {
+        query.andWhere({ id: assigneeFilter });
       }
 
       if (options.assignedToMe) {
@@ -253,12 +519,7 @@ export class SupportTicketService {
         });
       }
 
-      const tickets = await query
-        .orderBy(`ticket.${page.field}`, page.direction)
-        .addOrderBy('ticket.id', 'ASC')
-        .skip(page.skip)
-        .take(page.take)
-        .getMany();
+      const tickets = await this.loadTicketPage(query, options);
       return this.enrichTickets(manager, tickets);
     });
   }
@@ -588,13 +849,7 @@ export class SupportTicketService {
       this.assertCanAttend(canAttend);
       assertSupportTicketIsMutable(ticket.status);
       const { dueDate } = options;
-      if (
-        dueDate !== null &&
-        (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ||
-          !Number.isFinite(Date.parse(dueDate)) ||
-          new Date(dueDate).toISOString().slice(0, 10) !== dueDate ||
-          dueDate < '0001-01-01')
-      ) {
+      if (dueDate !== null && !this.isValidDueDate(dueDate)) {
         throw new BadRequestException('Enter a valid due date.');
       }
       if (ticket.revision !== options.expectedRevision) {

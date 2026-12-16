@@ -4,7 +4,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { type DataSource, type EntityManager } from 'typeorm';
+import {
+  type DataSource,
+  type EntityManager,
+  And,
+  Between,
+  In,
+  IsNull,
+  LessThan,
+  MoreThanOrEqual,
+  Or,
+} from 'typeorm';
 
 import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
 import { type SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
@@ -19,6 +29,7 @@ import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user
 
 const WORKSPACE_ID = '10000000-0000-4000-8000-000000000001';
 const SECTOR_ID = '10000000-0000-4000-8000-000000000002';
+const OTHER_SECTOR_ID = '10000000-0000-4000-8000-000000000010';
 const FIELD_ID = '10000000-0000-4000-8000-000000000003';
 const FILE_ID = '10000000-0000-4000-8000-000000000004';
 const MEMBER_ID = '10000000-0000-4000-8000-000000000005';
@@ -73,6 +84,8 @@ const setup = ({
     innerJoin: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
     andWhere: jest.fn().mockReturnThis(),
+    setFindOptions: jest.fn().mockReturnThis(),
+    setParameter: jest.fn().mockReturnThis(),
     orderBy: jest.fn().mockReturnThis(),
     addOrderBy: jest.fn().mockReturnThis(),
     skip: jest.fn().mockReturnThis(),
@@ -160,20 +173,49 @@ const setup = ({
 
 describe('support ticket listing', () => {
   it('preserves the default order and requester scope in My Tickets', async () => {
-    const { manager, service } = setup({ memberSectorId: null });
+    const { queryBuilder, service } = setup({ memberSectorId: null });
 
     await service.listMine(session, { offset: 0, limit: 30 });
 
-    expect(manager.find).toHaveBeenCalledWith(SupportTicketEntity, {
+    expect(queryBuilder.setFindOptions).toHaveBeenCalledWith({
       where: { workspaceId: WORKSPACE_ID, requesterUserId: USER_ID },
-      skip: 0,
-      take: 30,
-      order: { updatedAt: 'DESC', id: 'ASC' },
     });
+    expect(queryBuilder.orderBy).toHaveBeenCalledWith(
+      'ticket.updatedAt',
+      'DESC',
+    );
+    expect(queryBuilder.addOrderBy).toHaveBeenCalledWith('ticket.id', 'ASC');
+    expect(queryBuilder.skip).toHaveBeenCalledWith(0);
+    expect(queryBuilder.take).toHaveBeenCalledWith(30);
+  });
+
+  it('keeps grouped searches scoped to the current requester and workspace', async () => {
+    const { service, queryBuilder } = setup({ memberSectorId: null });
+    await service.listMine(session, {
+      offset: 0,
+      limit: 31,
+      search: 'contrato',
+      groupDate: '2026-12-16',
+    });
+    expect(queryBuilder.setFindOptions).toHaveBeenCalledWith({
+      where: { workspaceId: WORKSPACE_ID, requesterUserId: USER_ID },
+    });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      expect.stringContaining('strpos'),
+      { search: 'contrato' },
+    );
+    expect(queryBuilder.setParameter).toHaveBeenCalledWith(
+      'groupDate',
+      '2026-12-16',
+    );
+    expect(queryBuilder.orderBy).toHaveBeenCalledWith(
+      expect.stringContaining('CASE'),
+      'ASC',
+    );
   });
 
   it('applies My Tickets filters and sort to the database page', async () => {
-    const { manager, service } = setup({ memberSectorId: null });
+    const { queryBuilder, service } = setup({ memberSectorId: null });
 
     await service.listMine(session, {
       offset: 30,
@@ -183,17 +225,447 @@ describe('support ticket listing', () => {
       sort: SupportTicketSort.SUBJECT_ASC,
     });
 
-    expect(manager.find).toHaveBeenCalledWith(SupportTicketEntity, {
+    expect(queryBuilder.setFindOptions).toHaveBeenCalledWith({
       where: {
         workspaceId: WORKSPACE_ID,
         requesterUserId: USER_ID,
         sectorId: SECTOR_ID,
         status: SupportTicketStatus.CLOSED,
       },
-      skip: 30,
-      take: 31,
-      order: { subject: 'ASC', id: 'ASC' },
     });
+    expect(queryBuilder.orderBy).toHaveBeenCalledWith('ticket.subject', 'ASC');
+    expect(queryBuilder.addOrderBy).toHaveBeenCalledWith('ticket.id', 'ASC');
+    expect(queryBuilder.skip).toHaveBeenCalledWith(30);
+    expect(queryBuilder.take).toHaveBeenCalledWith(31);
+  });
+
+  it.each([false, true])(
+    'scopes requester options to the permitted queue (admin %s)',
+    async (isAdmin) => {
+      const { service, manager } = setup({
+        memberSectorId: SECTOR_ID,
+        isAdmin,
+      });
+      await service.listFilterRequesters(session);
+      expect(manager.query).toHaveBeenCalledWith(
+        expect.stringContaining('t."sectorId" = $2'),
+        [WORKSPACE_ID, isAdmin ? null : SECTOR_ID],
+      );
+    },
+  );
+
+  it('does not expose requester options to users without a queue', async () => {
+    const { service, manager } = setup({ memberSectorId: null });
+    await expect(service.listFilterRequesters(session)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(manager.query).not.toHaveBeenCalled();
+  });
+
+  it('filters both lists from local midnight up to the next exclusive midnight', async () => {
+    const { service, queryBuilder } = setup({
+      memberSectorId: SECTOR_ID,
+    });
+    const openedFrom = new Date('2026-12-15T00:00:00-03:00');
+    const openedBefore = new Date('2026-12-16T00:00:00-03:00');
+    const options = { offset: 0, limit: 30, openedFrom, openedBefore };
+    const createdAt = And(MoreThanOrEqual(openedFrom), LessThan(openedBefore));
+
+    await service.listMine(session, options);
+    expect(queryBuilder.setFindOptions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          workspaceId: WORKSPACE_ID,
+          requesterUserId: USER_ID,
+          createdAt,
+        },
+      }),
+    );
+    await service.listQueue(session, { ...options, assignedToMe: false });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({ createdAt });
+  });
+
+  it('rejects incomplete or reversed opening ranges', async () => {
+    const { service } = setup({ memberSectorId: SECTOR_ID });
+    const options = {
+      offset: 0,
+      limit: 30,
+      openedFrom: new Date('2026-12-16'),
+    };
+    await expect(service.listMine(session, options)).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(
+      service.listQueue(session, {
+        ...options,
+        assignedToMe: false,
+        openedBefore: new Date('2026-12-15'),
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it.each(['2026-12-15', '2026-12-31'])(
+    'combines opening and inclusive due dates ending on %s in both lists',
+    async (dueThrough) => {
+      const { service, queryBuilder } = setup({
+        memberSectorId: SECTOR_ID,
+      });
+      const dueFrom = '2026-12-15';
+      const openedFrom = new Date('2026-12-01T00:00:00-03:00');
+      const openedBefore = new Date('2026-12-16T00:00:00-03:00');
+      const options = {
+        offset: 0,
+        limit: 30,
+        openedFrom,
+        openedBefore,
+        dueFrom,
+        dueThrough,
+      };
+      const createdAt = And(
+        MoreThanOrEqual(openedFrom),
+        LessThan(openedBefore),
+      );
+      const dueDate = Between(dueFrom, dueThrough);
+
+      await service.listMine(session, options);
+      expect(queryBuilder.setFindOptions).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            workspaceId: WORKSPACE_ID,
+            requesterUserId: USER_ID,
+            createdAt,
+            dueDate,
+          },
+        }),
+      );
+      await service.listQueue(session, { ...options, assignedToMe: false });
+      expect(queryBuilder.andWhere).toHaveBeenCalledWith({ dueDate });
+      expect(queryBuilder.andWhere).toHaveBeenCalledWith({ createdAt });
+    },
+  );
+
+  it.each([
+    { range: {}, expected: IsNull() },
+    {
+      range: { dueFrom: '2026-12-10', dueThrough: '2026-12-12' },
+      expected: Or(Between('2026-12-10', '2026-12-12'), IsNull()),
+    },
+  ])(
+    'filters undated tickets with optional range $range in both lists',
+    async ({ range, expected }) => {
+      const { service, queryBuilder } = setup({
+        memberSectorId: SECTOR_ID,
+      });
+      const options = {
+        offset: 0,
+        limit: 30,
+        includeNoDueDate: true,
+        ...range,
+      };
+      await service.listMine(session, options);
+      expect(queryBuilder.setFindOptions).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            workspaceId: WORKSPACE_ID,
+            requesterUserId: USER_ID,
+            dueDate: expected,
+          },
+        }),
+      );
+      await service.listQueue(session, { ...options, assignedToMe: false });
+      expect(queryBuilder.andWhere).toHaveBeenCalledWith({ dueDate: expected });
+    },
+  );
+
+  it.each([
+    { dueFrom: '2026-12-01', includeNoDueDate: true },
+    { dueFrom: '2026-12-01' },
+    { dueThrough: '2026-12-01' },
+    { dueFrom: '2026-12-02', dueThrough: '2026-12-01' },
+    { dueFrom: '2026-02-29', dueThrough: '2026-03-01' },
+    { dueFrom: '2026-12-01', dueThrough: '2026-12-31T00:00:00Z' },
+  ])('rejects invalid due date ranges %j', async (range) => {
+    const { service } = setup({ memberSectorId: SECTOR_ID });
+    await expect(
+      service.listQueue(session, {
+        offset: 0,
+        limit: 30,
+        assignedToMe: false,
+        ...range,
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('combines multiple requesters with status, sector and assignee filters before pagination', async () => {
+    const { service, queryBuilder } = setup({ memberSectorId: SECTOR_ID });
+    const requesterIds = [USER_ID, '10000000-0000-4000-8000-000000000011'];
+    const statuses = [SupportTicketStatus.OPEN, SupportTicketStatus.CLOSED];
+    await service.listQueue(session, {
+      requesterIds,
+      statuses,
+      assigneeIds: [MEMBER_ID],
+      assignedToMe: false,
+      offset: 30,
+      limit: 31,
+    });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({
+      requesterUserId: In(requesterIds),
+    });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({
+      status: In(statuses),
+    });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'ticket."sectorId" = :sectorId',
+      { sectorId: SECTOR_ID },
+    );
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({
+      id: expect.anything(),
+    });
+    expect(queryBuilder.skip).toHaveBeenCalledWith(30);
+  });
+
+  it('includes external requesters on their own or with selected people', async () => {
+    const { service, queryBuilder } = setup({ memberSectorId: SECTOR_ID });
+    const options = {
+      assignedToMe: false,
+      includeExternal: true,
+      offset: 0,
+      limit: 31,
+    };
+    await service.listQueue(session, options);
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({
+      requesterUserId: IsNull(),
+    });
+    await service.listQueue(session, { ...options, requesterIds: [USER_ID] });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({
+      requesterUserId: Or(In([USER_ID]), IsNull()),
+    });
+  });
+
+  it('restricts the assignee picker to the member sector or the requester tickets', async () => {
+    const { service, manager } = setup({ memberSectorId: SECTOR_ID });
+    await service.listFilterAssignees(session, false);
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining('m."supportSectorId" = $2'),
+      [WORKSPACE_ID, SECTOR_ID],
+    );
+    await service.listFilterAssignees(session, true);
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining('t."requesterUserId" = $2'),
+      [WORKSPACE_ID, USER_ID],
+    );
+  });
+
+  it('denies queue assignee discovery without sector access', async () => {
+    const { service, manager } = setup({ memberSectorId: null });
+    await expect(service.listFilterAssignees(session, false)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(manager.query).not.toHaveBeenCalled();
+  });
+
+  it('filters both lists by any selected assignee before pagination', async () => {
+    const { service, queryBuilder } = setup({
+      memberSectorId: SECTOR_ID,
+    });
+    const assigneeIds = [MEMBER_ID, '10000000-0000-4000-8000-000000000009'];
+    const options = { assigneeIds, limit: 31, offset: 30 };
+    const filter = expect.objectContaining({
+      objectLiteralParameters: {
+        assignmentWorkspaceId: WORKSPACE_ID,
+        assigneeIds,
+      },
+    });
+    await service.listMine(session, options);
+    expect(queryBuilder.setFindOptions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          workspaceId: WORKSPACE_ID,
+          requesterUserId: USER_ID,
+          id: filter,
+        },
+      }),
+    );
+    expect(queryBuilder.skip).toHaveBeenCalledWith(30);
+    expect(queryBuilder.take).toHaveBeenCalledWith(31);
+    await service.listQueue(session, { ...options, assignedToMe: false });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({ id: filter });
+    expect(queryBuilder.take).toHaveBeenCalledWith(31);
+  });
+
+  it.each([{ ids: [] }, { ids: [MEMBER_ID] }])(
+    'includes unassigned tickets alone or alongside selected members (%j)',
+    async ({ ids }) => {
+      const { service, queryBuilder } = setup({ memberSectorId: SECTOR_ID });
+      await service.listQueue(session, {
+        assignedToMe: false,
+        offset: 0,
+        limit: 31,
+        assigneeIds: ids,
+        includeUnassigned: true,
+      });
+
+      const condition = queryBuilder.andWhere.mock.calls.find(
+        ([where]) => where.id,
+      )?.[0].id;
+      const sql = condition.getSql('ticket.id');
+      expect(sql).toContain('NOT EXISTS');
+      expect(sql).toContain('ticket.id = a."ticketId"');
+      expect(sql).toContain('m."deletedAt" IS NULL');
+      expect(sql.includes(' OR ')).toBe(ids.length > 0);
+      expect(sql.includes('ANY(:assigneeIds')).toBe(ids.length > 0);
+      expect(condition.objectLiteralParameters.assignmentWorkspaceId).toBe(
+        WORKSPACE_ID,
+      );
+    },
+  );
+
+  it('matches any selected status alongside the sector and assignee filters in both lists', async () => {
+    const { service, queryBuilder } = setup({
+      memberSectorId: SECTOR_ID,
+    });
+    const statuses = [
+      SupportTicketStatus.IN_PROGRESS,
+      SupportTicketStatus.CLOSED,
+    ];
+    const options = {
+      statuses,
+      sectorId: SECTOR_ID,
+      includeUnassigned: true,
+      offset: 30,
+      limit: 31,
+    };
+    await service.listMine(session, options);
+    expect(queryBuilder.setFindOptions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          workspaceId: WORKSPACE_ID,
+          requesterUserId: USER_ID,
+          sectorId: SECTOR_ID,
+          status: In(statuses),
+          id: expect.anything(),
+        },
+      }),
+    );
+    expect(queryBuilder.skip).toHaveBeenCalledWith(30);
+    expect(queryBuilder.take).toHaveBeenCalledWith(31);
+    await service.listQueue(session, { ...options, assignedToMe: false });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({
+      status: In(statuses),
+    });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({
+      id: expect.anything(),
+    });
+    expect(queryBuilder.andWhere).not.toHaveBeenCalledWith(
+      'ticket.status != :status',
+      expect.anything(),
+    );
+  });
+
+  it('restores each list default when all statuses are deselected', async () => {
+    const { service, queryBuilder } = setup({
+      memberSectorId: SECTOR_ID,
+    });
+    const options = { statuses: [], offset: 0, limit: 31 };
+    await service.listMine(session, options);
+    expect(queryBuilder.setFindOptions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { workspaceId: WORKSPACE_ID, requesterUserId: USER_ID },
+      }),
+    );
+    await service.listQueue(session, { ...options, assignedToMe: false });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'ticket.status != :status',
+      {
+        status: SupportTicketStatus.CLOSED,
+      },
+    );
+  });
+
+  it('combines multiple sectors and statuses for admins and requester-scoped tickets', async () => {
+    const { service, queryBuilder } = setup({
+      memberSectorId: null,
+      isAdmin: true,
+    });
+    const sectorIds = [SECTOR_ID, OTHER_SECTOR_ID];
+    const statuses = [SupportTicketStatus.OPEN, SupportTicketStatus.CLOSED];
+    const options = { sectorIds, statuses, offset: 30, limit: 31 };
+    await service.listMine(session, options);
+    expect(queryBuilder.setFindOptions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          workspaceId: WORKSPACE_ID,
+          requesterUserId: USER_ID,
+          sectorId: In(sectorIds),
+          status: In(statuses),
+        },
+      }),
+    );
+    expect(queryBuilder.skip).toHaveBeenCalledWith(30);
+    expect(queryBuilder.take).toHaveBeenCalledWith(31);
+
+    await service.listQueue(session, { ...options, assignedToMe: false });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({
+      sectorId: In(sectorIds),
+    });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith({
+      status: In(statuses),
+    });
+  });
+
+  it('rejects a restricted queue request when even one sector is outside the team', async () => {
+    const { service, manager } = setup({ memberSectorId: SECTOR_ID });
+    await expect(
+      service.listQueue(session, {
+        sectorIds: [SECTOR_ID, OTHER_SECTOR_ID],
+        assignedToMe: false,
+        offset: 0,
+        limit: 31,
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(manager.createQueryBuilder).not.toHaveBeenCalled();
+  });
+
+  it('keeps the team restriction when clearing the sector selection', async () => {
+    const { service, queryBuilder } = setup({ memberSectorId: SECTOR_ID });
+    await service.listQueue(session, {
+      sectorIds: [],
+      assignedToMe: false,
+      offset: 0,
+      limit: 31,
+    });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'ticket."sectorId" = :sectorId',
+      { sectorId: SECTOR_ID },
+    );
+  });
+
+  it('groups matching subjects across the queue before pagination', async () => {
+    const { queryBuilder, service } = setup({ memberSectorId: SECTOR_ID });
+    const options = {
+      assignedToMe: false,
+      offset: 30,
+      limit: 31,
+      search: '  10%  ',
+      groupDate: '2026-12-16',
+    };
+    await service.listQueue(session, options);
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      expect.stringContaining('strpos'),
+      { search: '10%' },
+    );
+    expect(queryBuilder.setParameter).toHaveBeenCalledWith(
+      'groupDate',
+      options.groupDate,
+    );
+    expect(queryBuilder.orderBy).toHaveBeenCalledWith(
+      expect.stringContaining('CASE'),
+      'ASC',
+    );
+    expect(queryBuilder.addOrderBy).toHaveBeenCalledWith('ticket.id', 'ASC');
+    await expect(
+      service.listQueue(session, { ...options, groupDate: '2026-02-30' }),
+    ).rejects.toThrow('Invalid ticket grouping date');
   });
 
   it('sorts the queue before pagination and keeps its default status filter', async () => {
@@ -378,8 +850,10 @@ describe('support ticket form persistence', () => {
   });
 
   it('loads requester and assignee names within the workspace and page', async () => {
-    const { service, manager, ticket } = setup({ memberSectorId: SECTOR_ID });
-    manager.find.mockResolvedValueOnce([ticket]);
+    const { service, manager, ticket, queryBuilder } = setup({
+      memberSectorId: SECTOR_ID,
+    });
+    queryBuilder.getMany.mockResolvedValueOnce([ticket]);
     manager.query.mockResolvedValueOnce([
       {
         id: TICKET_ID,

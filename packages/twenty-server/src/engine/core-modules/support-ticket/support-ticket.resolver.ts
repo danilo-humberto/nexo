@@ -65,15 +65,27 @@ class SupportTicketAssignmentResult {
 }
 
 @ObjectType()
-class SupportTicketAssigneeCandidate {
-  @Field(() => UUIDScalarType)
-  userWorkspaceId: string;
-
+class SupportTicketFilterRequester {
   @Field(() => UUIDScalarType)
   userId: string;
 
   @Field()
   displayName: string;
+}
+
+@ObjectType()
+class SupportTicketFilterAssignee {
+  @Field(() => UUIDScalarType)
+  userWorkspaceId: string;
+
+  @Field()
+  displayName: string;
+}
+
+@ObjectType()
+class SupportTicketAssigneeCandidate extends SupportTicketFilterAssignee {
+  @Field(() => UUIDScalarType)
+  userId: string;
 }
 
 @ObjectType()
@@ -250,10 +262,49 @@ export class SupportTicketResolver {
     status?: SupportTicketStatus,
     @Args('sort', { type: () => SupportTicketSort, nullable: true })
     sort?: SupportTicketSort,
+    @Args('assigneeIds', { type: () => [UUIDScalarType], nullable: true })
+    assigneeIds?: string[],
+    @Args('includeUnassigned', { type: () => Boolean, nullable: true })
+    includeUnassigned?: boolean,
+    @Args('statuses', { type: () => [SupportTicketStatus], nullable: true })
+    statuses?: SupportTicketStatus[],
+    @Args('sectorIds', { type: () => [UUIDScalarType], nullable: true })
+    sectorIds?: string[],
+    @Args('openedFrom', { type: () => Date, nullable: true })
+    openedFrom?: Date,
+    @Args('openedBefore', { type: () => Date, nullable: true })
+    openedBefore?: Date,
+    @Args('dueFrom', { type: () => String, nullable: true })
+    dueFrom?: string,
+    @Args('dueThrough', { type: () => String, nullable: true })
+    dueThrough?: string,
+    @Args('includeNoDueDate', { type: () => Boolean, nullable: true })
+    includeNoDueDate?: boolean,
+    @Args('groupDate', { type: () => String, nullable: true })
+    groupDate?: string,
+    @Args('search', { type: () => String, nullable: true })
+    search?: string,
   ) {
     return this.supportTicketService.listMine(
       { workspaceId, userWorkspaceId },
-      { offset, limit, sectorId, status, sort },
+      {
+        offset,
+        limit,
+        sectorId,
+        sectorIds,
+        openedFrom,
+        openedBefore,
+        dueFrom,
+        dueThrough,
+        includeNoDueDate,
+        groupDate,
+        search,
+        assigneeIds,
+        includeUnassigned,
+        status,
+        statuses,
+        sort,
+      },
     );
   }
 
@@ -271,10 +322,56 @@ export class SupportTicketResolver {
     status?: SupportTicketStatus,
     @Args('sort', { type: () => SupportTicketSort, nullable: true })
     sort?: SupportTicketSort,
+    @Args('assigneeIds', { type: () => [UUIDScalarType], nullable: true })
+    assigneeIds?: string[],
+    @Args('includeUnassigned', { type: () => Boolean, nullable: true })
+    includeUnassigned?: boolean,
+    @Args('statuses', { type: () => [SupportTicketStatus], nullable: true })
+    statuses?: SupportTicketStatus[],
+    @Args('sectorIds', { type: () => [UUIDScalarType], nullable: true })
+    sectorIds?: string[],
+    @Args('openedFrom', { type: () => Date, nullable: true })
+    openedFrom?: Date,
+    @Args('openedBefore', { type: () => Date, nullable: true })
+    openedBefore?: Date,
+    @Args('dueFrom', { type: () => String, nullable: true })
+    dueFrom?: string,
+    @Args('dueThrough', { type: () => String, nullable: true })
+    dueThrough?: string,
+    @Args('includeNoDueDate', { type: () => Boolean, nullable: true })
+    includeNoDueDate?: boolean,
+    @Args('requesterIds', { type: () => [UUIDScalarType], nullable: true })
+    requesterIds?: string[],
+    @Args('includeExternal', { type: () => Boolean, nullable: true })
+    includeExternal?: boolean,
+    @Args('groupDate', { type: () => String, nullable: true })
+    groupDate?: string,
+    @Args('search', { type: () => String, nullable: true })
+    search?: string,
   ) {
     return this.supportTicketService.listQueue(
       { workspaceId, userWorkspaceId },
-      { offset, limit, sectorId, status, assignedToMe, sort },
+      {
+        offset,
+        limit,
+        sectorId,
+        sectorIds,
+        openedFrom,
+        openedBefore,
+        dueFrom,
+        dueThrough,
+        includeNoDueDate,
+        assigneeIds,
+        includeUnassigned,
+        status,
+        statuses,
+        assignedToMe,
+        requesterIds,
+        includeExternal,
+        groupDate,
+        search,
+        sort,
+      },
     );
   }
 
@@ -287,6 +384,29 @@ export class SupportTicketResolver {
     return this.supportTicketService.detail(
       { workspaceId, userWorkspaceId },
       ticketId,
+    );
+  }
+
+  @Query(() => [SupportTicketFilterRequester])
+  supportTicketFilterRequesters(
+    @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+  ) {
+    return this.supportTicketService.listFilterRequesters({
+      workspaceId,
+      userWorkspaceId,
+    });
+  }
+
+  @Query(() => [SupportTicketFilterAssignee])
+  supportTicketFilterAssignees(
+    @AuthWorkspace() { id: workspaceId }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('mine', { type: () => Boolean }) mine: boolean,
+  ) {
+    return this.supportTicketService.listFilterAssignees(
+      { workspaceId, userWorkspaceId },
+      mine,
     );
   }
 
