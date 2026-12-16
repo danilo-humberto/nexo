@@ -1,4 +1,6 @@
+import { getTicketOpeningBounds } from '@/support-ticket/utils/getTicketOpeningBounds';
 import { StyledFormsHeader } from '@/support-ticket/components/SupportTicketFormEditorStyles';
+import { format } from 'date-fns';
 import { NetworkStatus } from '@apollo/client';
 import { skipToken, useQuery } from '@apollo/client/react';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
@@ -16,7 +18,15 @@ import {
 } from 'react-router-dom';
 import { AppPath } from 'twenty-shared/types';
 import { getAppPath, isValidUuid } from 'twenty-shared/utils';
-import { IconArrowLeft, IconLink, IconInbox, IconListDetails, IconPlus } from 'twenty-ui/icon';
+import {
+  IconArrowsDiagonal,
+  IconX,
+  IconArrowLeft,
+  IconLink,
+  IconInbox,
+  IconListDetails,
+  IconPlus,
+} from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 import { Heading } from 'twenty-ui/primitives/typography';
 import { useTheme } from 'twenty-ui/theme';
@@ -65,6 +75,9 @@ import {
   StyledFormsPage,
   StyledListMessage,
   StyledListPage,
+  StyledQueueLayout,
+  StyledQueueList,
+  StyledQueuePanel,
   StyledListTitle,
   StyledMyTicketContent,
   StyledMyTicketHeader,
@@ -110,11 +123,53 @@ const SupportTicketList = ({
     sector: true,
     status: true,
   });
+  const isTable = viewType === ViewType.TABLE;
+  const [selected, setSelected] = useState<string>();
+  const [grouped, setGrouped] = useState(false);
+  const [input, setInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [today, setToday] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const lastRow = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!isTable) return;
+    const timer = setInterval(
+      () => setToday(format(new Date(), 'yyyy-MM-dd')),
+      30000,
+    );
+    return () => clearInterval(timer);
+  }, [isTable]);
+  useEffect(() => {
+    if (input.trim() === search) return;
+    const timer = setTimeout(() => {
+      setSearch(input.trim());
+      setPage(0);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [input, search]);
+  useEffect(() => {
+    if (selected) closeRef.current?.focus({ preventScroll: true });
+  }, [selected]);
+  const closePanel = () => {
+    setSelected(undefined);
+    requestAnimationFrame(() =>
+      lastRow.current?.focus({ preventScroll: true }),
+    );
+  };
+  const range = filters.openingRange;
   const variables = {
+    groupDate: isTable && grouped ? today : undefined,
+    search: isTable && search ? search : undefined,
+    ...(range ? getTicketOpeningBounds(range) : {}),
+    dueFrom: filters.dueRange?.start,
+    dueThrough: filters.dueRange?.end,
+    includeNoDueDate: filters.includeNoDueDate,
     offset: page * PAGE_SIZE,
     limit: PAGE_SIZE + 1,
-    sectorId: filters.sectorId,
-    status: filters.status,
+    sectorIds: filters.sectorIds,
+    statuses: filters.statuses,
+    assigneeIds: filters.assigneeIds,
+    includeUnassigned: filters.includeUnassigned,
     sort,
   };
   const isMine = mode === 'mine';
@@ -130,6 +185,8 @@ const SupportTicketList = ({
           variables: {
             ...variables,
             assignedToMe: filters.assignedToMe ?? false,
+            requesterIds: filters.requesterIds,
+            includeExternal: filters.includeExternal,
           },
           fetchPolicy: 'no-cache',
         },
@@ -137,7 +194,8 @@ const SupportTicketList = ({
   const { loading, error, networkStatus, refetch } = isMine ? mine : queue;
   const showLoading =
     loading &&
-    (viewType !== ViewType.KANBAN || networkStatus !== NetworkStatus.refetch);
+    ((viewType !== ViewType.KANBAN && !isTable) ||
+      networkStatus !== NetworkStatus.refetch);
   const tickets =
     (isMine ? mine.data?.mySupportTickets : queue.data?.supportTicketQueue) ??
     [];
@@ -145,9 +203,22 @@ const SupportTicketList = ({
   const label = isMine ? t`Meus Chamados` : t`Fila de chamados`;
   const pageTickets = tickets.slice(0, PAGE_SIZE);
 
-  return (
+  const list = (
     <>
       <SupportTicketViewBar
+        queueControls={
+          isTable
+            ? {
+                grouped,
+                toggle: () => {
+                  setGrouped(!grouped);
+                  setPage(0);
+                },
+                search: input,
+                onSearch: setInput,
+              }
+            : undefined
+        }
         isMine={isMine}
         canFilterBySector={isMine || access.isAdmin}
         destinations={destinations}
@@ -164,7 +235,13 @@ const SupportTicketList = ({
         columns={columns}
         onColumnsChange={setColumns}
         viewType={viewType}
-        onViewTypeChange={changeViewType}
+        onViewTypeChange={(next) => {
+          setSelected(undefined);
+          setPage(0);
+          setInput('');
+          setSearch('');
+          changeViewType(next);
+        }}
       />
       {showLoading && (
         <StyledListMessage role="status">{t`Carregando chamados…`}</StyledListMessage>
@@ -195,6 +272,19 @@ const SupportTicketList = ({
             />
           ) : (
             <SupportTicketTable
+              queue={
+                isTable
+                  ? {
+                      today,
+                      grouped,
+                      selected,
+                      open: (id, link) => {
+                        lastRow.current = link;
+                        setSelected(id);
+                      },
+                    }
+                  : undefined
+              }
               label={label}
               route={route}
               tickets={pageTickets}
@@ -203,27 +293,83 @@ const SupportTicketList = ({
               viewType={viewType}
             />
           )}
-          {(page > 0 || tickets.length > PAGE_SIZE) && (
+          {(isTable || page > 0 || tickets.length > PAGE_SIZE) && (
             <StyledPagination>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page === 0}
-                onClick={() => setPage(page - 1)}
-              >{t`Anterior`}</Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={tickets.length <= PAGE_SIZE}
-                onClick={() => setPage(page + 1)}
-              >{t`Próxima`}</Button>
+              {isTable && (
+                <span style={{ marginRight: 'auto' }}>
+                  {pageTickets.length} {t`chamados nesta página`}
+                </span>
+              )}
+              {(page > 0 || tickets.length > PAGE_SIZE) && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 0}
+                    onClick={() => setPage(page - 1)}
+                  >{t`Anterior`}</Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={tickets.length <= PAGE_SIZE}
+                    onClick={() => setPage(page + 1)}
+                  >{t`Próxima`}</Button>
+                </>
+              )}
             </StyledPagination>
           )}
         </>
       )}
     </>
+  );
+  if (!isTable) return list;
+  return (
+    <StyledQueueLayout>
+      <StyledQueueList>{list}</StyledQueueList>
+      {selected && (
+        <StyledQueuePanel
+          key={selected}
+          aria-label={t`Detalhes do chamado`}
+          onKeyDown={(event) => {
+            if (
+              event.key === 'Escape' &&
+              !event.defaultPrevented &&
+              event.target === closeRef.current
+            )
+              closePanel();
+          }}
+        >
+          <header>
+            <Link
+              aria-label={t`Abrir em tela cheia`}
+              title={t`Abrir em tela cheia`}
+              to={getAppPath(route, { ticketId: selected })}
+            >
+              <IconArrowsDiagonal size={18} />
+            </Link>
+            <span>#{selected.slice(0, 6)}</span>
+            <button
+              type="button"
+              ref={closeRef}
+              aria-label={t`Fechar painel`}
+              onClick={closePanel}
+            >
+              <IconX size={18} />
+            </button>
+          </header>
+          <SupportTicketDetailPanel
+            ticketId={selected}
+            access={access}
+            destinations={destinations}
+            showSplitLayout={false}
+            compact
+            onChanged={() => void refetch()}
+          />
+        </StyledQueuePanel>
+      )}
+    </StyledQueueLayout>
   );
 };
 

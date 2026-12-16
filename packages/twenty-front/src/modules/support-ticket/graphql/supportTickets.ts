@@ -165,11 +165,37 @@ export type SupportTicketSort =
   | 'SUBJECT_ASC'
   | 'SUBJECT_DESC';
 
+export const SUPPORT_TICKET_FILTER_ASSIGNEES: TypedDocumentNode<
+  {
+    supportTicketFilterAssignees: Array<{
+      userWorkspaceId: string;
+      displayName: string;
+    }>;
+  },
+  { mine: boolean }
+> = gql`
+  query SupportCenterFilterAssignees($mine: Boolean!) {
+    supportTicketFilterAssignees(mine: $mine) {
+      userWorkspaceId
+      displayName
+    }
+  }
+`;
+
 type TicketListVariables = {
+  groupDate?: string;
+  search?: string;
+  assigneeIds?: string[];
+  openedFrom?: string;
+  openedBefore?: string;
+  dueFrom?: string;
+  dueThrough?: string;
+  includeNoDueDate?: boolean;
+  includeUnassigned?: boolean;
   offset: number;
   limit: number;
-  sectorId?: string;
-  status?: SupportTicketStatus;
+  sectorIds?: string[];
+  statuses?: SupportTicketStatus[];
   sort?: SupportTicketSort;
 };
 
@@ -178,17 +204,35 @@ export const MY_SUPPORT_TICKETS: TypedDocumentNode<
   TicketListVariables
 > = gql`
   query SupportCenterMyTickets(
+    $groupDate: String
+    $search: String
     $offset: Int!
     $limit: Int!
-    $sectorId: UUID
-    $status: SupportTicketStatus
+    $sectorIds: [UUID!]
+    $statuses: [SupportTicketStatus!]
+    $assigneeIds: [UUID!]
+    $openedFrom: DateTime
+    $openedBefore: DateTime
+    $dueFrom: String
+    $dueThrough: String
+    $includeNoDueDate: Boolean
+    $includeUnassigned: Boolean
     $sort: SupportTicketSort
   ) {
     mySupportTickets(
+      groupDate: $groupDate
+      search: $search
       offset: $offset
       limit: $limit
-      sectorId: $sectorId
-      status: $status
+      sectorIds: $sectorIds
+      statuses: $statuses
+      assigneeIds: $assigneeIds
+      openedFrom: $openedFrom
+      openedBefore: $openedBefore
+      dueFrom: $dueFrom
+      dueThrough: $dueThrough
+      includeNoDueDate: $includeNoDueDate
+      includeUnassigned: $includeUnassigned
       sort: $sort
     ) {
       ...SupportCenterTicketSummary
@@ -197,26 +241,67 @@ export const MY_SUPPORT_TICKETS: TypedDocumentNode<
   ${TICKET_SUMMARY}
 `;
 
+export const SUPPORT_TICKET_FILTER_REQUESTERS: TypedDocumentNode<
+  {
+    supportTicketFilterRequesters: Array<{
+      userId: string;
+      displayName: string;
+    }>;
+  },
+  Record<string, never>
+> = gql`
+  query SupportCenterFilterRequesters {
+    supportTicketFilterRequesters {
+      userId
+      displayName
+    }
+  }
+`;
+
 export const SUPPORT_TICKET_QUEUE: TypedDocumentNode<
   { supportTicketQueue: SupportTicket[] },
   TicketListVariables & {
     assignedToMe: boolean;
+    requesterIds?: string[];
+    includeExternal?: boolean;
   }
 > = gql`
   query SupportCenterTicketQueue(
     $offset: Int!
     $limit: Int!
+    $groupDate: String
+    $search: String
     $assignedToMe: Boolean!
-    $sectorId: UUID
-    $status: SupportTicketStatus
+    $requesterIds: [UUID!]
+    $includeExternal: Boolean
+    $sectorIds: [UUID!]
+    $statuses: [SupportTicketStatus!]
+    $assigneeIds: [UUID!]
+    $openedFrom: DateTime
+    $openedBefore: DateTime
+    $dueFrom: String
+    $dueThrough: String
+    $includeNoDueDate: Boolean
+    $includeUnassigned: Boolean
     $sort: SupportTicketSort
   ) {
     supportTicketQueue(
       offset: $offset
       limit: $limit
+      groupDate: $groupDate
+      search: $search
       assignedToMe: $assignedToMe
-      sectorId: $sectorId
-      status: $status
+      requesterIds: $requesterIds
+      includeExternal: $includeExternal
+      sectorIds: $sectorIds
+      statuses: $statuses
+      assigneeIds: $assigneeIds
+      openedFrom: $openedFrom
+      openedBefore: $openedBefore
+      dueFrom: $dueFrom
+      dueThrough: $dueThrough
+      includeNoDueDate: $includeNoDueDate
+      includeUnassigned: $includeUnassigned
       sort: $sort
     ) {
       ...SupportCenterTicketSummary

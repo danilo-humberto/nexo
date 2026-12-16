@@ -233,3 +233,69 @@ export const StyledCreateTicketHeader = styled.header`
     width: 24px;
   }
 `;
+
+export const StyledQueueLayout = styled.div`
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  container: queue-layout / inline-size;
+`;
+export const StyledQueueList = styled.div`
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  container: ticket-list / inline-size;
+  > :first-child {
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  @container queue-layout (max-width: 850px) {
+    &:has(+ aside) {
+      display: none;
+    }
+  }
+`;
+export const StyledQueuePanel = styled.aside`
+  width: clamp(400px, 30%, 490px);
+  border-left: 1px solid ${themeCssVariables.border.color.medium};
+  container: support-ticket-detail / inline-size;
+  overflow: auto;
+  @container queue-layout (max-width:850px) {
+    width: 100%;
+  }
+  > header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: ${themeCssVariables.background.primary};
+    padding: 0 14px;
+    height: 39px;
+    border-bottom: 1px solid ${themeCssVariables.border.color.light};
+    color: ${themeCssVariables.font.color.secondary};
+  }
+  > header a,
+  > header button {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    color: inherit;
+    padding: 4px;
+    display: flex;
+  }
+  > header a:hover,
+  > header button:hover {
+    background: ${themeCssVariables.background.secondary};
+  }
+  > header span {
+    flex: 1;
+  }
+  > p {
+    padding-inline: 16px;
+  }
+`;
