@@ -1,7 +1,5 @@
 import { Trans } from '@lingui/react';
-import { BaseEmail } from 'src/components/BaseEmail';
-import { MainText } from 'src/components/MainText';
-import { Title } from 'src/components/Title';
+import { NexoEmail } from 'src/components/NexoEmail';
 import { createI18nInstance } from 'src/utils/i18n.utils';
 import { type APP_LOCALES } from 'twenty-shared/translations';
 
@@ -19,24 +17,25 @@ export const TwoFactorAuthenticationBackupCodeUsedEmail = ({
   const i18n = createI18nInstance(locale);
 
   return (
-    <BaseEmail locale={locale}>
-      <Title value={i18n._('Backup code used')} />
-      <MainText>
-        <Trans
-          id="A backup code was used to sign in to {workspaceDisplayName}. Backup codes left: {remainingBackupCodeCount}."
-          values={{ workspaceDisplayName, remainingBackupCodeCount }}
-        />
-        <br />
-        <br />
-        <Trans id="You can generate new backup codes under Settings, Profile, Two-factor authentication." />
-        <br />
-        <br />
-        <Trans id="If this was not you, change your password and generate new backup codes." />
-        <br />
-      </MainText>
-      <br />
-      <br />
-    </BaseEmail>
+    <NexoEmail
+      locale={locale}
+      illustration="closed"
+      title={i18n._('Backup code used')}
+      description={
+        <>
+          <Trans
+            id="A backup code was used to sign in to {workspaceDisplayName}. Backup codes left: {remainingBackupCodeCount}."
+            values={{ workspaceDisplayName, remainingBackupCodeCount }}
+          />
+          <br />
+          <br />
+          <Trans id="You can generate new backup codes under Settings, Profile, Two-factor authentication." />
+          <br />
+          <br />
+          <Trans id="If this was not you, change your password and generate new backup codes." />
+        </>
+      }
+    />
   );
 };
 

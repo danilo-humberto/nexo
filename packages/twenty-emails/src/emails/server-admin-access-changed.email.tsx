@@ -1,7 +1,5 @@
 import { Trans } from '@lingui/react';
-import { BaseEmail } from 'src/components/BaseEmail';
-import { MainText } from 'src/components/MainText';
-import { Title } from 'src/components/Title';
+import { NexoEmail } from 'src/components/NexoEmail';
 import { createI18nInstance } from 'src/utils/i18n.utils';
 import { type APP_LOCALES } from 'twenty-shared/translations';
 
@@ -31,32 +29,33 @@ export const ServerAdminAccessChangedEmail = ({
   const impersonateStatus = canImpersonate ? enabledLabel : disabledLabel;
 
   return (
-    <BaseEmail locale={locale}>
-      <Title value={i18n._('Server administrator access changed')} />
-      <MainText>
-        <Trans
-          id="{actorName} updated server administrator access for {targetName} ({targetEmail})."
-          values={{ actorName, targetName, targetEmail }}
-        />
-        <br />
-        <br />
-        <Trans
-          id="Full admin panel access: {fullAdminStatus}"
-          values={{ fullAdminStatus }}
-        />
-        <br />
-        <Trans
-          id="Impersonation: {impersonateStatus}"
-          values={{ impersonateStatus }}
-        />
-        <br />
-        <br />
-        <Trans id="If you did not expect this change, review your server administrators immediately." />
-        <br />
-      </MainText>
-      <br />
-      <br />
-    </BaseEmail>
+    <NexoEmail
+      locale={locale}
+      illustration="closed"
+      title={i18n._('Server administrator access changed')}
+      description={
+        <>
+          <Trans
+            id="{actorName} updated server administrator access for {targetName} ({targetEmail})."
+            values={{ actorName, targetName, targetEmail }}
+          />
+          <br />
+          <br />
+          <Trans
+            id="Full admin panel access: {fullAdminStatus}"
+            values={{ fullAdminStatus }}
+          />
+          <br />
+          <Trans
+            id="Impersonation: {impersonateStatus}"
+            values={{ impersonateStatus }}
+          />
+          <br />
+          <br />
+          <Trans id="If you did not expect this change, review your server administrators immediately." />
+        </>
+      }
+    />
   );
 };
 

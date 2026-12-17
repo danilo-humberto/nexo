@@ -90,8 +90,8 @@ msgstr "Potvrďte vaši novou emailovou adresu"
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
-msgid "Connect to Twenty"
-msgstr "Připojte se k Twenty"
+msgid "Connect to Nexo"
+msgstr "Připojte se k Nexo"
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
@@ -165,8 +165,8 @@ msgstr "Pokud jste to nebyli vy, kontaktujte správce svého pracovního prostor
 
 #. js-lingui-explicit-id
 #: src/emails/billing-trial-converting.email.tsx
-msgid "If Twenty is working for you, you're all set — there's nothing to do. If it's not the right fit, you can cancel in one click before then and you won't be charged."
-msgstr "Pokud vám Twenty vyhovuje, je vše nastaveno — nemusíte dělat nic. Pokud vám nevyhovuje, můžete do té doby jedním kliknutím zrušit a nebude vám nic účtováno."
+msgid "If Nexo is working for you, you're all set — there's nothing to do. If it's not the right fit, you can cancel in one click before then and you won't be charged."
+msgstr "Pokud vám Nexo vyhovuje, je vše nastaveno — nemusíte dělat nic. Pokud vám nevyhovuje, můžete do té doby jedním kliknutím zrušit a nebude vám nic účtováno."
 
 #. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-recovery-code-issued.email.tsx
@@ -190,8 +190,8 @@ msgstr "Pokud neuděláte nic, pozastavíme váš pracovní prostor a vaše data
 
 #. js-lingui-explicit-id
 #: src/emails/clean-suspended-workspace.email.tsx
-msgid "If you'd ever like to give Twenty another try, you can start a fresh workspace in minutes — we'd love to have you back."
-msgstr "Pokud byste chtěli Twenty někdy znovu vyzkoušet, můžete během pár minut založit nový pracovní prostor — budeme rádi, když se vrátíte."
+msgid "If you'd ever like to give Nexo another try, you can start a fresh workspace in minutes — we'd love to have you back."
+msgstr "Pokud byste chtěli Nexo někdy znovu vyzkoušet, můžete během pár minut založit nový pracovní prostor — budeme rádi, když se vrátíte."
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -307,8 +307,8 @@ msgstr "Zkušební e-mail"
 
 #. js-lingui-explicit-id
 #: src/emails/send-email-verification-link.email.tsx
-msgid "Thanks for registering for an account on Twenty! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
-msgstr "Děkujeme za registraci účtu na Twenty! Než začneme, musíme potvrdit, že jste to vy. Klikněte níže k ověření vaší e-mailové adresy."
+msgid "Thanks for registering for an account on Nexo! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
+msgstr "Děkujeme za registraci účtu na Nexo! Než začneme, musíme potvrdit, že jste to vy. Klikněte níže k ověření vaší e-mailové adresy."
 
 #. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-removed.email.tsx
@@ -403,8 +403,8 @@ msgstr "Nemáme rádi nečekané poplatky, proto vám posíláme přátelské up
 
 #. js-lingui-explicit-id
 #: src/emails/send-email-verification-link.email.tsx
-msgid "We received a request to change the email address associated with your Twenty account. Click below to confirm this change."
-msgstr "Obdrželi jsme žádost o změnu e-mailové adresy přidružené k vašemu účtu Twenty. Kliknutím níže tuto změnu potvrďte."
+msgid "We received a request to change the email address associated with your Nexo account. Click below to confirm this change."
+msgstr "Obdrželi jsme žádost o změnu e-mailové adresy přidružené k vašemu účtu Nexo. Kliknutím níže tuto změnu potvrďte."
 
 #. js-lingui-explicit-id
 #: src/components/Footer.tsx

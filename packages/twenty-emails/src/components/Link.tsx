@@ -1,10 +1,9 @@
 import { type JSX } from 'react';
 import { Link as EmailLink } from 'react-email';
 
-import { canvasTheme } from 'src/common-style';
-
 const linkStyle = {
   textDecoration: 'underline',
+  wordBreak: 'break-all' as const,
 };
 
 type LinkProps = {
@@ -19,7 +18,7 @@ export const Link = ({ value, href, color }: LinkProps) => {
       href={href}
       style={{
         ...linkStyle,
-        color: color ?? canvasTheme.font.colors.tertiary,
+        color: color ?? '#075f59',
       }}
     >
       {value}

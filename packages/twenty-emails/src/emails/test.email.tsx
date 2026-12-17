@@ -1,5 +1,4 @@
-import { BaseEmail } from 'src/components/BaseEmail';
-import { Title } from 'src/components/Title';
+import { NexoEmail } from 'src/components/NexoEmail';
 import { createI18nInstance } from 'src/utils/i18n.utils';
 import { type APP_LOCALES } from 'twenty-shared/translations';
 
@@ -13,11 +12,11 @@ export const TestEmail = ({ locale }: TestEmailProps) => {
   const i18n = createI18nInstance(locale);
 
   return (
-    <BaseEmail locale={locale}>
-      <Title value={i18n._('Test email')} />
-      <br />
-      <br />
-    </BaseEmail>
+    <NexoEmail
+      locale={locale}
+      illustration="invite"
+      title={i18n._('Test email')}
+    />
   );
 };
 

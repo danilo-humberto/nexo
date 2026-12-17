@@ -90,8 +90,8 @@ msgstr "Հաստատեք ձեր նոր էլփոստի հասցեն"
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
-msgid "Connect to Twenty"
-msgstr "Միացեք Twenty պլատֆորմին"
+msgid "Connect to Nexo"
+msgstr "Միացեք Nexo պլատֆորմին"
 
 #. js-lingui-explicit-id
 #: src/emails/password-update-notify.email.tsx
@@ -165,8 +165,8 @@ msgstr "Եթե դա դուք չեք արել, կապվեք ձեր աշխատատ
 
 #. js-lingui-explicit-id
 #: src/emails/billing-trial-converting.email.tsx
-msgid "If Twenty is working for you, you're all set — there's nothing to do. If it's not the right fit, you can cancel in one click before then and you won't be charged."
-msgstr "Եթե Twenty-ը ձեզ հարմար է, ամեն ինչ կարգին է՝ այլևս ոչինչ անել պետք չէ։ Եթե այն ձեզ համար չէ, կարող եք մինչև այդ մեկ սեղմումով չեղարկել, և գանձում չի կատարվի։"
+msgid "If Nexo is working for you, you're all set — there's nothing to do. If it's not the right fit, you can cancel in one click before then and you won't be charged."
+msgstr "Եթե Nexo-ը ձեզ հարմար է, ամեն ինչ կարգին է՝ այլևս ոչինչ անել պետք չէ։ Եթե այն ձեզ համար չէ, կարող եք մինչև այդ մեկ սեղմումով չեղարկել, և գանձում չի կատարվի։"
 
 #. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-recovery-code-issued.email.tsx
@@ -190,8 +190,8 @@ msgstr "Եթե ոչինչ չանեք, մենք կդադարեցնենք ձեր w
 
 #. js-lingui-explicit-id
 #: src/emails/clean-suspended-workspace.email.tsx
-msgid "If you'd ever like to give Twenty another try, you can start a fresh workspace in minutes — we'd love to have you back."
-msgstr "Եթե երբևէ ցանկանաք նորից փորձել Twenty-ը, կարող եք մի քանի րոպեում սկսել նոր workspace՝ մենք ուրախ կլինենք կրկին ձեզ տեսնել։"
+msgid "If you'd ever like to give Nexo another try, you can start a fresh workspace in minutes — we'd love to have you back."
+msgstr "Եթե երբևէ ցանկանաք նորից փորձել Nexo-ը, կարող եք մի քանի րոպեում սկսել նոր workspace՝ մենք ուրախ կլինենք կրկին ձեզ տեսնել։"
 
 #. js-lingui-explicit-id
 #: src/emails/server-admin-access-changed.email.tsx
@@ -307,8 +307,8 @@ msgstr "Թեստային նամակ"
 
 #. js-lingui-explicit-id
 #: src/emails/send-email-verification-link.email.tsx
-msgid "Thanks for registering for an account on Twenty! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
-msgstr "Շնորհակալություն Twenty-ում հաշիվ գրանցելու համար։ Նախքան սկսելը, պարզապես պետք է հաստատենք, որ սա դուք եք։ Սեղմեք ստորև՝ ձեր էլ. փոստի հասցեն հաստատելու համար։"
+msgid "Thanks for registering for an account on Nexo! Before we get started, we just need to confirm that this is you. Click below to verify your email address."
+msgstr "Շնորհակալություն Nexo-ում հաշիվ գրանցելու համար։ Նախքան սկսելը, պարզապես պետք է հաստատենք, որ սա դուք եք։ Սեղմեք ստորև՝ ձեր էլ. փոստի հասցեն հաստատելու համար։"
 
 #. js-lingui-explicit-id
 #: src/emails/two-factor-authentication-removed.email.tsx
@@ -403,8 +403,8 @@ msgstr "Մենք չենք սիրում անսպասելի գանձումներ, 
 
 #. js-lingui-explicit-id
 #: src/emails/send-email-verification-link.email.tsx
-msgid "We received a request to change the email address associated with your Twenty account. Click below to confirm this change."
-msgstr "Մենք ստացել ենք ձեր Twenty հաշվի հետ կապված էլ. փոստի հասցեն փոխելու հարցում։ Սեղմեք ստորև՝ այս փոփոխությունը հաստատելու համար։"
+msgid "We received a request to change the email address associated with your Nexo account. Click below to confirm this change."
+msgstr "Մենք ստացել ենք ձեր Nexo հաշվի հետ կապված էլ. փոստի հասցեն փոխելու հարցում։ Սեղմեք ստորև՝ այս փոփոխությունը հաստատելու համար։"
 
 #. js-lingui-explicit-id
 #: src/components/Footer.tsx

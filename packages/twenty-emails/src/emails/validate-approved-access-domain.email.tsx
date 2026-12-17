@@ -1,14 +1,8 @@
 import { Trans } from '@lingui/react';
 import { Img } from 'react-email';
-import { canvasTheme } from 'src/common-style';
 
-import { BaseEmail } from 'src/components/BaseEmail';
-import { CallToAction } from 'src/components/CallToAction';
-import { HighlightedContainer } from 'src/components/HighlightedContainer';
-import { HighlightedText } from 'src/components/HighlightedText';
+import { NexoEmail } from 'src/components/NexoEmail';
 import { Link } from 'src/components/Link';
-import { MainText } from 'src/components/MainText';
-import { Title } from 'src/components/Title';
 import { getNexoMarkUrl } from 'src/constants/DefaultWorkspaceLogo';
 import { capitalize } from 'src/utils/capitalize';
 import { createI18nInstance } from 'src/utils/i18n.utils';
@@ -45,42 +39,42 @@ export const SendApprovedAccessDomainValidation = ({
   const senderEmail = sender.email;
 
   return (
-    <BaseEmail width={333} locale={locale}>
-      <Title value={i18n._('Validate domain')} />
-      <MainText>
-        <Trans
-          id="{senderName} (<0>{senderEmail}</0>): Please validate this domain to allow users with <1>@{domain}</1> email addresses to join your workspace without requiring an invitation."
-          values={{ senderName, senderEmail, domain }}
-          components={{
-            0: (
-              <Link
-                href={`mailto:${senderEmail}`}
-                value={senderEmail}
-                color={canvasTheme.font.colors.blue}
-              />
-            ),
-            1: <b />,
-          }}
-        />
-        <br />
-      </MainText>
-      <HighlightedContainer>
+    <NexoEmail
+      locale={locale}
+      illustration="resolved"
+      title={i18n._('Validate domain')}
+      serverUrl={serverUrl}
+      description={
+        <>
+          <Trans
+            id="{senderName} (<0>{senderEmail}</0>): Please validate this domain to allow users with <1>@{domain}</1> email addresses to join your workspace without requiring an invitation."
+            values={{ senderName, senderEmail, domain }}
+            components={{
+              0: <Link href={`mailto:${senderEmail}`} value={senderEmail} />,
+              1: <b />,
+            }}
+          />
+        </>
+      }
+      action={i18n._('Validate domain')}
+      href={link}
+    >
+      <>
         <Img
+          style={{ margin: '0 auto 8px' }}
           src={workspaceLogo ?? getNexoMarkUrl(serverUrl)}
           width={40}
           height={40}
           alt={workspace.name ?? i18n._('Workspace logo')}
         />
-        {workspace.name ? <HighlightedText value={workspace.name} /> : <></>}
-        <CallToAction href={link} value={i18n._('Validate domain')} />
-      </HighlightedContainer>
-      <br />
-    </BaseEmail>
+        {workspace.name && <strong>{workspace.name}</strong>}
+      </>
+    </NexoEmail>
   );
 };
 
 SendApprovedAccessDomainValidation.PreviewProps = {
-  link: 'https://app.twenty.com/validate-domain',
+  link: 'https://nexo.example/validate-domain',
   domain: 'example.com',
   workspace: {
     name: 'Acme Inc.',
@@ -91,7 +85,7 @@ SendApprovedAccessDomainValidation.PreviewProps = {
     firstName: 'John',
     lastName: 'Doe',
   },
-  serverUrl: 'https://app.twenty.com',
+  serverUrl: 'https://nexo.example',
   locale: 'en',
 };
 

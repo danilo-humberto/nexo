@@ -1,8 +1,5 @@
 import { Trans } from '@lingui/react';
-import { BaseEmail } from 'src/components/BaseEmail';
-import { CallToAction } from 'src/components/CallToAction';
-import { MainText } from 'src/components/MainText';
-import { Title } from 'src/components/Title';
+import { NexoEmail } from 'src/components/NexoEmail';
 import { createI18nInstance } from 'src/utils/i18n.utils';
 import { type APP_LOCALES } from 'twenty-shared/translations';
 
@@ -29,36 +26,38 @@ export const WarnSuspendedWorkspaceEmail = ({
   const remainingDays = daysLeft > 0 ? daysLeft : 0;
 
   return (
-    <BaseEmail width={333} locale={locale}>
-      <Title value={i18n._('Your workspace is paused')} />
-      <MainText>
-        {userName?.length > 1 ? (
-          <Trans id="Hi {userName}," values={{ userName }} />
-        ) : (
-          <Trans id="Hello," />
-        )}
-        <br />
-        <br />
-        <Trans
-          id="Good news first: your workspace <0>{workspaceDisplayName}</0> is only paused — none of your data is gone."
-          values={{ workspaceDisplayName }}
-          components={{ 0: <b /> }}
-        />
-        <br />
-        <br />
-        <Trans
-          id="Reactivate it within the next {remainingDays} {dayOrDays} and you'll pick up exactly where you left off, with every record, view and setting right where you left it."
-          values={{ remainingDays, dayOrDays }}
-        />
-        <br />
-        <br />
-        <Trans id="After that, the workspace and all of its data will be permanently deleted — and we won't be able to bring it back." />
-      </MainText>
-      <br />
-      <CallToAction href={link} value={i18n._('Reactivate workspace')} />
-      <br />
-      <br />
-    </BaseEmail>
+    <NexoEmail
+      locale={locale}
+      illustration="waiting"
+      title={i18n._('Your workspace is paused')}
+      description={
+        <>
+          {userName?.length > 1 ? (
+            <Trans id="Hi {userName}," values={{ userName }} />
+          ) : (
+            <Trans id="Hello," />
+          )}
+          <br />
+          <br />
+          <Trans
+            id="Good news first: your workspace <0>{workspaceDisplayName}</0> is only paused — none of your data is gone."
+            values={{ workspaceDisplayName }}
+            components={{ 0: <b /> }}
+          />
+          <br />
+          <br />
+          <Trans
+            id="Reactivate it within the next {remainingDays} {dayOrDays} and you'll pick up exactly where you left off, with every record, view and setting right where you left it."
+            values={{ remainingDays, dayOrDays }}
+          />
+          <br />
+          <br />
+          <Trans id="After that, the workspace and all of its data will be permanently deleted — and we won't be able to bring it back." />
+        </>
+      }
+      action={i18n._('Reactivate workspace')}
+      href={link}
+    />
   );
 };
 
@@ -67,7 +66,7 @@ WarnSuspendedWorkspaceEmail.PreviewProps = {
   inactiveDaysBeforeDelete: 14,
   userName: 'John Doe',
   workspaceDisplayName: 'Acme Inc.',
-  link: 'https://acme.twenty.com/settings/billing',
+  link: 'https://nexo.example/settings/billing',
   locale: 'en',
 };
 

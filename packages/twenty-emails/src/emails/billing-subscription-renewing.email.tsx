@@ -1,8 +1,5 @@
 import { Trans } from '@lingui/react';
-import { BaseEmail } from 'src/components/BaseEmail';
-import { CallToAction } from 'src/components/CallToAction';
-import { MainText } from 'src/components/MainText';
-import { Title } from 'src/components/Title';
+import { NexoEmail } from 'src/components/NexoEmail';
 import { createI18nInstance } from 'src/utils/i18n.utils';
 import { type APP_LOCALES } from 'twenty-shared/translations';
 
@@ -30,33 +27,35 @@ export const BillingSubscriptionRenewingEmail = ({
   });
 
   return (
-    <BaseEmail width={333} locale={locale}>
-      <Title value={i18n._('Your plan renews soon')} />
-      <MainText>
-        {userName?.length > 1 ? (
-          <Trans id="Hi {userName}," values={{ userName }} />
-        ) : (
-          <Trans id="Hello," />
-        )}
-        <br />
-        <br />
-        <Trans id="Just so it's never a surprise, here's a heads up about your annual plan." />
-        <br />
-        <br />
-        <Trans
-          id="Your annual plan for <0>{workspaceDisplayName}</0> renews on {formattedDate}."
-          values={{ workspaceDisplayName, formattedDate }}
-          components={{ 0: <b /> }}
-        />
-        <br />
-        <br />
-        <Trans id="No action is needed if you'd like to continue. If you'd rather not renew, you can cancel anytime before then." />
-      </MainText>
-      <br />
-      <CallToAction href={link} value={i18n._('Manage subscription')} />
-      <br />
-      <br />
-    </BaseEmail>
+    <NexoEmail
+      locale={locale}
+      illustration="progress"
+      title={i18n._('Your plan renews soon')}
+      description={
+        <>
+          {userName?.length > 1 ? (
+            <Trans id="Hi {userName}," values={{ userName }} />
+          ) : (
+            <Trans id="Hello," />
+          )}
+          <br />
+          <br />
+          <Trans id="Just so it's never a surprise, here's a heads up about your annual plan." />
+          <br />
+          <br />
+          <Trans
+            id="Your annual plan for <0>{workspaceDisplayName}</0> renews on {formattedDate}."
+            values={{ workspaceDisplayName, formattedDate }}
+            components={{ 0: <b /> }}
+          />
+          <br />
+          <br />
+          <Trans id="No action is needed if you'd like to continue. If you'd rather not renew, you can cancel anytime before then." />
+        </>
+      }
+      action={i18n._('Manage subscription')}
+      href={link}
+    />
   );
 };
 
@@ -64,7 +63,7 @@ BillingSubscriptionRenewingEmail.PreviewProps = {
   userName: 'John Doe',
   workspaceDisplayName: 'Acme Inc.',
   renewsAt: new Date('2027-07-02'),
-  link: 'https://acme.twenty.com/settings/billing',
+  link: 'https://nexo.example/settings/billing',
   locale: 'en',
 } as BillingSubscriptionRenewingEmailProps;
 
