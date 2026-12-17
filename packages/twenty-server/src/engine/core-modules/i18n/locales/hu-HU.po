@@ -317,8 +317,8 @@ msgstr "Gondosan kiválasztott emberekből álló célközönség"
 
 #. js-lingui-id: TF/ZV2
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "Előzetes figyelmeztetés, mielőtt a Twenty próbaidőszaka lejár"
+msgid "A heads up before your Nexo trial ends"
+msgstr "Előzetes figyelmeztetés, mielőtt a Nexo próbaidőszaka lejár"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -17782,8 +17782,8 @@ msgstr "Szerda"
 
 #. js-lingui-id: TVkCrJ
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Üdvözöljük a Twenty-ben: Kérjük, erősítse meg e-mail-címét"
+msgid "Welcome to Nexo: Please Confirm Your Email"
+msgstr "Üdvözöljük a Nexo-ben: Kérjük, erősítse meg e-mail-címét"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -18955,13 +18955,13 @@ msgstr "Az Ön csapatának megbízott tagja, aki a cégfiókot kezeli"
 
 #. js-lingui-id: sOfbGC
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "A Twenty csomagod hamarosan megújul"
+msgid "Your Nexo plan renews soon"
+msgstr "A Nexo csomagod hamarosan megújul"
 
 #. js-lingui-id: qW+K5e
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "A Twenty próbaidőszakod hamarosan lejár"
+msgid "Your Nexo trial is ending soon"
+msgstr "A Nexo próbaidőszakod hamarosan lejár"
 
 #. js-lingui-id: 9xG1k0
 #: src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-backup-code.service.ts

@@ -317,8 +317,8 @@ msgstr "Ретельно відібрана аудиторія людей"
 
 #. js-lingui-id: TF/ZV2
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "Попередження перед завершенням пробного періоду Twenty"
+msgid "A heads up before your Nexo trial ends"
+msgstr "Попередження перед завершенням пробного періоду Nexo"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -17782,8 +17782,8 @@ msgstr "Середа"
 
 #. js-lingui-id: TVkCrJ
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Ласкаво просимо до Twenty: Будь ласка, підтвердіть свою електронну пошту"
+msgid "Welcome to Nexo: Please Confirm Your Email"
+msgstr "Ласкаво просимо до Nexo: Будь ласка, підтвердіть свою електронну пошту"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -18955,13 +18955,13 @@ msgstr "Ваш колега з команди, відповідальний за
 
 #. js-lingui-id: sOfbGC
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "Ваш тарифний план Twenty незабаром буде поновлено"
+msgid "Your Nexo plan renews soon"
+msgstr "Ваш тарифний план Nexo незабаром буде поновлено"
 
 #. js-lingui-id: qW+K5e
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "Ваш пробний період Twenty незабаром завершиться"
+msgid "Your Nexo trial is ending soon"
+msgstr "Ваш пробний період Nexo незабаром завершиться"
 
 #. js-lingui-id: 9xG1k0
 #: src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-backup-code.service.ts

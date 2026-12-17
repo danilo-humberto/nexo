@@ -317,8 +317,8 @@ msgstr "Harkiten valittu joukko ihmisiä"
 
 #. js-lingui-id: TF/ZV2
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "Ilmoitus ennen kuin Twenty-kokeilusi päättyy"
+msgid "A heads up before your Nexo trial ends"
+msgstr "Ilmoitus ennen kuin Nexo-kokeilusi päättyy"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -17782,8 +17782,8 @@ msgstr "Keskiviikko"
 
 #. js-lingui-id: TVkCrJ
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Tervetuloa Twentyyn: Vahvista sähköpostisi"
+msgid "Welcome to Nexo: Please Confirm Your Email"
+msgstr "Tervetuloa Nexoyn: Vahvista sähköpostisi"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -18955,13 +18955,13 @@ msgstr "Tiimin jäsen vastuussa yritystilin hallinnasta"
 
 #. js-lingui-id: sOfbGC
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "Twenty-tilauksesi uusiutuu pian"
+msgid "Your Nexo plan renews soon"
+msgstr "Nexo-tilauksesi uusiutuu pian"
 
 #. js-lingui-id: qW+K5e
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "Twenty-kokeilujaksosi päättyy pian"
+msgid "Your Nexo trial is ending soon"
+msgstr "Nexo-kokeilujaksosi päättyy pian"
 
 #. js-lingui-id: 9xG1k0
 #: src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-backup-code.service.ts

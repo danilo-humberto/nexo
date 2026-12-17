@@ -317,8 +317,8 @@ msgstr "Özenle seçilmiş bir kişi kitlesi"
 
 #. js-lingui-id: TF/ZV2
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "Twenty denemeniz bitmeden önce bir bilgilendirme"
+msgid "A heads up before your Nexo trial ends"
+msgstr "Nexo denemeniz bitmeden önce bir bilgilendirme"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -17782,8 +17782,8 @@ msgstr "Çarşamba"
 
 #. js-lingui-id: TVkCrJ
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Twenty'e Hoş Geldiniz: Lütfen E-postanızı Onaylayın"
+msgid "Welcome to Nexo: Please Confirm Your Email"
+msgstr "Nexo'e Hoş Geldiniz: Lütfen E-postanızı Onaylayın"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -18955,13 +18955,13 @@ msgstr "Şirket hesabını yönetmekten sorumlu ekip üyeniz"
 
 #. js-lingui-id: sOfbGC
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "Twenty planınız yakında yenilenecek"
+msgid "Your Nexo plan renews soon"
+msgstr "Nexo planınız yakında yenilenecek"
 
 #. js-lingui-id: qW+K5e
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "Twenty denemeniz yakında sona eriyor"
+msgid "Your Nexo trial is ending soon"
+msgstr "Nexo denemeniz yakında sona eriyor"
 
 #. js-lingui-id: 9xG1k0
 #: src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-backup-code.service.ts

@@ -317,8 +317,8 @@ msgstr "精選的人員受眾"
 
 #. js-lingui-id: TF/ZV2
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "在您的 Twenty 試用結束前的提醒"
+msgid "A heads up before your Nexo trial ends"
+msgstr "在您的 Nexo 試用結束前的提醒"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -17782,8 +17782,8 @@ msgstr "星期三"
 
 #. js-lingui-id: TVkCrJ
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "歡迎來到 Twenty：請確認您的電子郵件"
+msgid "Welcome to Nexo: Please Confirm Your Email"
+msgstr "歡迎來到 Nexo：請確認您的電子郵件"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -18955,13 +18955,13 @@ msgstr "負責管理公司帳戶的團隊成員"
 
 #. js-lingui-id: sOfbGC
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "您的 Twenty 方案即將續約"
+msgid "Your Nexo plan renews soon"
+msgstr "您的 Nexo 方案即將續約"
 
 #. js-lingui-id: qW+K5e
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "您的 Twenty 試用即將到期"
+msgid "Your Nexo trial is ending soon"
+msgstr "您的 Nexo 試用即將到期"
 
 #. js-lingui-id: 9xG1k0
 #: src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-backup-code.service.ts

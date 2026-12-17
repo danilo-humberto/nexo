@@ -317,8 +317,8 @@ msgstr "Pečlivě vybrané publikum lidí"
 
 #. js-lingui-id: TF/ZV2
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "Upozornění před ukončením vašeho zkušebního období Twenty"
+msgid "A heads up before your Nexo trial ends"
+msgstr "Upozornění před ukončením vašeho zkušebního období Nexo"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -17782,8 +17782,8 @@ msgstr "Středa"
 
 #. js-lingui-id: TVkCrJ
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Vítejte v Twenty: Prosím potvrďte svůj e-mail"
+msgid "Welcome to Nexo: Please Confirm Your Email"
+msgstr "Vítejte v Nexo: Prosím potvrďte svůj e-mail"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -18955,13 +18955,13 @@ msgstr "Člen vašeho týmu odpovědný za správu firemního účtu"
 
 #. js-lingui-id: sOfbGC
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "Váš tarif Twenty bude brzy obnoven"
+msgid "Your Nexo plan renews soon"
+msgstr "Váš tarif Nexo bude brzy obnoven"
 
 #. js-lingui-id: qW+K5e
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "Vaše zkušební období Twenty brzy skončí"
+msgid "Your Nexo trial is ending soon"
+msgstr "Vaše zkušební období Nexo brzy skončí"
 
 #. js-lingui-id: 9xG1k0
 #: src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-backup-code.service.ts

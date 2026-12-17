@@ -312,7 +312,7 @@ msgstr ""
 
 #. js-lingui-id: TF/ZV2
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
+msgid "A heads up before your Nexo trial ends"
 msgstr ""
 
 #. js-lingui-id: 6yZjO1
@@ -17777,7 +17777,7 @@ msgstr ""
 
 #. js-lingui-id: TVkCrJ
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
+msgid "Welcome to Nexo: Please Confirm Your Email"
 msgstr ""
 
 #. js-lingui-id: lKboI8
@@ -18950,12 +18950,12 @@ msgstr ""
 
 #. js-lingui-id: sOfbGC
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
+msgid "Your Nexo plan renews soon"
 msgstr ""
 
 #. js-lingui-id: qW+K5e
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
+msgid "Your Nexo trial is ending soon"
 msgstr ""
 
 #. js-lingui-id: 9xG1k0

@@ -317,8 +317,8 @@ msgstr "Qo‘l bilan tanlab olingan odamlar auditoriyasi"
 
 #. js-lingui-id: TF/ZV2
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "Twenty sinovingiz yakunlanishidan oldin ogohlantirish"
+msgid "A heads up before your Nexo trial ends"
+msgstr "Nexo sinovingiz yakunlanishidan oldin ogohlantirish"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -17782,8 +17782,8 @@ msgstr "Chorshanba"
 
 #. js-lingui-id: TVkCrJ
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Twenty’ga xush kelibsiz: Iltimos, elektron pochtangizni tasdiqlang"
+msgid "Welcome to Nexo: Please Confirm Your Email"
+msgstr "Nexo’ga xush kelibsiz: Iltimos, elektron pochtangizni tasdiqlang"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -18955,13 +18955,13 @@ msgstr "Kompaniya akkauntini boshqarishga mas'ul bo‘lgan jamoangiz a'zosi"
 
 #. js-lingui-id: sOfbGC
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "Sizning Twenty tarif rejangiz tez orada yangilanadi"
+msgid "Your Nexo plan renews soon"
+msgstr "Sizning Nexo tarif rejangiz tez orada yangilanadi"
 
 #. js-lingui-id: qW+K5e
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "Sizning Twenty sinov davringiz tez orada tugaydi"
+msgid "Your Nexo trial is ending soon"
+msgstr "Sizning Nexo sinov davringiz tez orada tugaydi"
 
 #. js-lingui-id: 9xG1k0
 #: src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-backup-code.service.ts

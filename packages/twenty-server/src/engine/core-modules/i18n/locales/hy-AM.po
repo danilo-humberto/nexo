@@ -317,8 +317,8 @@ msgstr "Ձեռքով ընտրված մարդկանց լսարան"
 
 #. js-lingui-id: TF/ZV2
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "A heads up before your Twenty trial ends"
-msgstr "Ծանուցում մինչև ձեր Twenty փորձաշրջանի ավարտը"
+msgid "A heads up before your Nexo trial ends"
+msgstr "Ծանուցում մինչև ձեր Nexo փորձաշրջանի ավարտը"
 
 #. js-lingui-id: 6yZjO1
 #: src/engine/core-modules/application/application.exception.ts
@@ -17782,8 +17782,8 @@ msgstr "Չորեքշաբթի"
 
 #. js-lingui-id: TVkCrJ
 #: src/engine/core-modules/email-verification/services/email-verification.service.ts
-msgid "Welcome to Twenty: Please Confirm Your Email"
-msgstr "Բարի գալուստ Twenty․ Խնդրում ենք հաստատել ձեր էլ. հասցեն"
+msgid "Welcome to Nexo: Please Confirm Your Email"
+msgstr "Բարի գալուստ Nexo․ Խնդրում ենք հաստատել ձեր էլ. հասցեն"
 
 #. js-lingui-id: lKboI8
 #: src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-record-share-standard-flat-field-metadata.util.ts
@@ -18955,13 +18955,13 @@ msgstr "Ձեր թիմի այն անդամը, որը պատասխանատու է 
 
 #. js-lingui-id: sOfbGC
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty plan renews soon"
-msgstr "Ձեր Twenty փաթեթի ժամկետը շուտով կթարմացվի"
+msgid "Your Nexo plan renews soon"
+msgstr "Ձեր Nexo փաթեթի ժամկետը շուտով կթարմացվի"
 
 #. js-lingui-id: qW+K5e
 #: src/engine/core-modules/billing/reminders/services/billing-reminder.service.ts
-msgid "Your Twenty trial is ending soon"
-msgstr "Ձեր Twenty փորձաշրջանը շուտով ավարտվում է"
+msgid "Your Nexo trial is ending soon"
+msgstr "Ձեր Nexo փորձաշրջանը շուտով ավարտվում է"
 
 #. js-lingui-id: 9xG1k0
 #: src/engine/core-modules/two-factor-authentication/services/two-factor-authentication-backup-code.service.ts
