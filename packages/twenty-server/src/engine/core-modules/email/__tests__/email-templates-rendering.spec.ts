@@ -18,7 +18,7 @@ import {
 
 const WORKSPACE = { name: 'Acme Inc', logo: undefined };
 const SENDER = {
-  email: 'tim@twenty.com',
+  email: 'tim@nexo.example',
   firstName: 'Tim',
   lastName: 'Apple',
 };
@@ -30,10 +30,10 @@ const TEMPLATES = [
       userName: 'Tim',
       workspaceDisplayName: 'Acme Inc',
       renewsAt: new Date('2026-01-01'),
-      link: 'https://app.twenty.com/settings/billing',
+      link: 'https://nexo.example/settings/billing',
       locale: 'en',
     }),
-    expectedContent: 'https://app.twenty.com/settings/billing',
+    expectedContent: 'https://nexo.example/settings/billing',
   },
   {
     name: 'BillingTrialConvertingEmail',
@@ -42,10 +42,10 @@ const TEMPLATES = [
       workspaceDisplayName: 'Acme Inc',
       trialEndsAt: new Date('2026-01-01'),
       interval: 'month',
-      link: 'https://app.twenty.com/settings/billing',
+      link: 'https://nexo.example/settings/billing',
       locale: 'en',
     }),
-    expectedContent: 'https://app.twenty.com/settings/billing',
+    expectedContent: 'https://nexo.example/settings/billing',
   },
   {
     name: 'BillingTrialEndingEmail',
@@ -54,10 +54,10 @@ const TEMPLATES = [
       workspaceDisplayName: 'Acme Inc',
       trialEndsAt: new Date('2026-01-01'),
       dataRetentionDays: 30,
-      link: 'https://app.twenty.com/settings/billing',
+      link: 'https://nexo.example/settings/billing',
       locale: 'en',
     }),
-    expectedContent: 'https://app.twenty.com/settings/billing',
+    expectedContent: 'https://nexo.example/settings/billing',
   },
   {
     name: 'CleanSuspendedWorkspaceEmail',
@@ -74,63 +74,63 @@ const TEMPLATES = [
     element: PasswordResetLinkEmail({
       duration: '5 minutes',
       hasPassword: true,
-      link: 'https://app.twenty.com/reset-password',
+      link: 'https://nexo.example/reset-password',
       locale: 'en',
     }),
-    expectedContent: 'https://app.twenty.com/reset-password',
+    expectedContent: 'https://nexo.example/reset-password',
   },
   {
     name: 'PasswordUpdateNotifyEmail',
     element: PasswordUpdateNotifyEmail({
       userName: 'Tim',
-      email: 'tim@twenty.com',
-      link: 'https://app.twenty.com',
+      email: 'tim@nexo.example',
+      link: 'https://nexo.example',
       locale: 'en',
     }),
-    expectedContent: 'tim@twenty.com',
+    expectedContent: 'tim@nexo.example',
   },
   {
     name: 'SendApprovedAccessDomainValidation',
     element: SendApprovedAccessDomainValidation({
-      link: 'https://app.twenty.com/validate-approved-access-domain',
+      link: 'https://nexo.example/validate-approved-access-domain',
       domain: 'acme.com',
       workspace: WORKSPACE,
       sender: SENDER,
-      serverUrl: 'https://app.twenty.com',
+      serverUrl: 'https://nexo.example',
       locale: 'en',
     }),
-    expectedContent: 'https://app.twenty.com/validate-approved-access-domain',
+    expectedContent: 'https://nexo.example/validate-approved-access-domain',
   },
   {
     name: 'SendEmailVerificationLinkEmail',
     element: SendEmailVerificationLinkEmail({
-      link: 'https://app.twenty.com/verify-email',
+      link: 'https://nexo.example/verify-email',
       locale: 'en',
     }),
-    expectedContent: 'https://app.twenty.com/verify-email',
+    expectedContent: 'https://nexo.example/verify-email',
   },
   {
     name: 'SendInviteLinkEmail',
     element: SendInviteLinkEmail({
-      link: 'https://app.twenty.com/invite/token',
+      link: 'https://nexo.example/invite/token',
       workspace: WORKSPACE,
       sender: SENDER,
-      serverUrl: 'https://app.twenty.com',
+      serverUrl: 'https://nexo.example',
       locale: 'en',
     }),
-    expectedContent: 'https://app.twenty.com/invite/token',
+    expectedContent: 'https://nexo.example/invite/token',
   },
   {
     name: 'ServerAdminAccessChangedEmail',
     element: ServerAdminAccessChangedEmail({
       actorName: 'Tim',
       targetName: 'Jony',
-      targetEmail: 'jony@twenty.com',
+      targetEmail: 'jony@nexo.example',
       canAccessFullAdminPanel: true,
       canImpersonate: false,
       locale: 'en',
     }),
-    expectedContent: 'jony@twenty.com',
+    expectedContent: 'jony@nexo.example',
   },
   {
     name: 'WarnSuspendedWorkspaceEmail',
@@ -139,10 +139,10 @@ const TEMPLATES = [
       inactiveDaysBeforeDelete: 60,
       userName: 'Tim',
       workspaceDisplayName: 'Acme Inc',
-      link: 'https://app.twenty.com/settings/billing',
+      link: 'https://nexo.example/settings/billing',
       locale: 'en',
     }),
-    expectedContent: 'https://app.twenty.com/settings/billing',
+    expectedContent: 'https://nexo.example/settings/billing',
   },
 ];
 
@@ -169,6 +169,9 @@ describe('email templates rendering', () => {
       expect(html).not.toContain('<template></template>');
       expect(html).toContain('</html>');
       expect(html).toContain(expectedContent);
+      expect(html).toContain('/images/branding/nexo-logo.png');
+      expect(html).toContain('/images/branding/email/');
+      expect(html).not.toMatch(/twenty/i);
     },
   );
 
@@ -179,6 +182,7 @@ describe('email templates rendering', () => {
 
       expect(text.trim().length).toBeGreaterThan(0);
       expect(text).not.toContain('<');
+      expect(text).not.toMatch(/twenty/i);
     },
   );
 
@@ -187,7 +191,7 @@ describe('email templates rendering', () => {
       PasswordResetLinkEmail({
         duration: '5 minutes',
         hasPassword: true,
-        link: 'https://app.twenty.com/reset-password',
+        link: 'https://nexo.example/reset-password',
         locale: 'fr-FR',
       }),
     );
