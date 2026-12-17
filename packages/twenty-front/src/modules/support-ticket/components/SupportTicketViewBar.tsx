@@ -587,16 +587,18 @@ export const SupportTicketViewBar = ({
         <>
           {queueControls && (
             <StyledQueueControls>
-              <button
-                type="button"
-                aria-label={t`Agrupar por vencimento`}
-                title={t`Agrupar por vencimento`}
-                aria-pressed={queueControls.grouped}
-                onClick={queueControls.toggle}
-              >
-                <IconStack2 size={16} />
-                <span>{t`Agrupar por vencimento`}</span>
-              </button>
+              {viewType === ViewType.TABLE && (
+                <button
+                  type="button"
+                  aria-label={t`Agrupar por vencimento`}
+                  title={t`Agrupar por vencimento`}
+                  aria-pressed={queueControls.grouped}
+                  onClick={queueControls.toggle}
+                >
+                  <IconStack2 size={16} />
+                  <span>{t`Agrupar por vencimento`}</span>
+                </button>
+              )}
               <input
                 type="search"
                 placeholder={t`Buscar chamados`}

@@ -55,6 +55,8 @@ import {
   type SupportTicketAccess,
   type SupportTicketDestination,
   type SupportTicketSort,
+  type SupportTicketDetail,
+  type SupportTicketStatus,
 } from '@/support-ticket/graphql/supportTickets';
 import {
   SUPPORT_TICKET_VIEW_TYPES,
@@ -124,21 +126,26 @@ const SupportTicketList = ({
     status: true,
   });
   const isTable = viewType === ViewType.TABLE;
+  const hasPanel = isTable || viewType === ViewType.KANBAN;
+  const [collapsedStatuses, setCollapsedStatuses] = useState<
+    SupportTicketStatus[]
+  >(['CLOSED']);
+  const [movedDetail, setMovedDetail] = useState<SupportTicketDetail>();
   const [selected, setSelected] = useState<string>();
   const [grouped, setGrouped] = useState(false);
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
   const [today, setToday] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const closeRef = useRef<HTMLButtonElement>(null);
-  const lastRow = useRef<HTMLElement | null>(null);
+  const lastTicketLink = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!isTable) return;
+    if (!hasPanel) return;
     const timer = setInterval(
       () => setToday(format(new Date(), 'yyyy-MM-dd')),
       30000,
     );
     return () => clearInterval(timer);
-  }, [isTable]);
+  }, [hasPanel]);
   useEffect(() => {
     if (input.trim() === search) return;
     const timer = setTimeout(() => {
@@ -148,18 +155,35 @@ const SupportTicketList = ({
     return () => clearTimeout(timer);
   }, [input, search]);
   useEffect(() => {
-    if (selected) closeRef.current?.focus({ preventScroll: true });
-  }, [selected]);
+    if (selected) {
+      closeRef.current?.focus({ preventScroll: true });
+      if (viewType === ViewType.KANBAN)
+        lastTicketLink.current?.scrollIntoView({
+          block: 'nearest',
+          inline: 'nearest',
+        });
+    }
+  }, [selected, viewType]);
+  const openPanel = (id: string, link: HTMLAnchorElement | null) => {
+    lastTicketLink.current = link;
+    setSelected(id);
+  };
+  const expandStatus = (status: SupportTicketStatus) =>
+    setCollapsedStatuses((previous) =>
+      previous.includes(status)
+        ? previous.filter((item) => item !== status)
+        : previous,
+    );
   const closePanel = () => {
     setSelected(undefined);
     requestAnimationFrame(() =>
-      lastRow.current?.focus({ preventScroll: true }),
+      lastTicketLink.current?.focus({ preventScroll: true }),
     );
   };
   const range = filters.openingRange;
   const variables = {
     groupDate: isTable && grouped ? today : undefined,
-    search: isTable && search ? search : undefined,
+    search: hasPanel && search ? search : undefined,
     ...(range ? getTicketOpeningBounds(range) : {}),
     dueFrom: filters.dueRange?.start,
     dueThrough: filters.dueRange?.end,
@@ -193,9 +217,7 @@ const SupportTicketList = ({
   );
   const { loading, error, networkStatus, refetch } = isMine ? mine : queue;
   const showLoading =
-    loading &&
-    ((viewType !== ViewType.KANBAN && !isTable) ||
-      networkStatus !== NetworkStatus.refetch);
+    loading && (!hasPanel || networkStatus !== NetworkStatus.refetch);
   const tickets =
     (isMine ? mine.data?.mySupportTickets : queue.data?.supportTicketQueue) ??
     [];
@@ -207,7 +229,7 @@ const SupportTicketList = ({
     <>
       <SupportTicketViewBar
         queueControls={
-          isTable
+          hasPanel
             ? {
                 grouped,
                 toggle: () => {
@@ -269,6 +291,21 @@ const SupportTicketList = ({
               showSector={columns.sector}
               access={access}
               refreshTickets={refetch}
+              selected={selected}
+              today={today}
+              onOpen={openPanel}
+              collapsedStatuses={collapsedStatuses}
+              onToggleStatus={(status) =>
+                setCollapsedStatuses((previous) =>
+                  previous.includes(status)
+                    ? previous.filter((item) => item !== status)
+                    : [...previous, status],
+                )
+              }
+              onMoved={(detail) => {
+                setMovedDetail(detail);
+                expandStatus(detail.ticket.status);
+              }}
             />
           ) : (
             <SupportTicketTable
@@ -278,10 +315,7 @@ const SupportTicketList = ({
                       today,
                       grouped,
                       selected,
-                      open: (id, link) => {
-                        lastRow.current = link;
-                        setSelected(id);
-                      },
+                      open: openPanel,
                     }
                   : undefined
               }
@@ -293,9 +327,9 @@ const SupportTicketList = ({
               viewType={viewType}
             />
           )}
-          {(isTable || page > 0 || tickets.length > PAGE_SIZE) && (
+          {(hasPanel || page > 0 || tickets.length > PAGE_SIZE) && (
             <StyledPagination>
-              {isTable && (
+              {hasPanel && (
                 <span style={{ marginRight: 'auto' }}>
                   {pageTickets.length} {t`chamados nesta página`}
                 </span>
@@ -324,7 +358,7 @@ const SupportTicketList = ({
       )}
     </>
   );
-  if (!isTable) return list;
+  if (!hasPanel) return list;
   return (
     <StyledQueueLayout>
       <StyledQueueList>{list}</StyledQueueList>
@@ -345,7 +379,10 @@ const SupportTicketList = ({
             <Link
               aria-label={t`Abrir em tela cheia`}
               title={t`Abrir em tela cheia`}
-              to={getAppPath(route, { ticketId: selected })}
+              to={{
+                pathname: getAppPath(route, { ticketId: selected }),
+                search: isTable ? '' : '?layout=kanban',
+              }}
             >
               <IconArrowsDiagonal size={18} />
             </Link>
@@ -365,7 +402,11 @@ const SupportTicketList = ({
             destinations={destinations}
             showSplitLayout={false}
             compact
-            onChanged={() => void refetch()}
+            movedDetail={movedDetail}
+            onChanged={(detail) => {
+              if (!isTable) expandStatus(detail.ticket.status);
+              void refetch();
+            }}
           />
         </StyledQueuePanel>
       )}

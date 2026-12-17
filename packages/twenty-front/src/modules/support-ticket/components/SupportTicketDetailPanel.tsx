@@ -111,6 +111,7 @@ type SupportTicketDetailPanelProps = {
   ticketId: string;
   access: SupportTicketAccess;
   destinations: SupportTicketDestination[];
+  movedDetail?: SupportTicketDetail;
   compact?: boolean;
   showSplitLayout: boolean;
   onChanged: (detail: SupportTicketDetail) => void;
@@ -761,6 +762,7 @@ const SupportTicketDetailContent = ({
 };
 
 export const SupportTicketDetailPanel = ({
+  movedDetail,
   ticketId,
   access,
   destinations,
@@ -774,7 +776,14 @@ export const SupportTicketDetailPanel = ({
     fetchPolicy: 'no-cache',
   });
   const [changedDetail, setChangedDetail] = useState<SupportTicketDetail>();
-  const detail = changedDetail ?? data?.supportTicket;
+  const current = changedDetail ?? data?.supportTicket;
+  // Keep an in-progress reply mounted when a card changes columns.
+  const detail =
+    current &&
+    movedDetail?.ticket.id === ticketId &&
+    movedDetail.ticket.revision > current.ticket.revision
+      ? movedDetail
+      : current;
   if (loading) {
     return <p role="status">{t`Carregando chamado…`}</p>;
   }

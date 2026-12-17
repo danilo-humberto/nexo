@@ -12,17 +12,28 @@ import { useSupportTicketMetadata } from '@/support-ticket/hooks/useSupportTicke
 import { styled } from '@linaria/react';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { type AppPath } from 'twenty-shared/types';
+import { AppPath } from 'twenty-shared/types';
 import { getAppPath } from 'twenty-shared/utils';
 import { Dropdown } from 'twenty-ui/components/navigation';
-import { IconGripVertical } from 'twenty-ui/icon';
-import { Tag } from 'twenty-ui/primitives/data-display';
+import {
+  IconGripVertical,
+  IconChevronRight,
+  IconChevronLeft,
+  IconUser,
+  IconInbox,
+  IconClock,
+  IconCalendar,
+  IconUserPlus,
+} from 'twenty-ui/icon';
+import { getTicketGroup } from '@/support-ticket/utils/getTicketGroup';
+import { Avatar, Tag } from 'twenty-ui/primitives/data-display';
 import { themeCssVariables } from 'twenty-ui/theme';
 
 import { RecordCard } from '@/object-record/record-card/components/RecordCard';
 import {
   type SupportTicket,
   type SupportTicketAccess,
+  type SupportTicketDetail,
   type SupportTicketDestination,
   type SupportTicketStatus,
   TRANSITION_SUPPORT_TICKET,
@@ -38,11 +49,10 @@ import { DND_KIT_POINTER_SENSOR_OPTIONS } from '@/ui/utilities/drag-and-drop/con
 import { PointerSensorWithSourceGuard } from '@/ui/utilities/drag-and-drop/sensors/PointerSensorWithSourceGuard';
 
 const StyledBoard = styled.div`
-  display: grid;
+  display: flex;
   flex: 1;
   gap: ${themeCssVariables.spacing[3]};
-  grid-auto-columns: min(16rem, 76vw);
-  grid-auto-flow: column;
+  padding-block-end: 12px;
   min-height: 0;
   min-width: 0;
   overflow: auto;
@@ -55,7 +65,52 @@ const StyledBoard = styled.div`
 `;
 
 const StyledColumn = styled.section`
+  flex: 1 0 min(264px, 78vw);
+  overflow-y: auto;
+  scrollbar-width: thin;
   min-width: 0;
+  &[data-collapsed='true'] {
+    flex: 0 0 44px;
+    margin-top: 10px;
+    background: ${themeCssVariables.background.secondary};
+    border-radius: 7px;
+    border: 1px solid ${themeCssVariables.border.color.medium};
+  }
+  &[data-collapsed='true'] h2 {
+    background: transparent;
+  }
+  &[data-collapsed='true'] button {
+    flex-direction: column;
+    padding: 12px 0;
+    gap: 12px;
+  }
+  &[data-collapsed='true'] button > span:first-of-type {
+    writing-mode: vertical-rl;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 500;
+    &::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: ${themeCssVariables.font.color.tertiary};
+    }
+    &[data-status='OPEN']::before {
+      background: ${themeCssVariables.color.blue};
+    }
+    &[data-status='IN_PROGRESS']::before {
+      background: ${themeCssVariables.color.purple};
+    }
+    &[data-status='WAITING_FOR_REQUESTER']::before {
+      background: ${themeCssVariables.color.orange};
+    }
+    &[data-status='RESOLVED']::before {
+      background: ${themeCssVariables.color.green};
+    }
+    white-space: nowrap;
+  }
 
   &[data-drop-available='true'] {
     background: ${themeCssVariables.background.secondary};
@@ -75,17 +130,44 @@ const StyledColumnHeading = styled.h2`
   gap: ${themeCssVariables.spacing[2]};
   inset-block-start: 0;
   margin: 0;
-  min-height: ${themeCssVariables.spacing[10]};
+  min-height: 52px;
   position: sticky;
   z-index: 1;
 `;
 
+const StyledToggle = styled.button`
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  display: flex;
+  gap: 8px;
+  font: inherit;
+  color: ${themeCssVariables.font.color.secondary};
+  cursor: pointer;
+  align-items: center;
+  width: 100%;
+  padding: 6px 0;
+  &:hover {
+    background: ${themeCssVariables.background.transparent.light};
+  }
+  &:focus-visible {
+    outline: 1px solid ${themeCssVariables.color.blue};
+  }
+  svg:last-child {
+    margin-inline-start: auto;
+  }
+`;
 const StyledCount = styled.span`
+  font-size: 12px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: ${themeCssVariables.background.transparent.light};
   color: ${themeCssVariables.font.color.tertiary};
 `;
 
 const StyledCards = styled.ul`
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: ${themeCssVariables.spacing[2]};
   list-style: none;
   margin: 0;
@@ -93,6 +175,8 @@ const StyledCards = styled.ul`
 `;
 
 const StyledCard = styled(RecordCard)`
+  position: relative;
+  border-radius: 8px;
   align-items: start;
   box-sizing: border-box;
   display: flex;
@@ -106,25 +190,89 @@ const StyledCardLink = styled(Link)`
   border-radius: ${themeCssVariables.border.radius.sm};
   color: inherit;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   font-weight: ${themeCssVariables.font.weight.medium};
-  gap: ${themeCssVariables.spacing[1]};
   min-width: 0;
   overflow-wrap: anywhere;
-  padding: ${themeCssVariables.spacing[2]};
+  padding: 14px;
+  gap: 10px;
   text-decoration: none;
+  > strong {
+    font-size: 14px;
+    line-height: 1.45;
+    font-weight: ${themeCssVariables.font.weight.medium};
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  > span:first-child {
+    padding-inline-end: 20px;
+  }
+  > span:last-child {
+    border-top: 1px solid ${themeCssVariables.border.color.medium};
+    padding-top: 10px;
+    margin-top: 2px;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
 
   &:focus-visible {
     outline: 1px solid ${themeCssVariables.color.blue};
   }
 `;
 
-const StyledSector = styled.span`
+const StyledMeta = styled.span`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 17px;
+  svg,
+  small {
+    flex: none;
+  }
+  small {
+    color: ${themeCssVariables.font.color.tertiary};
+    font-size: 12px;
+  }
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  > span:last-child {
+    white-space: nowrap;
+  }
+  [data-tone='late'] {
+    color: ${themeCssVariables.color.red11};
+  }
+  [data-tone='today'] {
+    color: ${themeCssVariables.color.orange11};
+  }
+  [data-tone='none'] {
+    color: ${themeCssVariables.font.color.tertiary};
+  }
+  em {
+    font-style: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
   color: ${themeCssVariables.font.color.secondary};
   font-weight: ${themeCssVariables.font.weight.regular};
 `;
 
 const StyledMoveButton = styled.button`
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 4px;
   align-items: center;
   background: transparent;
   border: 0;
@@ -181,6 +329,7 @@ const BOARD_PLUGINS = defaultPreset.plugins.filter(
 type SupportTicketBoardColumnProps = {
   status: SupportTicketStatus;
   headingId: string;
+  collapsed: boolean;
   canDrop: boolean;
   children: ReactNode;
 };
@@ -188,6 +337,7 @@ type SupportTicketBoardColumnProps = {
 const SupportTicketBoardColumn = ({
   status,
   headingId,
+  collapsed,
   canDrop,
   children,
 }: SupportTicketBoardColumnProps) => {
@@ -200,6 +350,7 @@ const SupportTicketBoardColumn = ({
   return (
     <StyledColumn
       ref={ref}
+      data-collapsed={collapsed}
       aria-labelledby={headingId}
       data-drop-available={canDrop || undefined}
       data-drop-target={(canDrop && isDropTarget) || undefined}
@@ -209,7 +360,12 @@ const SupportTicketBoardColumn = ({
   );
 };
 
-type SupportTicketBoardCardProps = {
+type CardSelection = {
+  today: string;
+  selected?: string;
+  onOpen: (id: string, link: HTMLAnchorElement) => void;
+};
+type SupportTicketBoardCardProps = CardSelection & {
   ticket: SupportTicket;
   route: AppPath.MySupportTickets | AppPath.SupportTicketQueue;
   access: SupportTicketAccess;
@@ -221,6 +377,9 @@ type SupportTicketBoardCardProps = {
 };
 
 const SupportTicketBoardCard = ({
+  today,
+  selected,
+  onOpen,
   ticket,
   route,
   access,
@@ -233,6 +392,9 @@ const SupportTicketBoardCard = ({
   const { t } = useLingui();
   const dropdownId = useId();
   const getMetadata = useSupportTicketMetadata();
+  const [requester, opened, due, responsible] = getMetadata(ticket);
+  const mine = route === AppPath.MySupportTickets;
+  const tone = getTicketGroup(ticket, today);
   const moves = getSupportTicketMoves(ticket, access);
   const moveLabel = t`Move to`;
   const { ref, handleRef, isDragging } = useDraggable({
@@ -242,21 +404,70 @@ const SupportTicketBoardCard = ({
 
   return (
     <li ref={ref}>
-      <StyledCard data-dragging={isDragging || undefined}>
+      <StyledCard
+        data-active={selected === ticket.id}
+        data-dragging={isDragging || undefined}
+      >
         <StyledCardLink
           id={linkId}
+          aria-current={selected === ticket.id ? 'true' : undefined}
+          onClick={(event) => {
+            if (
+              event.button !== 0 ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            onOpen(ticket.id, event.currentTarget);
+          }}
           to={{
             pathname: getAppPath(route, { ticketId: ticket.id }),
             search: '?layout=kanban',
           }}
         >
-          <span>{ticket.subject}</span>
-          {sectorName && <StyledSector>{sectorName}</StyledSector>}
-          {getMetadata(ticket).map(({ label, value }) => (
-            <StyledSector key={label}>
-              {label}: {value}
-            </StyledSector>
-          ))}
+          <StyledMeta>
+            <small>#{ticket.id.slice(0, 6)}</small>
+            {sectorName && (
+              <>
+                <IconInbox size={14} />
+                <em title={sectorName}>{sectorName}</em>
+              </>
+            )}
+          </StyledMeta>
+          <strong title={ticket.subject}>{ticket.subject}</strong>
+          <StyledMeta>
+            {mine ? <IconCalendar size={15} /> : <IconUser size={15} />}
+            {mine ? (
+              <em>
+                {t`Aberto em`} {opened.value}
+              </em>
+            ) : (
+              <em title={requester.value}>{requester.value}</em>
+            )}
+          </StyledMeta>
+          <StyledMeta>
+            <span title={responsible.value}>
+              {ticket.assigneeNames.length ? (
+                <Avatar
+                  name={ticket.assigneeNames[0] || responsible.value}
+                  size="md"
+                />
+              ) : (
+                <IconUserPlus size={16} />
+              )}
+              <em>{responsible.value}</em>
+            </span>
+            <span
+              data-tone={ticket.dueDate ? tone : 'none'}
+              title={due.label + ': ' + due.value}
+            >
+              {ticket.dueDate && <IconClock size={14} />}
+              {tone === 'today' ? t`Today` : due.value}
+            </span>
+          </StyledMeta>
         </StyledCardLink>
         {moves.length > 0 && (
           <DropdownRoot dropdownId={dropdownId} type="menu">
@@ -292,7 +503,10 @@ const SupportTicketBoardCard = ({
   );
 };
 
-type SupportTicketBoardProps = {
+type SupportTicketBoardProps = CardSelection & {
+  collapsedStatuses: SupportTicketStatus[];
+  onToggleStatus: (status: SupportTicketStatus) => void;
+  onMoved: (detail: SupportTicketDetail) => void;
   label: string;
   route: AppPath.MySupportTickets | AppPath.SupportTicketQueue;
   tickets: SupportTicket[];
@@ -303,6 +517,12 @@ type SupportTicketBoardProps = {
 };
 
 export const SupportTicketBoard = ({
+  today,
+  selected,
+  onOpen,
+  collapsedStatuses,
+  onToggleStatus,
+  onMoved,
   label,
   route,
   tickets,
@@ -351,7 +571,9 @@ export const SupportTicketBoard = ({
       const result = await transition({
         variables: { ticketId: ticket.id, action: move.action },
       }).catch(() => undefined);
-      const updated = result?.data?.transitionSupportTicket.ticket;
+      const detail = result?.data?.transitionSupportTicket;
+      const updated = detail?.ticket;
+      if (detail) onMoved(detail);
 
       await refreshTickets();
       setMessage(
@@ -405,6 +627,9 @@ export const SupportTicketBoard = ({
         tabIndex={0}
       >
         {statuses.map((status) => {
+          const collapsed = collapsedStatuses.includes(status);
+          const toggleLabel =
+            (collapsed ? t`Expand` : t`Collapse`) + ': ' + statusLabels[status];
           const columnHeadingId = `${headingId}-${status}`;
           const columnTickets = tickets.filter(
             (ticket) => ticket.status === status,
@@ -414,37 +639,59 @@ export const SupportTicketBoard = ({
             <SupportTicketBoardColumn
               key={status}
               status={status}
+              collapsed={collapsed}
               headingId={columnHeadingId}
               canDrop={availableMoves.some((move) => move.status === status)}
             >
               <StyledColumnHeading id={columnHeadingId}>
-                <Tag color={SUPPORT_TICKET_STATUS_COLORS[status]}>
-                  {statusLabels[status]}
-                </Tag>
-                <StyledCount aria-hidden="true">
-                  {columnTickets.length}
-                </StyledCount>
+                <StyledToggle
+                  type="button"
+                  aria-label={toggleLabel + ' (' + columnTickets.length + ')'}
+                  title={toggleLabel}
+                  aria-expanded={!collapsed}
+                  onClick={() => onToggleStatus(status)}
+                >
+                  {collapsed && <IconChevronLeft size={16} />}
+                  <span data-status={status}>
+                    {collapsed ? (
+                      statusLabels[status]
+                    ) : (
+                      <Tag color={SUPPORT_TICKET_STATUS_COLORS[status]}>
+                        {statusLabels[status]}
+                      </Tag>
+                    )}
+                  </span>
+                  <StyledCount>{columnTickets.length}</StyledCount>
+                  {!collapsed && <IconChevronRight size={16} />}
+                </StyledToggle>
               </StyledColumnHeading>
-              <StyledCards role="list">
-                {columnTickets.map((ticket) => (
-                  <SupportTicketBoardCard
-                    key={ticket.id}
-                    ticket={ticket}
-                    route={route}
-                    access={access}
-                    sectorName={
-                      showSector
-                        ? (sectorNames.get(ticket.sectorId) ??
-                          inactiveSectorLabel)
-                        : undefined
-                    }
-                    isMoving={moving}
-                    linkId={linkId(ticket.id)}
-                    onMove={(ticket, status) => void moveTicket(ticket, status)}
-                    statusLabels={statusLabels}
-                  />
-                ))}
-              </StyledCards>
+              {!collapsed && (
+                <StyledCards role="list">
+                  {columnTickets.map((ticket) => (
+                    <SupportTicketBoardCard
+                      key={ticket.id}
+                      today={today}
+                      selected={selected}
+                      onOpen={onOpen}
+                      ticket={ticket}
+                      route={route}
+                      access={access}
+                      sectorName={
+                        showSector
+                          ? (sectorNames.get(ticket.sectorId) ??
+                            inactiveSectorLabel)
+                          : undefined
+                      }
+                      isMoving={moving}
+                      linkId={linkId(ticket.id)}
+                      onMove={(ticket, status) =>
+                        void moveTicket(ticket, status)
+                      }
+                      statusLabels={statusLabels}
+                    />
+                  ))}
+                </StyledCards>
+              )}
             </SupportTicketBoardColumn>
           );
         })}
