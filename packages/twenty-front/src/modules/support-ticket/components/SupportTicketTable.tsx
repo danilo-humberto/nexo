@@ -29,7 +29,6 @@ import {
   SUPPORT_TICKET_STATUS_COLORS,
   useSupportTicketStatusLabels,
 } from '@/support-ticket/hooks/useSupportTicketStatusLabels';
-import { ViewType } from '@/views/types/ViewType';
 import { useSupportTicketMetadata } from '@/support-ticket/hooks/useSupportTicketMetadata';
 
 const StyledTableRegion = styled.div`
@@ -187,41 +186,6 @@ const StyledSubjectLink = styled(Link)`
   }
 `;
 
-const StyledTicketList = styled.ul`
-  list-style: none;
-  margin: 0;
-  max-width: 64rem;
-  padding: 0 ${themeCssVariables.spacing[2]};
-`;
-
-const StyledListLink = styled(StyledSubjectLink)`
-  align-items: baseline;
-  border-bottom: 1px solid ${themeCssVariables.border.color.light};
-  box-sizing: border-box;
-  flex-wrap: wrap;
-  gap: ${themeCssVariables.spacing[1]} ${themeCssVariables.spacing[3]};
-  padding: ${themeCssVariables.spacing[2]};
-  width: 100%;
-
-  &:hover {
-    background: ${themeCssVariables.background.secondary};
-    text-decoration: none;
-  }
-`;
-
-const StyledListSubject = styled.span`
-  flex: 1 0 100%;
-  min-width: 0;
-  overflow-wrap: anywhere;
-`;
-
-const StyledListSector = styled.span`
-  color: ${themeCssVariables.font.color.secondary};
-  font-weight: ${themeCssVariables.font.weight.regular};
-  min-width: 0;
-  overflow-wrap: anywhere;
-`;
-
 export type SupportTicketColumns = {
   sector: boolean;
   status: boolean;
@@ -239,7 +203,6 @@ type SupportTicketTableProps = {
   tickets: SupportTicket[];
   destinations: SupportTicketDestination[];
   columns: SupportTicketColumns;
-  viewType: ViewType.TABLE | ViewType.LIST;
 };
 
 export const SupportTicketTable = ({
@@ -249,7 +212,6 @@ export const SupportTicketTable = ({
   tickets,
   destinations,
   columns,
-  viewType,
 }: SupportTicketTableProps) => {
   const { t } = useLingui();
   const theme = useTheme();
@@ -258,42 +220,6 @@ export const SupportTicketTable = ({
   const getMetadata = useSupportTicketMetadata();
   const sectorNames = new Map(destinations.map(({ id, name }) => [id, name]));
   const inactiveSectorLabel = t`Setor inativo`;
-
-  if (viewType === ViewType.LIST) {
-    return (
-      <StyledTableRegion>
-        <StyledTicketList aria-label={label} role="list">
-          {tickets.map((ticket) => (
-            <li key={ticket.id}>
-              <StyledListLink
-                to={{
-                  pathname: getAppPath(route, { ticketId: ticket.id }),
-                  search: '?layout=list',
-                }}
-              >
-                <StyledListSubject>{ticket.subject}</StyledListSubject>
-                {getMetadata(ticket).map(({ label, value }) => (
-                  <StyledListSector key={label}>
-                    {label}: {value}
-                  </StyledListSector>
-                ))}
-                {columns.sector && (
-                  <StyledListSector>
-                    {sectorNames.get(ticket.sectorId) ?? inactiveSectorLabel}
-                  </StyledListSector>
-                )}
-                {columns.status && (
-                  <Tag color={SUPPORT_TICKET_STATUS_COLORS[ticket.status]}>
-                    {statusLabels[ticket.status]}
-                  </Tag>
-                )}
-              </StyledListLink>
-            </li>
-          ))}
-        </StyledTicketList>
-      </StyledTableRegion>
-    );
-  }
 
   const tableHeaders = [
     { label: t`Assunto`, Icon: IconAlignLeft },

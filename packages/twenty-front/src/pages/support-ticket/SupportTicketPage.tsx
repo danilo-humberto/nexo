@@ -126,7 +126,6 @@ const SupportTicketList = ({
     status: true,
   });
   const isTable = viewType === ViewType.TABLE;
-  const hasPanel = isTable || viewType === ViewType.KANBAN;
   const [collapsedStatuses, setCollapsedStatuses] = useState<
     SupportTicketStatus[]
   >(['CLOSED']);
@@ -139,13 +138,12 @@ const SupportTicketList = ({
   const closeRef = useRef<HTMLButtonElement>(null);
   const lastTicketLink = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!hasPanel) return;
     const timer = setInterval(
       () => setToday(format(new Date(), 'yyyy-MM-dd')),
       30000,
     );
     return () => clearInterval(timer);
-  }, [hasPanel]);
+  }, []);
   useEffect(() => {
     if (input.trim() === search) return;
     const timer = setTimeout(() => {
@@ -183,7 +181,7 @@ const SupportTicketList = ({
   const range = filters.openingRange;
   const variables = {
     groupDate: isTable && grouped ? today : undefined,
-    search: hasPanel && search ? search : undefined,
+    search: search || undefined,
     ...(range ? getTicketOpeningBounds(range) : {}),
     dueFrom: filters.dueRange?.start,
     dueThrough: filters.dueRange?.end,
@@ -216,8 +214,7 @@ const SupportTicketList = ({
         },
   );
   const { loading, error, networkStatus, refetch } = isMine ? mine : queue;
-  const showLoading =
-    loading && (!hasPanel || networkStatus !== NetworkStatus.refetch);
+  const showLoading = loading && networkStatus !== NetworkStatus.refetch;
   const tickets =
     (isMine ? mine.data?.mySupportTickets : queue.data?.supportTicketQueue) ??
     [];
@@ -228,19 +225,15 @@ const SupportTicketList = ({
   const list = (
     <>
       <SupportTicketViewBar
-        queueControls={
-          hasPanel
-            ? {
-                grouped,
-                toggle: () => {
-                  setGrouped(!grouped);
-                  setPage(0);
-                },
-                search: input,
-                onSearch: setInput,
-              }
-            : undefined
-        }
+        queueControls={{
+          grouped,
+          toggle: () => {
+            setGrouped(!grouped);
+            setPage(0);
+          },
+          search: input,
+          onSearch: setInput,
+        }}
         isMine={isMine}
         canFilterBySector={isMine || access.isAdmin}
         destinations={destinations}
@@ -309,56 +302,46 @@ const SupportTicketList = ({
             />
           ) : (
             <SupportTicketTable
-              queue={
-                isTable
-                  ? {
-                      today,
-                      grouped,
-                      selected,
-                      open: openPanel,
-                    }
-                  : undefined
-              }
+              queue={{
+                today,
+                grouped,
+                selected,
+                open: openPanel,
+              }}
               label={label}
               route={route}
               tickets={pageTickets}
               destinations={destinations}
               columns={columns}
-              viewType={viewType}
             />
           )}
-          {(hasPanel || page > 0 || tickets.length > PAGE_SIZE) && (
-            <StyledPagination>
-              {hasPanel && (
-                <span style={{ marginRight: 'auto' }}>
-                  {pageTickets.length} {t`chamados nesta página`}
-                </span>
-              )}
-              {(page > 0 || tickets.length > PAGE_SIZE) && (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={page === 0}
-                    onClick={() => setPage(page - 1)}
-                  >{t`Anterior`}</Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={tickets.length <= PAGE_SIZE}
-                    onClick={() => setPage(page + 1)}
-                  >{t`Próxima`}</Button>
-                </>
-              )}
-            </StyledPagination>
-          )}
+          <StyledPagination>
+            <span style={{ marginRight: 'auto' }}>
+              {pageTickets.length} {t`chamados nesta página`}
+            </span>
+            {(page > 0 || tickets.length > PAGE_SIZE) && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page === 0}
+                  onClick={() => setPage(page - 1)}
+                >{t`Anterior`}</Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={tickets.length <= PAGE_SIZE}
+                  onClick={() => setPage(page + 1)}
+                >{t`Próxima`}</Button>
+              </>
+            )}
+          </StyledPagination>
         </>
       )}
     </>
   );
-  if (!hasPanel) return list;
   return (
     <StyledQueueLayout>
       <StyledQueueList>{list}</StyledQueueList>

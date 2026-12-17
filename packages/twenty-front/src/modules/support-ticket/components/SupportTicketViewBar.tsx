@@ -34,7 +34,6 @@ import {
 
 export const SUPPORT_TICKET_VIEW_TYPES = [
   ViewType.TABLE,
-  ViewType.LIST,
   ViewType.KANBAN,
 ] as const;
 

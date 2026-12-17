@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { AppPath } from 'twenty-shared/types';
-import { ViewType } from '@/views/types/ViewType';
 import { SupportTicketTable } from '../SupportTicketTable';
 
 const Location = () => <output>{useLocation().pathname}</output>;
@@ -30,7 +29,6 @@ it.each([
         <Location />
         <SupportTicketTable
           label="Fila"
-          viewType={ViewType.TABLE}
           route={route}
           destinations={[]}
           tickets={[
