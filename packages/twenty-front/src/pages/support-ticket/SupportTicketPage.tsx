@@ -1,6 +1,6 @@
 import { getTicketOpeningBounds } from '@/support-ticket/utils/getTicketOpeningBounds';
 import { StyledFormsHeader } from '@/support-ticket/components/SupportTicketFormEditorStyles';
-import { format } from 'date-fns';
+import { useTicketToday } from '@/support-ticket/hooks/useTicketToday';
 import { NetworkStatus } from '@apollo/client';
 import { skipToken, useQuery } from '@apollo/client/react';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
@@ -34,6 +34,7 @@ import { FeatureFlagKey } from '~/generated-metadata/graphql';
 
 import { OpenSupportTicketForm } from '@/support-ticket/components/OpenSupportTicketForm';
 import { SupportTicketBoard } from '@/support-ticket/components/SupportTicketBoard';
+import { SUPPORT_TICKET_POLLING_OPTIONS } from '@/support-ticket/constants/supportTicketPollingOptions';
 import { SupportTicketDetailPanel } from '@/support-ticket/components/SupportTicketDetailPanel';
 import { SupportTicketFormEditor } from '@/support-ticket/components/SupportTicketFormEditor';
 import {
@@ -134,16 +135,9 @@ const SupportTicketList = ({
   const [grouped, setGrouped] = useState(false);
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
-  const [today, setToday] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const today = useTicketToday();
   const closeRef = useRef<HTMLButtonElement>(null);
   const lastTicketLink = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const timer = setInterval(
-      () => setToday(format(new Date(), 'yyyy-MM-dd')),
-      30000,
-    );
-    return () => clearInterval(timer);
-  }, []);
   useEffect(() => {
     if (input.trim() === search) return;
     const timer = setTimeout(() => {
@@ -197,7 +191,13 @@ const SupportTicketList = ({
   const isMine = mode === 'mine';
   const mine = useQuery(
     MY_SUPPORT_TICKETS,
-    isMine ? { variables, fetchPolicy: 'no-cache' } : skipToken,
+    isMine
+      ? {
+          variables,
+          fetchPolicy: 'no-cache',
+          ...SUPPORT_TICKET_POLLING_OPTIONS,
+        }
+      : skipToken,
   );
   const queue = useQuery(
     SUPPORT_TICKET_QUEUE,
@@ -211,6 +211,7 @@ const SupportTicketList = ({
             includeExternal: filters.includeExternal,
           },
           fetchPolicy: 'no-cache',
+          ...SUPPORT_TICKET_POLLING_OPTIONS,
         },
   );
   const { loading, error, networkStatus, refetch } = isMine ? mine : queue;

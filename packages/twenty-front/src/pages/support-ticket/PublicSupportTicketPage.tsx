@@ -5,6 +5,8 @@ import {
   useMutation,
   useQuery,
 } from '@apollo/client/react';
+import { setupI18n } from '@lingui/core';
+import { I18nProvider } from '@lingui/react';
 import { useLingui } from '@lingui/react/macro';
 import { styled } from '@linaria/react';
 import UploadHttpLink from 'apollo-upload-client/UploadHttpLink.mjs';
@@ -18,6 +20,7 @@ import { themeCssVariables } from 'twenty-ui/theme';
 import { AppErrorBoundary } from '@/error-handler/components/AppErrorBoundary';
 import { AppFullScreenErrorFallback } from '@/error-handler/components/AppFullScreenErrorFallback';
 import { OpenSupportTicketForm } from '@/support-ticket/components/OpenSupportTicketForm';
+import { SUPPORT_TICKET_POLLING_OPTIONS } from '@/support-ticket/constants/supportTicketPollingOptions';
 import {
   StyledSupportTicketError,
   StyledSupportTicketField,
@@ -38,6 +41,12 @@ import {
 } from '@/support-ticket/hooks/useSupportTicketStatusLabels';
 import { BaseThemeProvider } from '@/ui/theme/components/BaseThemeProvider';
 import { REACT_APP_SERVER_BASE_URL } from '~/config';
+import { messages } from '~/locales/generated/pt-BR';
+
+const publicI18n = setupI18n({
+  locale: 'pt-BR',
+  messages: { 'pt-BR': messages },
+});
 
 const server = REACT_APP_SERVER_BASE_URL.replace(/\/$/, '');
 
@@ -174,7 +183,14 @@ const PublicTracking = ({
   const context = { headers: { 'x-support-ticket-token': token } };
   const { data, loading, error, refetch } = useQuery(
     PUBLIC_SUPPORT_TICKET,
-    validToken ? { variables, context, fetchPolicy: 'no-cache' } : skipToken,
+    validToken
+      ? {
+          variables,
+          context,
+          fetchPolicy: 'no-cache',
+          ...SUPPORT_TICKET_POLLING_OPTIONS,
+        }
+      : skipToken,
   );
   const [reply, { loading: replying }] = useMutation(
     REPLY_TO_PUBLIC_SUPPORT_TICKET,
@@ -346,7 +362,13 @@ const PublicTracking = ({
   );
 };
 
-export const PublicSupportTicketPage = () => {
+export const PublicSupportTicketPage = () => (
+  <I18nProvider i18n={publicI18n}>
+    <PublicSupportTicketContent />
+  </I18nProvider>
+);
+
+const PublicSupportTicketContent = () => {
   const { workspaceId, ticketId } = useParams();
   const { key: locationKey } = useLocation();
   const trackingToken = getPublicSupportTicketToken();
@@ -373,7 +395,7 @@ export const PublicSupportTicketPage = () => {
     <BaseThemeProvider>
       <ApolloProvider client={client}>
         <AppErrorBoundary FallbackComponent={AppFullScreenErrorFallback}>
-          <StyledPublicMain>
+          <StyledPublicMain lang="pt-BR">
             <StyledPublicColumn>
               <StyledBrand>
                 <img

@@ -237,6 +237,17 @@ export const StyledTicketHeading = styled(StyledTicketCard)`
     border-left: 1px solid ${themeCssVariables.border.color.medium};
     padding-left: 16px;
   }
+  [data-overdue] {
+    color: ${themeCssVariables.color.red11};
+    flex-wrap: wrap;
+    strong {
+      background: ${themeCssVariables.color.red3};
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+  }
   > button.primary {
     width: auto;
     margin: 0;

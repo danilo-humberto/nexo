@@ -1,7 +1,14 @@
 import { MockedProvider } from '@apollo/client/testing/react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SupportTicketDetailPanel } from '@/support-ticket/components/SupportTicketDetailPanel';
+import { SUPPORT_TICKET_POLLING_OPTIONS } from '@/support-ticket/constants/supportTicketPollingOptions';
 import {
   FORWARD_SUPPORT_TICKET,
   TRANSITION_SUPPORT_TICKET,
@@ -20,9 +27,11 @@ jest.mock('react-markdown', () => ({
 jest.mock('remark-gfm', () => ({ __esModule: true, default: jest.fn() }));
 
 const renderTicket = async (
-  status: 'OPEN' | 'CLOSED',
+  status: SupportTicketDetail['ticket']['status'],
   team: boolean,
   conflict = false,
+  dueDate: string | null = null,
+  external?: { name: string | null; email: string },
 ) => {
   const createdAt = '2026-12-15T13:36:00Z';
   const variables = { ticketId: 'ticket' };
@@ -30,13 +39,14 @@ const renderTicket = async (
     ticket: {
       id: 'ticket',
       sectorId: 'it',
-      requesterUserId: 'requester',
-      requesterName: 'Ana',
+      requesterUserId: external ? null : 'requester',
+      requesterName: external ? external.name : 'Ana',
+      requesterEmail: external?.email ?? null,
       subject: 'HML 1215',
       description: 'Teste',
       createdAt,
       updatedAt: createdAt,
-      dueDate: null,
+      dueDate,
       revision: 1,
       status,
       assigneeNames: [],
@@ -46,6 +56,7 @@ const renderTicket = async (
         revision: 1,
         createdAt,
         kind: 'OPENED',
+        actorName: 'Ana Silva',
         body: null,
         status,
         sectorId: 'it',
@@ -135,6 +146,24 @@ const renderTicket = async (
           result: { data: { supportTicket: detail } },
         },
         {
+          request: { query: SUPPORT_TICKET_DETAIL, variables },
+          delay: 100,
+          result: {
+            data: {
+              supportTicket: {
+                ...detail,
+                ticket: {
+                  ...detail.ticket,
+                  revision: 3,
+                  status: 'IN_PROGRESS',
+                  assigneeNames: ['Carlos Oliveira'],
+                },
+                assigneeUserWorkspaceIds: ['agent'],
+              },
+            },
+          },
+        },
+        {
           request: { query: SUPPORT_TICKET_CANDIDATES, variables },
           result: {
             data: {
@@ -160,6 +189,7 @@ const renderTicket = async (
                     revision: 2,
                     createdAt,
                     kind: 'REQUESTER_REPLIED',
+                    actorName: 'Ana Silva',
                     body: '**Teste**',
                     status,
                     sectorId: 'it',
@@ -216,6 +246,55 @@ const renderTicket = async (
   return onChanged;
 };
 
+it.each(['Mariana Souza', null])(
+  'shows the external contact to the team (name: %s)',
+  async (name) => {
+    const email = 'mariana.souza@example.test';
+    await renderTicket('OPEN', true, false, null, { name, email });
+    expect(screen.getByText(email)).toBeInTheDocument();
+    if (name) expect(screen.getByText(name)).toBeInTheDocument();
+  },
+);
+
+it('refreshes a remote update after a local change without losing the draft', async () => {
+  jest.useFakeTimers();
+  try {
+    const changed = await renderTicket('OPEN', true);
+    fireEvent.click(
+      screen.getByRole('button', { name: /Start work|Iniciar atendimento/i }),
+    );
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+    const area = screen.getByRole('textbox');
+    fireEvent.change(area, { target: { value: 'Rascunho' } });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(
+        SUPPORT_TICKET_POLLING_OPTIONS.pollInterval + 200,
+      );
+    });
+    expect(screen.getByText('Carlos Oliveira')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveValue('Rascunho');
+    expect(changed).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it.each([true, false])(
+  'marks a late ticket in the heading (team: %s)',
+  async (team) => {
+    await renderTicket('IN_PROGRESS', team, false, '2000-01-01');
+    expect(screen.getByText(/Em atraso|Overdue/i)).toBeVisible();
+  },
+);
+
+it.each(['RESOLVED', 'CLOSED'] as const)(
+  'hides the overdue warning on %s tickets',
+  async (status) => {
+    await renderTicket(status, false, false, '2000-01-01');
+    expect(screen.queryByText(/Em atraso|Overdue/i)).not.toBeInTheDocument();
+  },
+);
+
 it('keeps the composer and team controls hidden on closed tickets', async () => {
   await renderTicket('CLOSED', true);
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
@@ -235,6 +314,8 @@ it('allows a requester to format and send a reply without team permissions', asy
   await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
   expect(area).toHaveValue('');
   expect(screen.getByRole('log')).toHaveTextContent('**Teste**');
+  expect(screen.getByRole('log')).toHaveTextContent('Ana Silva');
+  expect(screen.getByRole('log')).toHaveTextContent(/Solicitante|Requester/i);
 });
 
 it('starts with history collapsed and allows toggling it', async () => {
@@ -246,6 +327,7 @@ it('starts with history collapsed and allows toggling it', async () => {
   expect(history.open).toBe(false);
   await user.click(summary);
   expect(history.open).toBe(true);
+  expect(history).toHaveTextContent('Ana Silva');
   await user.click(summary);
   expect(history.open).toBe(false);
 });
@@ -253,7 +335,9 @@ it('starts with history collapsed and allows toggling it', async () => {
 it('keeps the list open for successive name and checkbox clicks and closes on Escape or outside click', async () => {
   const user = userEvent.setup();
   const changed = await renderTicket('OPEN', true);
-  const trigger = screen.getByText(/Select assignees|Selecione os responsáveis/i);
+  const trigger = screen.getByText(
+    /Select assignees|Selecione os responsáveis/i,
+  );
   const menu = trigger.closest('details')!;
   await user.click(trigger);
   const name = await screen.findByText('Bia');
@@ -283,7 +367,9 @@ it('keeps the list open for successive name and checkbox clicks and closes on Es
 
 it('discards pending selections and restores the server values after a revision conflict', async () => {
   const changed = await renderTicket('OPEN', true, true);
-  fireEvent.click(screen.getByText(/Select assignees|Selecione os responsáveis/i));
+  fireEvent.click(
+    screen.getByText(/Select assignees|Selecione os responsáveis/i),
+  );
   fireEvent.click(await screen.findByText('Bia'));
   fireEvent.click(screen.getByText('José'));
   await screen.findByRole('alert');
@@ -294,7 +380,9 @@ it('discards pending selections and restores the server values after a revision 
 
 it('keeps multiple assignees and displays the current deadline after a conflict', async () => {
   await renderTicket('OPEN', true);
-  fireEvent.click(screen.getByText(/Select assignees|Selecione os responsáveis/i));
+  fireEvent.click(
+    screen.getByText(/Select assignees|Selecione os responsáveis/i),
+  );
   await screen.findByText('Bia');
   expect(screen.getAllByRole('checkbox')).toHaveLength(2);
   const date = screen.getByLabelText(/Vencimento|Due date/i);

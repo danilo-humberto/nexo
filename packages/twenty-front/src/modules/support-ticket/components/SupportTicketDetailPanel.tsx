@@ -7,6 +7,7 @@ import { doNotTranslate } from 'twenty-shared/i18n';
 import {
   IconHeadphones,
   IconCalendar,
+  IconClock,
   IconUser,
   IconStack2,
   IconMessage,
@@ -71,6 +72,9 @@ import {
 } from '@/support-ticket/hooks/useSupportTicketStatusLabels';
 import { getSupportTicketMoves } from '@/support-ticket/utils/getSupportTicketMoves';
 import { useSupportTicketMetadata } from '@/support-ticket/hooks/useSupportTicketMetadata';
+import { useTicketToday } from '@/support-ticket/hooks/useTicketToday';
+import { getTicketGroup } from '@/support-ticket/utils/getTicketGroup';
+import { SUPPORT_TICKET_POLLING_OPTIONS } from '@/support-ticket/constants/supportTicketPollingOptions';
 
 const StyledResponse = styled.div`
   border-bottom: 1px solid ${themeCssVariables.border.color.medium};
@@ -146,6 +150,8 @@ const SupportTicketDetailContent = ({
   const chatHeadingId = useId();
   const chatMessagesRef = useRef<HTMLDivElement>(null);
   const { ticket, events, assigneeUserWorkspaceIds } = detail;
+  const today = useTicketToday();
+  const isLate = getTicketGroup(ticket, today) === 'late';
   const assigneeMenuRef = useRef<HTMLDetailsElement>(null);
   const assignmentQueue = useRef<
     { assigneeUserWorkspaceId: string; assigned: boolean }[]
@@ -326,6 +332,9 @@ const SupportTicketDetailContent = ({
       <StyledResponse key={event.revision}>
         <StyledSupportTicketBar>
           <strong>{labels[event.kind]}</strong>
+          {ticket.requesterUserId && event.actorName && (
+            <span>{event.actorName}</span>
+          )}
           <time dateTime={event.createdAt}>
             {new Date(event.createdAt).toLocaleString()}
           </time>
@@ -581,9 +590,10 @@ const SupportTicketDetailContent = ({
               <IconUser size={17} />
               {responsible.label}: {responsible.value}
             </span>
-            <span>
-              <IconCalendar size={17} />
+            <span data-overdue={isLate || undefined}>
+              {isLate ? <IconClock size={17} /> : <IconCalendar size={17} />}
               {due.label}: {due.value}
+              {isLate && <strong>{t`Em atraso`}</strong>}
             </span>
           </div>
         </div>
@@ -622,7 +632,7 @@ const SupportTicketDetailContent = ({
               {ticket.description}
             </StyledSupportTicketText>
           </StyledTicketCard>
-          {(!compact || answers.length > 0) && (
+          {(!compact || answers.length > 0 || ticket.requesterEmail) && (
             <StyledTicketCard>
               <StyledTicketSectionTitle>
                 <IconDeviceDesktop />
@@ -631,8 +641,18 @@ const SupportTicketDetailContent = ({
               <StyledTicketFields>
                 <StyledTicketFieldRow>
                   <dt>{requester.label}</dt>
-                  <dd>{requester.value}</dd>
+                  <dd>
+                    {ticket.requesterEmail && !ticket.requesterName
+                      ? t`Usuário externo`
+                      : requester.value}
+                  </dd>
                 </StyledTicketFieldRow>
+                {ticket.requesterEmail && (
+                  <StyledTicketFieldRow>
+                    <dt>{t`E-mail`}</dt>
+                    <dd>{ticket.requesterEmail}</dd>
+                  </StyledTicketFieldRow>
+                )}
                 <StyledTicketFieldRow>
                   <dt>{t`Setor`}</dt>
                   <dd>{sectorName}</dd>
@@ -727,17 +747,21 @@ const SupportTicketDetailContent = ({
               </StyledTicketEmpty>
             )}
             {chatEvents.map((event) => {
-              const author =
+              const role =
                 event.kind === 'TEAM_REPLIED'
                   ? t`Equipe de suporte`
                   : t`Solicitante`;
+              const author = ticket.requesterUserId
+                ? event.actorName
+                : event.kind === 'REQUESTER_REPLIED' && ticket.requesterName;
 
               return (
                 <StyledTicketChatMessage key={event.revision}>
-                  <Avatar aria-hidden="true" name={author} size="md" />
+                  <Avatar aria-hidden="true" name={author || role} size="md" />
                   <div>
                     <StyledTicketChatAuthor>
-                      <strong>{author}</strong>
+                      <strong>{author || role}</strong>
+                      {author && <span>· {role}</span>}
                       <time dateTime={event.createdAt}>
                         {chatDateTimeFormat.format(new Date(event.createdAt))}
                       </time>
@@ -774,9 +798,15 @@ export const SupportTicketDetailPanel = ({
   const { data, loading, error } = useQuery(SUPPORT_TICKET_DETAIL, {
     variables: { ticketId },
     fetchPolicy: 'no-cache',
+    ...SUPPORT_TICKET_POLLING_OPTIONS,
   });
   const [changedDetail, setChangedDetail] = useState<SupportTicketDetail>();
-  const current = changedDetail ?? data?.supportTicket;
+  const fetched = data?.supportTicket;
+  const current =
+    changedDetail?.ticket.id === ticketId &&
+    (!fetched || changedDetail.ticket.revision >= fetched.ticket.revision)
+      ? changedDetail
+      : fetched;
   // Keep an in-progress reply mounted when a card changes columns.
   const detail =
     current &&
