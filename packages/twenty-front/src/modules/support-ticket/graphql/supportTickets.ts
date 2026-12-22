@@ -30,6 +30,7 @@ export type SupportTicket = {
   sectorId: string;
   requesterUserId: string | null;
   requesterName: string | null;
+  requesterEmail?: string | null;
   assigneeNames: string[];
   createdAt: string;
   dueDate: string | null;
@@ -37,6 +38,7 @@ export type SupportTicket = {
   updatedAt: string;
 };
 type SupportTicketEvent = {
+  actorName?: string | null;
   revision: number;
   kind:
     | 'OPENED'
@@ -69,6 +71,7 @@ const TICKET_SUMMARY = gql`
     sectorId
     requesterUserId
     requesterName
+    requesterEmail
     assigneeNames
     createdAt
     dueDate
@@ -89,6 +92,7 @@ const TICKET_DETAIL = gql`
     assigneeUserWorkspaceIds
     formSnapshot
     events {
+      actorName
       revision
       kind
       status

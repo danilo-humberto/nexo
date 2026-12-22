@@ -49,6 +49,7 @@ export const OPEN_PUBLIC_SUPPORT_TICKET: TypedDocumentNode<
   WorkspaceVariables & {
     sectorId: string;
     submissionId: string;
+    name: string;
     email: string;
     subject: string;
     description: string;
@@ -61,6 +62,7 @@ export const OPEN_PUBLIC_SUPPORT_TICKET: TypedDocumentNode<
     $workspaceId: UUID!
     $sectorId: UUID!
     $submissionId: UUID!
+    $name: String!
     $email: String!
     $subject: String!
     $description: String!
@@ -72,6 +74,7 @@ export const OPEN_PUBLIC_SUPPORT_TICKET: TypedDocumentNode<
       workspaceId: $workspaceId
       sectorId: $sectorId
       submissionId: $submissionId
+      name: $name
       email: $email
       subject: $subject
       description: $description

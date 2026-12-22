@@ -84,8 +84,16 @@ export class SupportTicketEntity extends WorkspaceRelatedEntity {
   @Column('uuid', { nullable: true })
   requesterUserId: string | null;
 
+  @Field(() => String, { nullable: true })
   @Column('varchar', { length: 254, nullable: true })
   requesterEmail: string | null;
+
+  @WasIntroducedInUpgrade({
+    upgradeCommandName:
+      '2.63.0_AddExternalRequesterNameFastInstanceCommand_1797872400000',
+  })
+  @Column('varchar', { length: 160, nullable: true })
+  externalRequesterName: string | null;
 
   @WasIntroducedInUpgrade({
     upgradeCommandName:

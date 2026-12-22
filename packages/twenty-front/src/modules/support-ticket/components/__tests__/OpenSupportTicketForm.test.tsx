@@ -51,8 +51,29 @@ const renderForm = () => {
 const selectSector = (value: string) =>
   fireEvent.change(screen.getByRole('combobox'), { target: { value } });
 
+it('requires a nonblank name and an email for external submissions', () => {
+  render(
+    <MockedProvider>
+      <OpenSupportTicketForm
+        headingId="title"
+        publicWorkspaceId="workspace"
+        destinations={destinations}
+        onCreated={jest.fn()}
+      />
+    </MockedProvider>,
+  );
+  const name = screen.getByLabelText(/Full name|Nome completo/i);
+  expect(name).toBeRequired();
+  fireEvent.change(name, { target: { value: '   ' } });
+  expect(name).toBeInvalid();
+  fireEvent.change(name, { target: { value: 'Mariana Souza' } });
+  expect(name).toBeValid();
+  expect(screen.getByLabelText(/E-?mail/i)).toBeRequired();
+});
+
 it('keeps common fields and clears sector answers and files on change', async () => {
   renderForm();
+  expect(screen.queryByLabelText(/Full name|Nome completo/i)).toBeNull();
   const subject = screen.getByLabelText(/Subject/);
   const description = screen.getByLabelText(/Description/);
   fireEvent.change(subject, { target: { value: 'Entrega' } });

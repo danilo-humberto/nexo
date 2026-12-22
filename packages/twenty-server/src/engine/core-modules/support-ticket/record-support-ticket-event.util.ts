@@ -41,9 +41,11 @@ export const recordSupportTicketEvent = async (
     status,
     sectorId,
     notificationPending:
+      kind === SupportTicketEventKind.FORWARDED ||
       kind === SupportTicketEventKind.TEAM_REPLIED ||
+      kind === SupportTicketEventKind.REQUESTER_REPLIED ||
       (previous !== null && previous.status !== status) ||
-      (kind === SupportTicketEventKind.OPENED && ticket.requesterEmail != null),
+      kind === SupportTicketEventKind.OPENED,
     previousStatus: previous?.status ?? null,
     previousSectorId:
       previous && previous.sectorId !== sectorId ? previous.sectorId : null,

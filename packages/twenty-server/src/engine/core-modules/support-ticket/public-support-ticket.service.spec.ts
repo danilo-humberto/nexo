@@ -24,6 +24,7 @@ const ticketId = '22222222-2222-4222-8222-222222222222';
 const sectorId = '33333333-3333-4333-8333-333333333333';
 const submissionId = '44444444-4444-4444-8444-444444444444';
 const input = {
+  name: '  Mariana Souza  ',
   email: 'qa@example.test',
   subject: 'Test ticket',
   description: 'Test description',
@@ -73,6 +74,43 @@ describe('PublicSupportTicketService', () => {
     attachments.readUploads.mockResolvedValue([]);
     manager.findOneBy.mockResolvedValue(null);
   });
+
+  it('exposes only a team label, never actor names or IDs on public tracking', async () => {
+    manager.findOneBy.mockResolvedValueOnce({
+      id: ticketId,
+      workspaceId,
+      externalRequesterName: 'Mariana Souza',
+      requesterEmail: input.email,
+    });
+    manager.find.mockResolvedValueOnce([
+      {
+        revision: 2,
+        kind: 'TEAM_REPLIED',
+        actorName: 'Carlos Oliveira',
+        actorUserWorkspaceId: 'internal-id',
+        body: 'Olá',
+        createdAt: '2026-12-17',
+      },
+    ]);
+    const detail = await service.detail(access);
+    expect(detail).not.toHaveProperty('requesterEmail');
+    expect(detail).not.toHaveProperty('externalRequesterName');
+    const { messages } = detail;
+    expect(messages).toEqual([
+      { revision: 2, fromTeam: true, body: 'Olá', createdAt: '2026-12-17' },
+    ]);
+  });
+
+  it.each([undefined, '   ', 'a'.repeat(161), 'Nome\nSobrenome'])(
+    'rejects an invalid requester name before reading uploads (%p)',
+    async (name) => {
+      await expect(
+        service.open(workspaceId, { ...input, name }, []),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(attachments.readUploads).not.toHaveBeenCalled();
+      expect(manager.save).not.toHaveBeenCalled();
+    },
+  );
 
   it('validates email before accessing upload storage', async () => {
     await expect(
@@ -146,6 +184,7 @@ describe('PublicSupportTicketService', () => {
       expect.objectContaining({
         workspaceId,
         requesterUserId: null,
+        externalRequesterName: 'Mariana Souza',
         requesterEmail: input.email,
         status: SupportTicketStatus.OPEN,
       }),
@@ -180,6 +219,25 @@ describe('PublicSupportTicketService', () => {
       );
     }
     expect(manager.findOneBy).not.toHaveBeenCalled();
+  });
+
+  it('queues a requester reply even without a status change', async () => {
+    manager.findOneBy.mockResolvedValue({
+      workspaceId,
+      id: ticketId,
+      sectorId,
+      status: SupportTicketStatus.IN_PROGRESS,
+      revision: 2,
+    });
+    await service.reply(access, 'Reply');
+    expect(manager.insert).toHaveBeenCalledWith(
+      SupportTicketEventEntity,
+      expect.objectContaining({
+        kind: 'REQUESTER_REPLIED',
+        notificationPending: true,
+        previousStatus: SupportTicketStatus.IN_PROGRESS,
+      }),
+    );
   });
 
   it('allows a requester reply to resume the ticket and queues its status notification', async () => {

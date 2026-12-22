@@ -50,6 +50,7 @@ export class PublicSupportTicketResolver {
     @Args('workspaceId', { type: () => UUIDScalarType }) workspaceId: string,
     @Args('sectorId', { type: () => UUIDScalarType }) sectorId: string,
     @Args('submissionId', { type: () => UUIDScalarType }) submissionId: string,
+    @Args('name') name: string,
     @Args('email') email: string,
     @Args('subject') subject: string,
     @Args('description') description: string,
@@ -74,6 +75,7 @@ export class PublicSupportTicketResolver {
         {
           sectorId,
           submissionId,
+          name,
           email,
           subject,
           description,

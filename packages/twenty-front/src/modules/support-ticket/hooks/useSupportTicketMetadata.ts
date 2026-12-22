@@ -18,7 +18,7 @@ export const useSupportTicketMetadata = () => {
       label: t`Aberto por`,
       value:
         ticket.requesterUserId === null
-          ? t`Usuário externo`
+          ? ticket.requesterName || ticket.requesterEmail || t`Usuário externo`
           : ticket.requesterName || t`Usuário indisponível`,
     },
     {

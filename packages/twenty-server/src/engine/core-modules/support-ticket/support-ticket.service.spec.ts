@@ -172,6 +172,31 @@ const setup = ({
 };
 
 describe('support ticket listing', () => {
+  it('resolves historical actors once per workspace, independently of assignments', async () => {
+    const { manager, service } = setup({ memberSectorId: null });
+    manager.find.mockResolvedValueOnce([
+      { actorUserWorkspaceId: MEMBER_ID },
+      { actorUserWorkspaceId: 'former-assignee' },
+      { actorUserWorkspaceId: MEMBER_ID },
+      { actorUserWorkspaceId: null },
+    ]);
+    manager.query.mockResolvedValueOnce([
+      { id: 'former-assignee', name: 'Carlos Oliveira' },
+      { id: MEMBER_ID, name: 'Ana Silva' },
+    ]);
+    const detail = await service.detail(session, TICKET_ID);
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining('m."workspaceId" = $1'),
+      [WORKSPACE_ID, [MEMBER_ID, 'former-assignee']],
+    );
+    expect(detail.events.map((event) => event.actorName)).toEqual([
+      'Ana Silva',
+      'Carlos Oliveira',
+      'Ana Silva',
+      null,
+    ]);
+  });
+
   it('preserves the default order and requester scope in My Tickets', async () => {
     const { queryBuilder, service } = setup({ memberSectorId: null });
 
@@ -442,9 +467,29 @@ describe('support ticket listing', () => {
     });
   });
 
+  it('looks up active assignees by workspace profile within the ticket sector', async () => {
+    const { service, manager } = setup({ memberSectorId: SECTOR_ID });
+    await service.listAssigneeCandidates(session, TICKET_ID);
+    const [sql, parameters] = manager.query.mock.calls[0];
+    expect(parameters).toEqual([WORKSPACE_ID, SECTOR_ID]);
+    expect(sql).toContain('m."supportSectorId" = $2');
+    expect(sql).toContain('m."deletedAt" IS NULL');
+    expect(sql).toContain('wm."deletedAt" IS NULL');
+    expect(sql).toMatch(/wm\."nameFirstName"[\s\S]+u\."firstName"/);
+  });
+
+  it('denies the assignee picker to a requester outside the sector', async () => {
+    const { service, manager } = setup({ memberSectorId: null });
+    await expect(
+      service.listAssigneeCandidates(session, TICKET_ID),
+    ).rejects.toThrow(ForbiddenException);
+    expect(manager.query).not.toHaveBeenCalled();
+  });
+
   it('restricts the assignee picker to the member sector or the requester tickets', async () => {
     const { service, manager } = setup({ memberSectorId: SECTOR_ID });
     await service.listFilterAssignees(session, false);
+    expect(manager.query.mock.calls[0][0]).toContain('wm."nameFirstName"');
     expect(manager.query).toHaveBeenCalledWith(
       expect.stringContaining('m."supportSectorId" = $2'),
       [WORKSPACE_ID, SECTOR_ID],
@@ -791,6 +836,10 @@ describe('support ticket form persistence', () => {
         formSnapshot: snapshot,
       }),
     );
+    expect(manager.insert).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ kind: 'OPENED', notificationPending: true }),
+    );
   });
 
   it('stages uploads outside the transaction and rejects a form changed during storage', async () => {
@@ -862,6 +911,9 @@ describe('support ticket form persistence', () => {
       },
     ]);
     const rows = await service.listMine(session, { offset: 0, limit: 30 });
+    expect(manager.query.mock.calls[0][0]).toMatch(
+      /json_agg\([\s\S]+wm\."nameFirstName"/,
+    );
     expect(rows[0]).toEqual(
       expect.objectContaining({
         requesterName: 'Pessoa Solicitante',
@@ -870,6 +922,10 @@ describe('support ticket form persistence', () => {
     );
     expect(manager.query).toHaveBeenCalledWith(
       expect.stringContaining('t."workspaceId" = $1'),
+      [WORKSPACE_ID, [TICKET_ID]],
+    );
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining('wm."nameFirstName"'),
       [WORKSPACE_ID, [TICKET_ID]],
     );
   });

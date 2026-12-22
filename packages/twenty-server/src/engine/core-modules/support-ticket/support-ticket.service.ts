@@ -48,6 +48,11 @@ import {
   getNextSupportTicketStatus,
 } from 'src/engine/core-modules/support-ticket/support-ticket-workflow';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
+import {
+  loadTicketActorNames,
+  memberDisplayName,
+  memberProfileJoin,
+} from 'src/engine/core-modules/support-ticket/support-ticket-member-names.util';
 
 export type SupportTicketSession = {
   workspaceId: string;
@@ -322,8 +327,9 @@ export class SupportTicketService {
           displayName: string;
         }> = await manager.query(
           `SELECT m.id AS "userWorkspaceId",
-                  trim(concat_ws(' ', u."firstName", u."lastName")) AS "displayName"
+                  COALESCE(${memberDisplayName}, '') AS "displayName"
            FROM core."userWorkspace" m JOIN core."user" u ON u.id = m."userId"
+           ${memberProfileJoin(session.workspaceId)}
            WHERE m."workspaceId" = $1 AND m."deletedAt" IS NULL AND ${scope}
            ORDER BY "displayName", m.id`,
           [
@@ -428,9 +434,10 @@ export class SupportTicketService {
       const requesters: Array<{ userId: string; displayName: string }> =
         await manager.query(
           `SELECT DISTINCT t."requesterUserId" AS "userId",
-                  trim(concat_ws(' ', u."firstName", u."lastName")) AS "displayName"
+                  COALESCE(${memberDisplayName}, '') AS "displayName"
            FROM core."supportTicket" t
            LEFT JOIN core."user" u ON u.id = t."requesterUserId"
+           ${memberProfileJoin(session.workspaceId)}
            WHERE t."workspaceId" = $1 AND t."requesterUserId" IS NOT NULL
              AND ($2::uuid IS NULL OR t."sectorId" = $2)
            ORDER BY "displayName", "userId"`,
@@ -543,28 +550,20 @@ export class SupportTicketService {
       this.assertCanAttend(canAttend);
       assertSupportTicketIsMutable(ticket.status);
 
-      const members = await manager.find(UserWorkspaceEntity, {
-        where: {
-          workspaceId: ticket.workspaceId,
-          supportSectorId: ticket.sectorId,
-          deletedAt: IsNull(),
-        },
-        relations: { user: true },
-        select: {
-          id: true,
-          userId: true,
-          user: { id: true, firstName: true, lastName: true },
-        },
-        order: { id: 'ASC' },
-      });
-
-      return members.map(({ id, userId, user }) => ({
-        userWorkspaceId: id,
-        userId,
-        displayName: [user?.firstName, user?.lastName]
-          .filter(Boolean)
-          .join(' '),
-      }));
+      return manager.query<
+        { userWorkspaceId: string; userId: string; displayName: string }[]
+      >(
+        `SELECT m.id AS "userWorkspaceId", m."userId",
+                COALESCE(${memberDisplayName}, '') AS "displayName"
+         FROM core."userWorkspace" m
+         JOIN core."user" u ON u.id = m."userId"
+         ${memberProfileJoin(ticket.workspaceId)}
+         WHERE m."workspaceId" = $1 AND m."supportSectorId" = $2
+           AND NOT m."isDisabled" AND NOT u.disabled AND u."deletedAt" IS NULL
+           AND m."deletedAt" IS NULL
+         ORDER BY "displayName", m.id`,
+        [ticket.workspaceId, ticket.sectorId],
+      );
     });
   }
 
@@ -799,6 +798,8 @@ export class SupportTicketService {
           id: assignment.userWorkspaceId,
           workspaceId: ticket.workspaceId,
           supportSectorId: ticket.sectorId,
+          isDisabled: false,
+          user: { disabled: false, deletedAt: IsNull() },
           deletedAt: IsNull(),
         });
 
@@ -890,13 +891,16 @@ export class SupportTicketService {
       assigneeNames: string[];
     }> = await manager.query(
       `
-      SELECT t.id, NULLIF(trim(concat_ws(' ', u."firstName", u."lastName")), '') AS "requesterName",
-        COALESCE((SELECT json_agg(trim(concat_ws(' ', au."firstName", au."lastName")) ORDER BY au."firstName", au."lastName", m.id)
+      SELECT t.id, ${memberDisplayName} AS "requesterName",
+        COALESCE((SELECT json_agg(COALESCE(${memberDisplayName}, '') ORDER BY ${memberDisplayName}, m.id)
           FROM core."supportTicketAssignment" a
           JOIN core."userWorkspace" m ON m.id = a."userWorkspaceId" AND m."workspaceId" = a."workspaceId" AND m."deletedAt" IS NULL
-          JOIN core."user" au ON au.id = m."userId"
+          JOIN core."user" u ON u.id = m."userId"
+          ${memberProfileJoin(tickets[0].workspaceId)}
           WHERE a."ticketId" = t.id AND a."workspaceId" = t."workspaceId"), '[]') AS "assigneeNames"
-      FROM core."supportTicket" t LEFT JOIN core."user" u ON u.id = t."requesterUserId"
+      FROM core."supportTicket" t
+      LEFT JOIN core."user" u ON u.id = t."requesterUserId"
+      ${memberProfileJoin(tickets[0].workspaceId)}
       WHERE t."workspaceId" = $1 AND t.id = ANY($2::uuid[])
     `,
       [tickets[0].workspaceId, tickets.map(({ id }) => id)],
@@ -904,7 +908,9 @@ export class SupportTicketService {
     const metadata = new Map(rows.map((row) => [row.id, row]));
     return tickets.map((ticket) =>
       Object.assign(ticket, {
-        requesterName: metadata.get(ticket.id)?.requesterName ?? null,
+        requesterName: ticket.requesterUserId
+          ? (metadata.get(ticket.id)?.requesterName ?? null)
+          : (ticket.externalRequesterName ?? null),
         assigneeNames: metadata.get(ticket.id)?.assigneeNames ?? [],
       }),
     );
@@ -956,6 +962,7 @@ export class SupportTicketService {
         const member = await manager.findOneBy(UserWorkspaceEntity, {
           id: session.userWorkspaceId,
           workspaceId: session.workspaceId,
+          isDisabled: false,
           deletedAt: IsNull(),
         });
 
@@ -1025,6 +1032,14 @@ export class SupportTicketService {
       where: { workspaceId, ticketId },
       order: { revision: 'ASC' },
     });
+    const actorNames = current.requesterUserId
+      ? await loadTicketActorNames(manager, workspaceId, events)
+      : null;
+    for (const event of events) {
+      event.actorName = event.actorUserWorkspaceId
+        ? (actorNames?.get(event.actorUserWorkspaceId) ?? null)
+        : null;
+    }
 
     return {
       ticket: (await this.enrichTickets(manager, [current]))[0],

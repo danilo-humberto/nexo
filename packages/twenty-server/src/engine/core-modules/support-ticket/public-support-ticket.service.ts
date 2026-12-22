@@ -42,6 +42,7 @@ const cleanText = (max: number) =>
 const externalInput = z.object({
   sectorId: z.uuid(),
   submissionId: z.uuidv4(),
+  name: cleanText(160).refine((name) => !/[\r\n]/.test(name)),
   email: z
     .string()
     .trim()
@@ -111,6 +112,7 @@ export class PublicSupportTicketService {
     }
 
     const {
+      name,
       email,
       subject,
       description,
@@ -190,6 +192,7 @@ export class PublicSupportTicketService {
       const ticket = await manager.save(SupportTicketEntity, {
         ...lookup,
         requesterUserId: null,
+        externalRequesterName: name,
         requesterEmail: email,
         sectorId,
         subject,

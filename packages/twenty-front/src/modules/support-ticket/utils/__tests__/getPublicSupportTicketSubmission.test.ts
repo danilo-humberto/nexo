@@ -12,6 +12,7 @@ const attempts = new Map<string, string>();
 
 const draft = (attachmentId: string) => ({
   workspaceId: 'workspace',
+  name: 'Maria Silva',
   email: 'requester@example.test',
   subject: 'Pedido de teste',
   description: 'Detalhes do pedido',
@@ -85,6 +86,11 @@ it('assigns a fresh ID to different data without losing the original attempt', a
   });
 
   expect(different.id).not.toBe(first.id);
+  const renamed = await getPublicSupportTicketSubmission({
+    ...original,
+    name: 'Another requester',
+  });
+  expect(renamed.id).not.toBe(first.id);
   expect(await getPublicSupportTicketSubmission(original)).toEqual(first);
 });
 

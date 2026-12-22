@@ -10,6 +10,7 @@ const digest = async (data: BufferSource) => {
 
 export const getPublicSupportTicketSubmission = async ({
   workspaceId,
+  name,
   email,
   subject,
   description,
@@ -18,6 +19,7 @@ export const getPublicSupportTicketSubmission = async ({
   startNew,
 }: {
   workspaceId: string;
+  name: string;
   email: string;
   subject: string;
   description: string;
@@ -44,6 +46,7 @@ export const getPublicSupportTicketSubmission = async ({
       JSON.stringify({
         sectorId: snapshot.sectorId,
         version: snapshot.version,
+        name: name.trim(),
         email: email.trim().toLowerCase(),
         subject: subject.trim(),
         description: description.trim(),

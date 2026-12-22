@@ -69,6 +69,9 @@ export class SupportTicketEventEntity {
   @Column('uuid', { nullable: true })
   actorUserWorkspaceId: string | null;
 
+  @Field(() => String, { nullable: true })
+  actorName: string | null;
+
   @Field(() => SupportTicketStatus, { nullable: true })
   @Column('varchar', { length: 24, nullable: true })
   previousStatus: SupportTicketStatus | null;

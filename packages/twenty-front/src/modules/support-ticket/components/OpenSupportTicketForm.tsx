@@ -96,6 +96,7 @@ export const OpenSupportTicketForm = ({
   onDestinationsChanged,
 }: OpenSupportTicketFormProps) => {
   const { t } = useLingui();
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [startNewPublicSubmission, setStartNewPublicSubmission] =
     useState(false);
@@ -214,6 +215,7 @@ export const OpenSupportTicketForm = ({
       if (publicWorkspaceId) {
         const submission = await getPublicSupportTicketSubmission({
           workspaceId: publicWorkspaceId,
+          name,
           email,
           subject,
           description,
@@ -226,6 +228,7 @@ export const OpenSupportTicketForm = ({
           variables: {
             ...variables,
             workspaceId: publicWorkspaceId,
+            name: name.trim(),
             email,
             submissionId: submission.id,
           },
@@ -301,6 +304,22 @@ export const OpenSupportTicketForm = ({
         void submit();
       }}
     >
+      {publicWorkspaceId && (
+        <StyledSupportTicketField>
+          {t`Full name`}
+          <input
+            type="text"
+            name="name"
+            autoComplete="name"
+            maxLength={160}
+            required
+            pattern=".*\S.*"
+            value={name}
+            disabled={isOpening}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </StyledSupportTicketField>
+      )}
       {publicWorkspaceId && (
         <StyledSupportTicketField>
           {t`E-mail`}
