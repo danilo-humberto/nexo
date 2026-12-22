@@ -28,6 +28,9 @@ import { FeatureFlagKey } from '~/generated-metadata/graphql';
 export const useDefaultHomePagePath = () => {
   const currentUser = useAtomStateValue(currentUserState);
   const isMobile = useIsMobile();
+  const isSupportCenterEnabled = useIsFeatureEnabled(
+    FeatureFlagKey.IS_SUPPORT_CENTER_ENABLED,
+  );
   const { objectPermissionsByObjectMetadataId } = useObjectPermissions();
   const metadataStore = useAtomFamilyStateValue(
     metadataStoreState,
@@ -146,7 +149,9 @@ export const useDefaultHomePagePath = () => {
     }
 
     if (isEmpty(readableNonSystemObjectMetadataItems)) {
-      return getSettingsPath(SettingsPath.ProfilePage);
+      return isSupportCenterEnabled
+        ? getAppPath(AppPath.MySupportTickets, { ticketId: null })
+        : getSettingsPath(SettingsPath.ProfilePage);
     }
 
     if (isDefined(firstNavigationMenuItemLink)) {
@@ -167,6 +172,7 @@ export const useDefaultHomePagePath = () => {
   }, [
     currentUser,
     isMobile,
+    isSupportCenterEnabled,
     readableNonSystemObjectMetadataItems,
     areObjectMetadataItemsLoaded,
     areNavigationMenuItemsLoaded,

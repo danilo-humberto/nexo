@@ -1,10 +1,23 @@
 import { type ReactNode } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
-import { AppPath } from 'twenty-shared/types';
+import { matchPath, Navigate, useLocation, useParams } from 'react-router-dom';
+import { AppPath, SettingsPath } from 'twenty-shared/types';
 import { getAppPath } from 'twenty-shared/utils';
 
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { useSectorCrmAccess } from '@/support-ticket/hooks/useSectorCrmAccess';
+
+const PERSONAL_SETTINGS = [
+  SettingsPath.ProfilePage,
+  SettingsPath.TwoFactorAuthenticationStrategyConfig,
+  SettingsPath.Experience,
+  SettingsPath.AppPreferences,
+  SettingsPath.AppPreferencesApp,
+  SettingsPath.AppPreferencesAccountDetail,
+  SettingsPath.AppPreferencesNewAccount,
+  SettingsPath.AppPreferencesAccountConfiguration,
+  SettingsPath.AppPreferencesNewImapSmtpCaldavConnection,
+  SettingsPath.AppPreferencesEditImapSmtpCaldavConnection,
+];
 
 const ROUTE_TOOLS: Partial<Record<AppPath, string>> = {
   [AppPath.WorkflowIndexPage]: 'workflow',
@@ -26,6 +39,16 @@ export const SectorCrmRoute = ({
   const access = useSectorCrmAccess();
   const { objectMetadataItems } = useObjectMetadataItems();
   const { objectNamePlural, objectNameSingular } = useParams();
+  const { pathname } = useLocation();
+
+  // Personal settings keep their own permission checks inside SettingsRoutes.
+  if (
+    PERSONAL_SETTINGS.some((setting) =>
+      matchPath(`/${AppPath.Settings}/${setting}`, pathname),
+    )
+  ) {
+    return children;
+  }
 
   if (access === undefined) return null;
   if (access === null) return children;

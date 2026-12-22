@@ -450,6 +450,24 @@ describe('useDefaultHomePagePath', () => {
     });
   });
 
+  it('opens personal tickets instead of returning to settings without CRM access', async () => {
+    jotaiStore.set(currentWorkspaceState.atom, {
+      ...mockCurrentWorkspace,
+      featureFlags: [
+        { key: FeatureFlagKey.IS_SUPPORT_CENTER_ENABLED, value: true },
+      ],
+    });
+    const { result } = renderHooks({
+      withCurrentUser: true,
+      withExistingView: false,
+      objectMetadataItems: [],
+    });
+
+    await waitFor(() => {
+      expect(result.current.defaultHomePagePath).toEqual('/meus-chamados');
+    });
+  });
+
   it('should redirect to profile settings when there is no readable object', async () => {
     const { result } = renderHooks({
       withCurrentUser: true,
