@@ -77,6 +77,13 @@ export class AccessTokenService {
     assertIsDefinedOrThrow(workspace, WorkspaceNotFoundDefaultError);
     assertIsDefinedOrThrow(userWorkspace, UserWorkspaceNotFoundDefaultError);
 
+    if (userWorkspace.isDisabled || user.disabled) {
+      throw new AuthException(
+        'Workspace access disabled',
+        AuthExceptionCode.USER_WORKSPACE_NOT_FOUND,
+      );
+    }
+
     let workspaceMemberId: string | undefined;
 
     if (isWorkspaceProvisioned(workspace)) {
@@ -239,7 +246,11 @@ export class AccessTokenService {
     const { payload, authenticatedAt } =
       await this.userSessionService.resolveSession(sessionToken);
 
-    const context = await this.jwtStrategy.validate(payload);
+    const sessionPayload = {
+      ...payload,
+      iat: authenticatedAt.getTime() / 1000,
+    };
+    const context = await this.jwtStrategy.validate(sessionPayload);
 
     return {
       ...context,

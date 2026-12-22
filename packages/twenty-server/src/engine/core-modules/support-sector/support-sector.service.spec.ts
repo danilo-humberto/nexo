@@ -287,6 +287,47 @@ describe('SupportSectorService', () => {
     );
   });
 
+  it.each(['deactivate', 'reactivate'] as const)(
+    'changes only the active flag on %s',
+    async (action) => {
+      const isActive = action === 'reactivate';
+      const sector = {
+        id: sectorId,
+        isActive: !isActive,
+        acceptsExternalRequests: true,
+        formVersion: 3,
+        crmTools: ['dashboard'],
+      };
+      findMemberOrSector.mockResolvedValueOnce(sector);
+      await expect(service[action](workspaceId, sectorId)).resolves.toEqual({
+        ...sector,
+        isActive,
+      });
+      expect(findMemberOrSector).toHaveBeenCalledWith(SupportSectorEntity, {
+        where: { workspaceId, id: sectorId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      expect(update).toHaveBeenCalledWith(
+        SupportSectorEntity,
+        { workspaceId, id: sectorId },
+        { isActive },
+      );
+      expect(existsBy).toHaveBeenCalledTimes(isActive ? 0 : 2);
+      expect(deleteAssignments).not.toHaveBeenCalled();
+      findMemberOrSector.mockResolvedValueOnce({ ...sector, isActive });
+      await service[action](workspaceId, sectorId);
+      expect(update).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('cannot reactivate a missing or foreign sector', async () => {
+    findMemberOrSector.mockResolvedValueOnce(null);
+    await expect(
+      service.reactivate(workspaceId, sectorId),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it.each([
     [true, false],
     [false, true],

@@ -76,6 +76,20 @@ export class UserWorkspaceEntity extends WorkspaceRelatedEntity {
   @Column({ type: 'uuid', nullable: true })
   supportSectorId: string | null;
 
+  @WasIntroducedInUpgrade({
+    upgradeCommandName:
+      '2.63.0_AddMemberStatusFastInstanceCommand_1797933600000',
+  })
+  @Column({ type: 'boolean', default: false })
+  isDisabled: boolean;
+
+  @WasIntroducedInUpgrade({
+    upgradeCommandName:
+      '2.63.0_AddMemberStatusFastInstanceCommand_1797933600000',
+  })
+  @Column({ type: 'timestamptz', nullable: true })
+  accessRevokedAt: Date | null;
+
   @ManyToOne(() => SupportSectorEntity, { onDelete: 'NO ACTION' })
   @JoinColumn([
     {

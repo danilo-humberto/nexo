@@ -10,5 +10,7 @@ export const USER_WORKSPACE_ENTITY_NON_CACHED_PROPERTIES = [
   'inboxNotificationLevel',
   'isInboxNotificationPreviewEnabled',
   'supportSectorId',
+  'isDisabled',
+  'accessRevokedAt',
   'supportSector',
 ] as const satisfies ReadonlyArray<keyof UserWorkspaceEntity>;

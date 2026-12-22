@@ -6,7 +6,7 @@ import { addMilliseconds } from 'date-fns';
 import { type Request } from 'express';
 import ms from 'ms';
 import { isDefined } from 'twenty-shared/utils';
-import { IsNull, MoreThan, Repository } from 'typeorm';
+import { type EntityManager, IsNull, MoreThan, Repository } from 'typeorm';
 
 import {
   AppTokenEntity,
@@ -508,6 +508,7 @@ export class UserSessionService {
 
   // Account-wide callers (password change) omit workspaceId on purpose.
   async revokeAllSessionsForUser({
+    manager,
     userId,
     workspaceId,
     reason,
@@ -517,9 +518,12 @@ export class UserSessionService {
     workspaceId?: string;
     reason: UserSessionRevokedReason;
     exceptSessionId?: string;
+    manager?: EntityManager;
   }): Promise<number> {
     // Narrows but does not close the race: a sign-in committing after this snapshot survives.
-    const revokingQuery = this.userSessionRepository
+    const revokingQuery = (
+      manager?.getRepository(UserSessionEntity) ?? this.userSessionRepository
+    )
       .createQueryBuilder()
       .update(UserSessionEntity)
       .set({ revokedAt: new Date(), revokedReason: reason })

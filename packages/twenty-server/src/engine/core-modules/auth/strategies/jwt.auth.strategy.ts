@@ -152,6 +152,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
     const userContext = await this.resolveUserContext({
       userId,
       userWorkspaceId: payload.userWorkspaceId,
+      issuedAt: (payload as { iat?: number }).iat,
       expectedWorkspaceId: workspace.id,
     });
 
@@ -216,6 +217,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
   }
 
   private async resolveUserContext(params: {
+    issuedAt?: number;
     userId: string;
     userWorkspaceId: string;
     expectedWorkspaceId?: string;
@@ -241,6 +243,24 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
     if (
       isDefined(params.expectedWorkspaceId) &&
       userWorkspace.workspaceId !== params.expectedWorkspaceId
+    ) {
+      return null;
+    }
+
+    // A cached membership must never extend a revoked session across reactivation.
+    const access = await this.userWorkspaceRepository.findOne({
+      select: { isDisabled: true, accessRevokedAt: true },
+      where: {
+        id: params.userWorkspaceId,
+        userId: params.userId,
+        workspaceId: userWorkspace.workspaceId,
+      },
+    });
+    if (
+      !access ||
+      access.isDisabled ||
+      (access.accessRevokedAt &&
+        (params.issuedAt ?? 0) * 1000 <= access.accessRevokedAt.getTime())
     ) {
       return null;
     }
@@ -291,6 +311,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
 
     if (
       !isDefined(impersonatorUserWorkspace) ||
+      impersonatorUserWorkspace.isDisabled ||
       !isDefined(impersonatedUserWorkspace)
     ) {
       throw new AuthException(
@@ -381,6 +402,7 @@ export class JwtAuthStrategy extends PassportStrategy(Strategy, 'jwt') {
       const userContext = await this.resolveUserContext({
         userId: payload.userId,
         userWorkspaceId: payload.userWorkspaceId,
+        issuedAt: payload.iat,
         expectedWorkspaceId: workspace.id,
       });
 

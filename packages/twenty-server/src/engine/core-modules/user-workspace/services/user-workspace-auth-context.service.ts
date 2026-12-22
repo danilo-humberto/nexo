@@ -101,6 +101,7 @@ export class UserWorkspaceAuthContextService {
     });
     if (
       !isDefined(userWorkspace) ||
+      userWorkspace.isDisabled ||
       !isDefined(userWorkspace.user) ||
       userWorkspace.user.disabled ||
       isDefined(userWorkspace.user.deletedAt)

@@ -14,6 +14,7 @@ import { useToast } from 'twenty-ui/components/feedback';
 import { IconChevronRight, IconPlus, IconSearch } from 'twenty-ui/icon';
 import { Tag } from 'twenty-ui/primitives/data-display';
 import { Button, Checkbox, Switch } from 'twenty-ui/primitives/input';
+import { Dialog } from 'twenty-ui/primitives/surfaces';
 import { themeCssVariables } from 'twenty-ui/theme';
 import { CreateSupportSectorDocument } from '~/generated-metadata/graphql';
 import { useDebouncedCallback } from 'use-debounce';
@@ -37,6 +38,29 @@ const SET_SUPPORT_SECTOR_EXTERNAL_INTAKE: TypedDocumentNode<
     ) {
       id
       acceptsExternalRequests
+    }
+  }
+`;
+
+type SectorStatusMutation = TypedDocumentNode<
+  { sector: { id: string; isActive: boolean } },
+  { sectorId: string }
+>;
+
+const DEACTIVATE_SECTOR: SectorStatusMutation = gql`
+  mutation DeactivateSupportSector($sectorId: UUID!) {
+    sector: deactivateSupportSector(sectorId: $sectorId) {
+      id
+      isActive
+    }
+  }
+`;
+
+const REACTIVATE_SECTOR: SectorStatusMutation = gql`
+  mutation ReactivateSupportSector($sectorId: UUID!) {
+    sector: reactivateSupportSector(sectorId: $sectorId) {
+      id
+      isActive
     }
   }
 `;
@@ -108,7 +132,7 @@ const StyledTableViewport = styled.div`
 const StyledTable = styled.table`
   border-spacing: 0;
   inline-size: 100%;
-  min-inline-size: 500px;
+  min-inline-size: 660px;
   text-align: start;
 
   th,
@@ -128,7 +152,7 @@ const StyledTable = styled.table`
   }
 
   tbody th {
-    inline-size: 44%;
+    inline-size: 34%;
     overflow-wrap: anywhere;
   }
 
@@ -171,6 +195,18 @@ export const SettingsSupportSectorsTab = () => {
     name: string;
   } | null>(null);
   const crmTriggerRef = useRef<HTMLElement | null>(null);
+  const [statusTarget, setStatusTarget] = useState<{
+    id: string;
+    name: string;
+    isActive: boolean;
+    acceptsExternalRequests: boolean;
+  } | null>(null);
+  const statusTrigger = useRef<HTMLElement | null>(null);
+  const [statusError, setStatusError] = useState('');
+  const [changeStatus, { loading: changingStatus }] = useMutation(
+    statusTarget?.isActive ? DEACTIVATE_SECTOR : REACTIVATE_SECTOR,
+    { context: { skipRetry: true } },
+  );
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -211,6 +247,44 @@ export const SettingsSupportSectorsTab = () => {
   }
 
   const sectors = result?.items ?? [];
+  const confirmStatusChange = async () => {
+    if (!statusTarget || changingStatus) return;
+    setStatusError('');
+    try {
+      const { data: changed } = await changeStatus({
+        variables: { sectorId: statusTarget.id },
+        update(cache) {
+          for (const fieldName of [
+            'supportSectors',
+            'supportTicketDestinations',
+          ]) {
+            cache.evict({ id: 'ROOT_QUERY', fieldName });
+          }
+        },
+      });
+      if (
+        !changed?.sector ||
+        changed.sector.isActive === statusTarget.isActive
+      ) {
+        setStatusError(t`Não foi possível atualizar o setor.`);
+        return;
+      }
+      setStatusTarget(null);
+      enqueueToast({
+        status: 'success',
+        children: statusTarget.isActive
+          ? t`Setor desativado.`
+          : t`Setor reativado.`,
+      });
+      void refetch().catch(() => undefined);
+    } catch {
+      setStatusError(
+        statusTarget.isActive
+          ? t`Não foi possível desativar o setor. Confira se há chamados não fechados ou convites ativos e tente novamente.`
+          : t`Não foi possível reativar o setor. Tente novamente.`,
+      );
+    }
+  };
 
   return (
     <StyledSection aria-labelledby={headingId}>
@@ -356,12 +430,13 @@ export const SettingsSupportSectorsTab = () => {
                 <th scope="col">{t`Situação`}</th>
                 <th scope="col">{t`Chamados externos`}</th>
                 <th scope="col">{t`Acesso ao CRM`}</th>
+                <th scope="col">{t`Ações`}</th>
               </tr>
             </thead>
             <tbody>
               {sectors.length === 0 && (
                 <tr>
-                  <td colSpan={4}>
+                  <td colSpan={5}>
                     <span role="status">
                       {loading
                         ? t`Carregando setores…`
@@ -387,7 +462,12 @@ export const SettingsSupportSectorsTab = () => {
                         size="sm"
                         aria-label={t`Aceitar chamados externos em ${sector.name}`}
                         checked={sector.acceptsExternalRequests}
-                        disabled={!sector.isActive || updating || loading}
+                        disabled={
+                          !sector.isActive ||
+                          updating ||
+                          loading ||
+                          changingStatus
+                        }
                         onCheckedChange={async (checked) => {
                           try {
                             await setExternalIntake({
@@ -427,6 +507,22 @@ export const SettingsSupportSectorsTab = () => {
                       </Button>
                     )}
                   </td>
+                  <td>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-haspopup="dialog"
+                      aria-label={`${sector.isActive ? t`Desativar setor` : t`Reativar setor`} ${sector.name}`}
+                      disabled={loading || updating || changingStatus}
+                      onClick={(event) => {
+                        statusTrigger.current = event.currentTarget;
+                        setStatusError('');
+                        setStatusTarget(sector);
+                      }}
+                    >
+                      {sector.isActive ? t`Desativar` : t`Reativar`}
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -456,6 +552,66 @@ export const SettingsSupportSectorsTab = () => {
           />
         )}
       </StyledFooter>
+      {statusTarget && (
+        <Dialog.Root
+          open
+          disablePointerDismissal
+          onOpenChange={(open) => {
+            if (!open && !changingStatus) setStatusTarget(null);
+          }}
+        >
+          <Dialog.Portal>
+            <Dialog.Backdrop />
+            <Dialog.Viewport>
+              <Dialog.Popup size="sm" finalFocus={statusTrigger}>
+                <Dialog.Header>
+                  <Dialog.Title>
+                    {statusTarget.isActive
+                      ? t`Desativar setor`
+                      : t`Reativar setor`}
+                  </Dialog.Title>
+                  <Dialog.Description>
+                    <strong style={{ overflowWrap: 'anywhere' }}>
+                      {statusTarget.name}
+                    </strong>
+                    <br />
+                    {statusTarget.isActive
+                      ? t`O setor deixará de receber chamados. Os membros, as configurações e o histórico serão mantidos. Antes de continuar, feche ou encaminhe os chamados pendentes e cancele os convites ativos.`
+                      : statusTarget.acceptsExternalRequests
+                        ? t`O setor voltará a receber chamados internos e externos com as configurações anteriores.`
+                        : t`O setor voltará a receber chamados internos com as configurações anteriores.`}
+                  </Dialog.Description>
+                </Dialog.Header>
+                {statusError && (
+                  <Dialog.Body>
+                    <span
+                      role="alert"
+                      style={{ color: themeCssVariables.color.red11 }}
+                    >
+                      {statusError}
+                    </span>
+                  </Dialog.Body>
+                )}
+                <Dialog.Footer>
+                  <Button
+                    variant="outline"
+                    disabled={changingStatus}
+                    onClick={() => setStatusTarget(null)}
+                  >{t`Cancelar`}</Button>
+                  <Button
+                    variant="solid"
+                    color={statusTarget.isActive ? 'danger' : 'accent'}
+                    disabled={changingStatus}
+                    onClick={() => void confirmStatusChange()}
+                  >
+                    {statusTarget.isActive ? t`Desativar` : t`Reativar`}
+                  </Button>
+                </Dialog.Footer>
+              </Dialog.Popup>
+            </Dialog.Viewport>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
       {crmSector && (
         <SupportSectorCrmAccessDrawer
           key={crmSector.id}

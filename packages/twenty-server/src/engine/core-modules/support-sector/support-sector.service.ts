@@ -340,7 +340,19 @@ export class SupportSectorService {
     });
   }
 
-  async deactivate(workspaceId: string, sectorId: string) {
+  deactivate(workspaceId: string, sectorId: string) {
+    return this.setActive(workspaceId, sectorId, false);
+  }
+
+  reactivate(workspaceId: string, sectorId: string) {
+    return this.setActive(workspaceId, sectorId, true);
+  }
+
+  private async setActive(
+    workspaceId: string,
+    sectorId: string,
+    isActive: boolean,
+  ) {
     return this.dataSource.transaction(async (manager) => {
       await lockSupportCenterWorkspace(manager, workspaceId);
 
@@ -354,42 +366,52 @@ export class SupportSectorService {
         throw new NotFoundException('Support sector not found.');
       }
 
-      if (!sector.isActive) {
+      if (sector.isActive === isActive) {
         return sector;
       }
 
-      const hasPendingTickets = await manager.existsBy(SupportTicketEntity, {
-        workspaceId,
-        sectorId: sector.id,
-        status: Not(SupportTicketStatus.CLOSED),
-      });
-      const hasActiveInvitations = await manager.existsBy(AppTokenEntity, {
-        workspaceId,
-        type: In(INVITATION_APP_TOKEN_TYPES),
-        deletedAt: IsNull(),
-        revokedAt: IsNull(),
-        expiresAt: MoreThan(new Date()),
-        // Invitation context may preserve the UUID spelling supplied by the client.
-        context: Raw(
-          (alias) =>
-            `LOWER(TRANSLATE(${alias} ->> 'supportSectorId', '{}-', '')) = :sectorId`,
-          { sectorId: sector.id.replace(/-/g, '') },
-        ),
-      });
-
-      if (hasPendingTickets || hasActiveInvitations) {
-        throw new BadRequestException(
-          'Forward pending tickets and cancel active invitations before deactivating this sector.',
-        );
+      if (!isActive) {
+        await this.assertCanDeactivate(manager, workspaceId, sector.id);
       }
 
       await manager.update(
         SupportSectorEntity,
         { workspaceId, id: sector.id },
-        { isActive: false },
+        { isActive },
       );
 
-      return { ...sector, isActive: false };
+      return { ...sector, isActive };
     });
+  }
+
+  private async assertCanDeactivate(
+    manager: EntityManager,
+    workspaceId: string,
+    sectorId: string,
+  ) {
+    const hasPendingTickets = await manager.existsBy(SupportTicketEntity, {
+      workspaceId,
+      sectorId,
+      status: Not(SupportTicketStatus.CLOSED),
+    });
+    const hasActiveInvitations = await manager.existsBy(AppTokenEntity, {
+      workspaceId,
+      type: In(INVITATION_APP_TOKEN_TYPES),
+      deletedAt: IsNull(),
+      revokedAt: IsNull(),
+      expiresAt: MoreThan(new Date()),
+      // Invitation context may preserve the UUID spelling supplied by the client.
+      context: Raw(
+        (alias) =>
+          `LOWER(TRANSLATE(${alias} ->> 'supportSectorId', '{}-', '')) = :sectorId`,
+        { sectorId: sectorId.replace(/-/g, '') },
+      ),
+    });
+
+    if (hasPendingTickets || hasActiveInvitations) {
+      throw new BadRequestException(
+        'Forward pending tickets and cancel active invitations before deactivating this sector.',
+      );
+    }
   }
 }

@@ -52,7 +52,13 @@ describe('JwtAuthStrategy', () => {
     apiKeyStore = {};
 
     userWorkspaceRepository = {
-      findOne: jest.fn(),
+      findOne: jest
+        .fn()
+        .mockImplementation(async ({ select }) =>
+          select?.isDisabled
+            ? { isDisabled: false, accessRevokedAt: null }
+            : null,
+        ),
     };
     workspaceRepository = {
       findOne: jest.fn(),
@@ -419,6 +425,19 @@ describe('JwtAuthStrategy', () => {
 
       expect(user.user?.lastName).toBe('lastNameDefault');
       expect(user.userWorkspaceId).toBe(validUserWorkspaceId);
+
+      userWorkspaceRepository.findOne.mockResolvedValue({ isDisabled: true });
+      await expect(strategy.validate(payload as JwtPayload)).rejects.toThrow();
+      userWorkspaceRepository.findOne.mockResolvedValue({
+        isDisabled: false,
+        accessRevokedAt: new Date(10000),
+      });
+      await expect(
+        strategy.validate({ ...payload, iat: 9 } as JwtPayload),
+      ).rejects.toThrow();
+      await expect(
+        strategy.validate({ ...payload, iat: 11 } as JwtPayload),
+      ).resolves.toMatchObject({ userWorkspaceId: validUserWorkspaceId });
     });
 
     it('should reject when the user workspace belongs to a different workspace than the token', async () => {

@@ -7,6 +7,7 @@ import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorato
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
 import { PreventNestToAutoLogGraphqlErrorsFilter } from 'src/engine/core-modules/graphql/filters/prevent-nest-to-auto-log-graphql-errors.filter';
 import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
+import { SupportMemberAccessService } from 'src/engine/core-modules/support-sector/support-member-access.service';
 import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { AuthUserWorkspaceId } from 'src/engine/decorators/auth/auth-user-workspace-id.decorator';
@@ -41,6 +42,28 @@ class SupportSectorCrmConfiguration {
   tools: string[];
 }
 
+@ObjectType()
+class SupportTransferCandidate {
+  @Field(() => UUIDScalarType)
+  id: string;
+  @Field(() => String)
+  name: string;
+}
+
+@ObjectType()
+class SupportMemberAccess {
+  @Field(() => Boolean)
+  active: boolean;
+  @Field(() => String)
+  name: string;
+  @Field(() => Int)
+  pendingCount: number;
+  @Field(() => UUIDScalarType, { nullable: true })
+  sectorId: string | null;
+  @Field(() => [SupportTransferCandidate])
+  candidates: SupportTransferCandidate[];
+}
+
 @UseGuards(
   AccessPolicyGuard({
     authPrincipals: {
@@ -63,7 +86,45 @@ class SupportSectorCrmConfiguration {
 )
 @MetadataResolver()
 export class SupportSectorResolver {
-  constructor(private readonly supportSectorService: SupportSectorService) {}
+  constructor(
+    private readonly supportSectorService: SupportSectorService,
+    private readonly memberAccess: SupportMemberAccessService,
+  ) {}
+
+  @Query(() => SupportMemberAccess)
+  async supportMemberAccess(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() actorId: string,
+    @Args('userId', { type: () => UUIDScalarType }) userId: string,
+  ) {
+    await this.supportSectorService.assertCanManage(id, actorId);
+    return this.memberAccess.describe(id, userId);
+  }
+
+  @Mutation(() => Boolean)
+  async setSupportMemberActive(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() actorId: string,
+    @Args('userId', { type: () => UUIDScalarType }) userId: string,
+    @Args('active', { type: () => Boolean }) active: boolean,
+    @Args('expectedPendingCount', { type: () => Int })
+    expectedPendingCount: number,
+    @Args('expectedSectorId', { type: () => UUIDScalarType, nullable: true })
+    expectedSectorId?: string,
+    @Args('transferTo', { type: () => UUIDScalarType, nullable: true })
+    transferTo?: string,
+  ) {
+    await this.supportSectorService.assertCanManage(id, actorId);
+    return this.memberAccess.change({
+      workspaceId: id,
+      userId,
+      actorId,
+      active,
+      expectedPendingCount,
+      expectedSectorId: expectedSectorId ?? null,
+      transferTo,
+    });
+  }
 
   @Query(() => [SupportSectorEntity], { nullable: true })
   async supportSectors(
@@ -207,5 +268,16 @@ export class SupportSectorResolver {
     await this.supportSectorService.assertCanManage(id, userWorkspaceId);
 
     return this.supportSectorService.deactivate(id, sectorId);
+  }
+
+  @Mutation(() => SupportSectorEntity)
+  async reactivateSupportSector(
+    @AuthWorkspace() { id }: WorkspaceEntity,
+    @AuthUserWorkspaceId() userWorkspaceId: string,
+    @Args('sectorId', { type: () => UUIDScalarType }) sectorId: string,
+  ) {
+    await this.supportSectorService.assertCanManage(id, userWorkspaceId);
+
+    return this.supportSectorService.reactivate(id, sectorId);
   }
 }

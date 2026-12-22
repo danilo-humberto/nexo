@@ -342,6 +342,7 @@ import { AddInboxViewTypeFastInstanceCommand } from 'src/database/commands/upgra
 import { CreateSupportSectorFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796036400000-create-support-sector';
 import { AddSupportTicketFormFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796142681000-add-support-ticket-form';
 import { AddSupportSectorCrmAccessFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796396500000-add-support-sector-crm-access';
+import { AddMemberStatusFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1797933600000-add-member-status';
 import { AddPublicSupportTicketsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796396400000-add-public-support-tickets';
 import { AddSupportTicketDueDateFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796306400000-add-support-ticket-due-date';
 import { CreateSupportTicketFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-63/2-63-instance-command-fast-1796126400000-create-support-ticket';
@@ -692,4 +693,5 @@ export const INSTANCE_COMMANDS = [
   AddSupportTicketDueDateFastInstanceCommand,
   AddPublicSupportTicketsFastInstanceCommand,
   AddSupportSectorCrmAccessFastInstanceCommand,
+  AddMemberStatusFastInstanceCommand,
 ];

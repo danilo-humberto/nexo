@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { SupportMemberAccessService } from 'src/engine/core-modules/support-sector/support-member-access.service';
+import { UserSessionModule } from 'src/engine/core-modules/user-session/user-session.module';
 import { SupportSectorEntity } from 'src/engine/core-modules/support-sector/support-sector.entity';
 import { SupportSectorResolver } from 'src/engine/core-modules/support-sector/support-sector.resolver';
 import { SupportSectorService } from 'src/engine/core-modules/support-sector/support-sector.service';
@@ -11,11 +13,13 @@ import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache
 @Module({
   imports: [
     TypeOrmModule.forFeature([SupportSectorEntity]),
+    UserSessionModule,
     PermissionsModule,
     WorkspaceCacheModule,
   ],
   providers: [
     SupportSectorResolver,
+    SupportMemberAccessService,
     SupportSectorService,
     provideWorkspaceScopedRepository(SupportSectorEntity),
   ],

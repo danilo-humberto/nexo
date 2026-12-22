@@ -36334,3 +36334,158 @@ msgstr "Abrir em tela cheia"
 #: src/pages/support-ticket/SupportTicketPage.tsx
 msgid "Fechar painel"
 msgstr "Fechar painel"
+
+#. js-lingui-id: CN5bK1
+#: src/modules/settings/support-sectors/components/MemberSupportSectorSection.tsx
+msgid "Carregando setor…"
+msgstr "Carregando setor…"
+
+#. js-lingui-id: ubsrEx
+#: src/modules/settings/support-sectors/components/MemberSupportSectorSection.tsx
+msgid "Não foi possível carregar o setor."
+msgstr "Não foi possível carregar o setor."
+
+#. js-lingui-id: nzvwCC
+#: src/modules/settings/support-sectors/components/MemberSupportSectorSection.tsx
+msgid "Setor atualizado"
+msgstr "Setor atualizado"
+
+#. js-lingui-id: CL4j3I
+#: src/modules/settings/support-sectors/components/MemberSupportSectorSection.tsx
+msgid "Não foi possível salvar o setor."
+msgstr "Não foi possível salvar o setor."
+
+#. js-lingui-id: ByZkYQ
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Setor desativado."
+msgstr "Setor desativado."
+
+#. js-lingui-id: fRbi2P
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Setor reativado."
+msgstr "Setor reativado."
+
+#. js-lingui-id: KN8kIp
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Não foi possível desativar o setor. Confira se há chamados não fechados ou convites ativos e tente novamente."
+msgstr "Não foi possível desativar o setor. Confira se há chamados não fechados ou convites ativos e tente novamente."
+
+#. js-lingui-id: CdVKdI
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Não foi possível reativar o setor. Tente novamente."
+msgstr "Não foi possível reativar o setor. Tente novamente."
+
+#. js-lingui-id: 168wkv
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Desativar setor"
+msgstr "Desativar setor"
+
+#. js-lingui-id: 8e8IbP
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Reativar setor"
+msgstr "Reativar setor"
+
+#. js-lingui-id: 9/F4Is
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Desativar"
+msgstr "Desativar"
+
+#. js-lingui-id: HA/4Oc
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "Reativar"
+msgstr "Reativar"
+
+#. js-lingui-id: sYvfgK
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "O setor deixará de receber chamados. Os membros, as configurações e o histórico serão mantidos. Antes de continuar, feche ou encaminhe os chamados pendentes e cancele os convites ativos."
+msgstr "O setor deixará de receber chamados. Os membros, as configurações e o histórico serão mantidos. Antes de continuar, feche ou encaminhe os chamados pendentes e cancele os convites ativos."
+
+#. js-lingui-id: i2FDMD
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "O setor voltará a receber chamados internos e externos com as configurações anteriores."
+msgstr "O setor voltará a receber chamados internos e externos com as configurações anteriores."
+
+#. js-lingui-id: bYqwoV
+#: src/pages/settings/members/tabs/SettingsSupportSectorsTab.tsx
+msgid "O setor voltará a receber chamados internos com as configurações anteriores."
+msgstr "O setor voltará a receber chamados internos com as configurações anteriores."
+
+#. js-lingui-id: lf6e4y
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Não foi possível consultar as pendências."
+msgstr "Não foi possível consultar as pendências."
+
+#. js-lingui-id: xCwuVX
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Usuário desativado"
+msgstr "Usuário desativado"
+
+#. js-lingui-id: aT84Qa
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Usuário reativado"
+msgstr "Usuário reativado"
+
+#. js-lingui-id: T5AQoT
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Acesso ao espaço de trabalho"
+msgstr "Acesso ao espaço de trabalho"
+
+#. js-lingui-id: Edna4+
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Não foi possível consultar o acesso."
+msgstr "Não foi possível consultar o acesso."
+
+#. js-lingui-id: MAuTwH
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Desativar usuário"
+msgstr "Desativar usuário"
+
+#. js-lingui-id: 2+CSDr
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Reativar usuário"
+msgstr "Reativar usuário"
+
+#. js-lingui-id: YmQSWl
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "O usuário perderá o acesso e deixará de receber notificações de chamados. O setor e o histórico serão mantidos."
+msgstr "O usuário perderá o acesso e deixará de receber notificações de chamados. O setor e o histórico serão mantidos."
+
+#. js-lingui-id: zvP2H/
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "O usuário poderá entrar novamente com o mesmo setor. Os chamados anteriores não serão reatribuídos."
+msgstr "O usuário poderá entrar novamente com o mesmo setor. Os chamados anteriores não serão reatribuídos."
+
+#. js-lingui-id: f4Aplq
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Chamados pendentes como responsável"
+msgstr "Chamados pendentes como responsável"
+
+#. js-lingui-id: 3Hzfr9
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Destino dos chamados"
+msgstr "Destino dos chamados"
+
+#. js-lingui-id: vc3WMp
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Escolha o destino dos chamados"
+msgstr "Escolha o destino dos chamados"
+
+#. js-lingui-id: Uzi705
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Remover este responsável sem substituir"
+msgstr "Remover este responsável sem substituir"
+
+#. js-lingui-id: ///7we
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Transferir para"
+msgstr "Transferir para"
+
+#. js-lingui-id: RixZlj
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Os demais responsáveis serão mantidos. Sem substituto, chamados sem outro responsável ficarão na fila do setor."
+msgstr "Os demais responsáveis serão mantidos. Sem substituto, chamados sem outro responsável ficarão na fila do setor."
+
+#. js-lingui-id: LwZWfJ
+#: src/modules/settings/support-sectors/components/MemberAccessSection.tsx
+msgid "Não foi possível alterar o acesso. Cancele e confira as pendências e o setor antes de tentar novamente."
+msgstr "Não foi possível alterar o acesso. Cancele e confira as pendências e o setor antes de tentar novamente."
