@@ -19,6 +19,7 @@ type SupportTicketEmailProps = {
   waiting: boolean;
   protocol: string;
   trackingUrl: string;
+  trackingNotice?: string;
   serverUrl: string;
 };
 
@@ -32,6 +33,7 @@ export const SupportTicketEmail = ({
   waiting,
   protocol,
   trackingUrl,
+  trackingNotice,
   serverUrl,
 }: SupportTicketEmailProps) => {
   return (
@@ -47,7 +49,11 @@ export const SupportTicketEmail = ({
       }
       href={trackingUrl}
       action="Acompanhar chamado"
-      footer="Para sua segurança, não compartilhe este link."
+      footer={
+        trackingNotice
+          ? undefined
+          : 'Para sua segurança, não compartilhe este link.'
+      }
     >
       <div>
         <span
@@ -68,6 +74,23 @@ export const SupportTicketEmail = ({
         Protocolo
       </div>
       <div style={{ fontSize: 15, wordBreak: 'break-all' }}>{protocol}</div>
+      {trackingNotice && (
+        <div
+          style={{
+            marginTop: 20,
+            padding: '12px 16px',
+            borderRadius: 8,
+            backgroundColor: '#fff5dc',
+            color: '#69400d',
+            fontSize: 14,
+            lineHeight: '21px',
+          }}
+        >
+          <strong>Aviso de segurança</strong>
+          <br />
+          {trackingNotice}
+        </div>
+      )}
     </NexoEmail>
   );
 };

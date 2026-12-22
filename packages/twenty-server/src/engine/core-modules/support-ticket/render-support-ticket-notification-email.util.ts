@@ -11,6 +11,16 @@ type NotificationEvent = Pick<
   'kind' | 'status' | 'previousStatus'
 >;
 
+export const teamNotices = {
+  opening: 'Novo chamado no seu setor',
+  forwarded: 'Novo chamado encaminhado ao seu setor',
+  reply: 'O solicitante enviou uma mensagem',
+  reopened: 'O solicitante reabriu o chamado',
+  closed: 'O solicitante fechou o chamado',
+} as const;
+
+export type TeamUpdate = keyof typeof teamNotices;
+
 const updates = {
   opening: [
     'Seu chamado foi aberto',
@@ -89,25 +99,51 @@ const getUpdate = ({ kind, status, previousStatus }: NotificationEvent) => {
 
 export const renderSupportTicketNotificationEmail = ({
   event,
+  teamUpdate,
+  unassignedReply = false,
+  openingDetails = '',
+  replyAuthor,
   ...details
 }: {
   event: NotificationEvent;
+  teamUpdate?: TeamUpdate;
+  unassignedReply?: boolean;
+  openingDetails?: string;
+  replyAuthor?: string;
   subject: string;
   protocol: string;
   status: string;
   trackingUrl: string;
+  trackingNotice?: string;
   serverUrl: string;
 }) => {
-  const illustration = getUpdate(event);
+  const illustration = teamUpdate ?? getUpdate(event);
   const [title, lead, instruction] = updates[illustration];
+  const sectorNotice = teamUpdate === 'opening' || teamUpdate === 'forwarded';
+  const teamLead = unassignedReply
+    ? 'Há uma nova mensagem no chamado sem responsável sobre'
+    : sectorNotice
+      ? 'Seu setor recebeu um chamado sobre'
+      : 'Você é responsável pelo chamado';
 
   return renderEmail(
     SupportTicketEmail({
       ...details,
       illustration,
-      title,
-      lead,
-      instruction,
+      title: teamUpdate
+        ? teamNotices[teamUpdate]
+        : replyAuthor
+          ? `${replyAuthor} respondeu ao seu chamado`
+          : title,
+      lead: teamUpdate ? teamLead : lead,
+      instruction:
+        sectorNotice || unassignedReply
+          ? 'Abra o chamado para conferir os detalhes na fila do setor.'
+          : teamUpdate === 'closed'
+            ? 'Abra o chamado para consultar o histórico do atendimento.'
+            : teamUpdate
+              ? 'Abra o chamado para conferir a conversa e continuar o atendimento.'
+              : openingDetails + instruction,
       waiting: event.status === SupportTicketStatus.WAITING_FOR_REQUESTER,
     }),
   );
